@@ -61,7 +61,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const [report, previousReport, rows, audit, shared, previousShared] = await Promise.all([
     db.rpc("expense_summary", { p_owner: owner, p_start: start, p_end: end }),
     db.rpc("expense_summary", { p_owner: owner, p_start: previousStart, p_end: start }),
-    rowsQuery.order("occurred_on", { ascending: false }).order("recorded_at", { ascending: false }).order("id").range(page * 25, page * 25 + 24),
+    enhanced ? db.rpc("phase25_personal_page", { p_owner:owner,p_start:start,p_end:end,p_category:category??null,p_search:search,p_limit:25,p_offset:page*25 })
+      .then(({data,error})=>({data:(data?.entries??[]) as Expense[],count:data?.total??0,error}))
+      : rowsQuery.order("occurred_on", { ascending: false }).order("recorded_at", { ascending: false }).order("id").range(page * 25, page * 25 + 24),
     db.from("expense_revisions").select(enhanced
       ? "expense_id,version,action,occurred_on,description,recorded_at,paise_text:paise::text,note"
       : "expense_id,version,action,occurred_on,description,recorded_at,paise_text:paise::text")

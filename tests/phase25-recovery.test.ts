@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdtemp,writeFile,readFile,unlink,rmdir,mkdir } from "node:fs/promises";
+import { resolve,join } from "node:path";
+import { test } from "node:test";
+import { canonical,csvExport,recoveryBundle,verifyBundle,type Snapshot25 } from "../src/domain/recovery.ts";
+import { encryptBackup,decryptBackup } from "../src/server/exports/encryption.ts";
+import { restoreLogical } from "../src/server/exports/restore.ts";
+import { readApi25 } from "../src/server/exports/api.ts";
+import { isolatedDatabase } from "./helpers/isolated-db.ts";
+const owner="ac000000-0000-4000-8000-000000000001",person="ac000000-0000-4000-8000-000000000002";
+test("encrypted logical recovery restores exact history, metadata, RLS and reconciled balances into an empty isolated database",async()=>{
+  const db=await isolatedDatabase([owner]),target=await isolatedDatabase();
+  const value=async<T>(sql:string,args:unknown[]=[]) =>(await db.query<{v:T}>(sql,args)).rows[0].v;
+  const mutate=(source:string,action:string,payload:unknown)=>value<{id:string;ids:string[]}>("select public.phase25_mutate($1,$2,$3,$4::jsonb) as v",[owner,source,action,JSON.stringify(payload)]);
+  try{
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    await db.query("insert into public.people(id,owner_id,display_name) values($1,$2,'=Synthetic contact')",[person,owner]);
+    const cat=await value<string>("select public.phase25_category($1,'add',null,'Synthetic category') as v",[owner]);
+    const personal=await mutate("p","personal_add",{items:[{occurred_on:"2026-11-29",paise:"5",description:"=SUM(1,2)",category:"Synthetic category",note:"\t=HYPERLINK(\"https://invalid\")\nquoted,\"note\""}]});
+    await value("select public.phase25_category($1,'rename',$2,'Renamed synthetic') as v",[owner,cat]);
+    await mutate("pe","personal_edit",{id:personal.ids[0],version:1,patch:{note:"changed; 🧪"}});
+    await value("select public.phase25_category($1,'archive',$2) as v",[owner,cat]);
+    const loan=await mutate("l","lend",{date:"2026-11-29",amount:"500",person,description:"Loan",note:"Travel"});
+    const obligation=await value<string>("select id as v from public.phase2_obligations where event_id=$1",[loan.id]);
+    await mutate("r","receive",{date:"2026-11-29",description:"Receipt",allocations:[{obligation_id:obligation,paise:"200"}],note:"cash"});
+    const shared=await mutate("s","shared",{date:"2026-11-29",amount:"100",description:"Dinner",category:"Food",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"Before"});
+    await mutate("n","note",{id:shared.id,version:1,note:"After"});
+    const snapshot=await value<Snapshot25>("select public.phase25_recovery_snapshot($1) as v",[owner]);
+    const bundle=recoveryBundle(snapshot,owner);
+    await mkdir(resolve("private"),{recursive:true});const work=await mkdtemp(resolve("private/phase25-drill-"));
+    const plain=join(work,"synthetic.json"),keyfile=join(work,"key.bin"),cipherfile=join(work,"backup.enc");
+    const cli=(...args:string[])=>execFileSync(process.execPath,["--disable-warning=ExperimentalWarning","--experimental-strip-types","scripts/backup.mjs",...args],{cwd:resolve("."),encoding:"utf8",windowsHide:true});
+    try{
+      await writeFile(plain,canonical(bundle),{mode:0o600});
+      assert.match(cli("keygen","--keyfile",keyfile),/restricted access/u);
+      assert.match(cli("encrypt","--keyfile",keyfile,"--input",plain,"--output",cipherfile),/backup verified/u);
+      assert.equal((await readFile(keyfile)).length,32);
+      assert.match(cli("drill","--keyfile",keyfile,"--input",cipherfile),/Isolated restore passed/u);
+    }finally{for(const file of [plain,keyfile,cipherfile])await unlink(file).catch(()=>{});await rmdir(work);}
+    const csv=csvExport(snapshot,"personal",owner);assert.match(csv,/'=SUM/u);assert.match(csv,/'=HYPERLINK/u);assert.match(csv,/historical/u);assert.match(csv,/active/u);
+    assert.match(csvExport(snapshot,"contacts"),/'=Synthetic/u);
+    const key=randomBytes(32),encrypted=encryptBackup(Buffer.from(canonical(bundle)),key);
+    assert.equal(encrypted.includes(Buffer.from("Synthetic contact")),false);
+    const decrypted=decryptBackup(encrypted,key);assert.deepEqual(verifyBundle(JSON.parse(decrypted.toString())),bundle);
+    assert.throws(()=>decryptBackup(encrypted,randomBytes(32)),/authentication failed/u);
+    const broken=Buffer.from(encrypted);broken[broken.length-1]^=1;assert.throws(()=>decryptBackup(broken,key),/authentication failed/u);
+    const tampered=structuredClone(bundle);tampered.snapshot.tables.people[0].display_name="changed";assert.throws(()=>verifyBundle(tampered),/checksum/u);
+    assert.throws(()=>verifyBundle(bundle,"ac000000-0000-4000-8000-000000000099"),/owner mismatch/u);
+    await restoreLogical(target,JSON.parse(decrypted.toString()));
+    await target.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
+    const restored=(await target.query<{v:Snapshot25}>("select public.phase25_recovery_snapshot($1) as v",[owner])).rows[0].v;
+    for(const table of Object.keys(snapshot.tables))assert.deepEqual(restored.tables[table].map(canonical).sort(),snapshot.tables[table].map(canonical).sort(),table);
+    await target.exec("set role authenticated");
+    assert.equal((await target.query<{ok:boolean}>("select public.phase2_reconcile() as ok")).rows[0].ok,true);
+    assert.equal((await target.query<{total:string}>("select receivable_paise as total from public.phase2_balances")).rows[0].total,"350");
+    assert.equal((await target.query<{note:string}>("select note from public.active_expenses")).rows[0].note,"changed; 🧪");
+    await target.query("select set_config('request.jwt.claim.sub',$1,false)",[person]);assert.equal((await target.query("select * from public.active_expenses")).rows.length,0);
+    await target.exec("reset role; set role anon");await assert.rejects(target.query("select * from public.active_expenses"));await target.exec("reset role");
+    await assert.rejects(restoreLogical(target,bundle),/must be empty/u);
+    assert.equal((await target.query<{n:number}>("select count(*)::int as n from public.expenses")).rows[0].n,1);
+  }finally{await db.close();await target.close();}
+});
+test("download/read endpoints deny anonymous access, bound inputs, scope the owner and avoid public caching",async()=>{
+  let called=0;
+  const req=(query="")=>new Request("http://localhost/api/phase25/history"+query);
+  const no=await readApi25(req(),"history",{enabled:true,phase2:true,authenticate:async()=>null});assert.equal(no.status,401);
+  assert.match(no.headers.get("Cache-Control")!,/no-store/u);
+  assert.equal((await readApi25(req(),"history",{enabled:false,phase2:true,authenticate:async()=>{throw Error("must not authenticate");}})).status,404);
+  const auth=async()=>({owner,store:{async rpc<T>(name:string,args:Record<string,unknown>){called++;assert.equal(args.p_owner,owner);assert.equal(name,"phase25_history");assert.equal(args.p_kind,"personal");return {total:0,entries:[]} as T;}}});
+  assert.equal((await readApi25(req("?limit=51"),"history",{enabled:true,phase2:false,authenticate:auth})).status,400);
+  assert.equal((await readApi25(req("?limit=1&limit=2"),"history",{enabled:true,phase2:false,authenticate:auth})).status,400);
+  assert.equal((await readApi25(req("?owner=forged"),"history",{enabled:true,phase2:false,authenticate:auth})).status,400);
+  assert.equal(called,0);
+  const result=await readApi25(req("?q=literal%25&limit=5"),"history",{enabled:true,phase2:false,authenticate:auth});assert.equal(result.status,200);assert.equal(called,1);
+});

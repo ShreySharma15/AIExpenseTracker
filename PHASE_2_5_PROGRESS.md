@@ -152,3 +152,12 @@ Before an intentional stop, record the exact last successful action, any running
 - No hosted writes. Next: finish scoped authenticated downloads, CSV/JSON manifests, portable encryption and isolated restore, dashboard note search, then full regression and release docs.
 
 Telegram increment final checks: targeted 3/3, lint and typecheck passed (session 75717 completed). Engine/outbox + bot wiring ready for checkpoint; encryption/export work is newly in progress and not yet verified.
+
+## Export and isolated recovery increment
+
+- Added owner-authenticated `/api/phase25/history`, `/report`, `/quota` and `/export`; strict bounded queries, private/no-store downloads, JSON manifest/counts/checksum, CSV scopes and spreadsheet formula escaping. Existing dashboard search now includes notes behind the disabled flag.
+- Added portable AES-256-GCM backup helpers and local CLI with user-owned key, no-overwrite writes, permission restrictions and disposable PGlite-only restore. Category rewrite triggers are suspended only inside that isolated restore transaction to preserve archived historical labels; FK/CHECK constraints and financial reconciliation remain enforced. No production restore path exists in the tool.
+- Isolated recovery/API tests passed 2/2, including exact table/history comparison, archived renamed categories, notes, receivables, RLS/anonymous denial, checksum corruption, wrong key, ciphertext tampering and refusal to overwrite nonempty targets. The initial minified constructor-name guard was replaced with `instanceof PGlite`; the rerun passed. CLI workflow still needs end-to-end execution. Lint/typecheck session 36670 is pending inspection.
+- Production migration/deployment unchanged. Next: verify CLI workflow, extend failure/concurrency tests, local application smoke, then docs/security audit/final checks.
+
+Export/recovery checkpoint: the actual CLI keygen → encrypt → isolated drill passed using synthetic data; key files were restricted and all temporary fixture files were removed. Targeted 2/2 plus lint/typecheck passed (session 36912). Full hosted PostgreSQL/platform backup remains a deployment prerequisite, not claimed by the logical drill. Newly added Telegram hardening (validation errors, no premature AI duplicate-cache result, fresh guarded reads and cap/interval tests) needs its targeted rerun.
