@@ -1,33 +1,17 @@
 import "server-only";
-import { z } from "zod";
 import { botClient } from "@/lib/supabase/server";
 import { reportEvent } from "@/server/monitoring";
 import { telegramReply } from "./bot";
 import { allowedTelegramUpdate, botId } from "./update";
+import { deliverOutbox } from "./outbox";
 
-const replySchema = z.discriminatedUnion("method", [
-  z.object({ method: z.literal("sendMessage"), chat_id: z.union([z.string(), z.number()]), text: z.string() }).passthrough(),
-  z.object({ method: z.literal("answerCallbackQuery"), callback_query_id: z.string() }).passthrough(),
-]);
 type Outcome = { result: "ok" | "retry" | "failed"; reply?: unknown; delay?: number };
 type Job = {
   update_id: number; stage: "process" | "send"; payload: unknown; reply: unknown; lease_token: string; attempts: number;
 };
 
 async function deliver(raw: unknown): Promise<Outcome> {
-  const reply = replySchema.parse(raw);
-  if (reply.method === "sendMessage" && String(reply.chat_id) !== process.env.TELEGRAM_ALLOWED_CHAT_ID) {
-    return { result: "failed" };
-  }
-  const { method, ...payload } = reply;
-  const response = await fetch("https://api.telegram.org/bot" + process.env.TELEGRAM_BOT_TOKEN + "/" + method, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    redirect: "error", signal: AbortSignal.timeout(5000), cache: "no-store",
-  });
-  const body = await response.json();
-  if (response.ok && body.ok === true) return { result: "ok" };
-  if (response.status === 429) return { result: "retry", delay: Number(body.parameters?.retry_after) || 60 };
-  return { result: response.status >= 500 ? "retry" : "failed" };
+  return deliverOutbox(raw,{chat:process.env.TELEGRAM_ALLOWED_CHAT_ID!,token:process.env.TELEGRAM_BOT_TOKEN!});
 }
 
 export async function processTelegramJobs(update?: number) {

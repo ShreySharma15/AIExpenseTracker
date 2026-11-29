@@ -9,6 +9,10 @@ import { reportEvent } from "@/server/monitoring";
 import { prepareAiInput } from "@/domain/ai-input";
 import { phase2Enabled } from "@/server/phase2";
 import { finishPhase2Message, stagePhase2Message } from "./phase2";
+import { phase25Enabled } from "@/server/phase25";
+import { interpretExpense25 } from "@/server/ai/gemini";
+import { StoreError25, Telegram25, type Store25 } from "./phase25-engine";
+import { botId } from "./update";
 
 const help = "Add an expense with /add 250 lunch | Food. For several expenses, separate entries with a semicolon. Prefix an entry with yesterday or a date. Use /ai followed by non-sensitive text to request Gemini parsing.";
 const correctionHelp = "Use /edit ID VERSION YYYY-MM-DD 250 lunch | Food or /undo ID VERSION. Copy the ID and version from the saved expense or dashboard.";
@@ -146,6 +150,16 @@ function makeHandler(token: string) {
 export async function telegramReply(payload: unknown) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) throw new Error("Telegram configuration unavailable");
+  if (phase25Enabled()) {
+    const db=botClient();
+    const store:Store25={async rpc<T>(name:string,args:Record<string,unknown>){
+      const {data,error}=await db.rpc(name,args);
+      if(error){reportEvent("phase25_storage");throw new StoreError25();}
+      return data as T;
+    }};
+    const result=await new Telegram25(store,{owner:process.env.APP_OWNER_USER_ID!,user:process.env.TELEGRAM_ALLOWED_USER_ID!,chat:process.env.TELEGRAM_ALLOWED_CHAT_ID!,bot:botId()!,phase2:phase2Enabled(),aiLimit:configuredAiLimit(),ai:interpretExpense25}).handle(payload);
+    if(result)return result;
+  }
   handler ??= makeHandler(token);
   const response = await handler(new Request("http://localhost/telegram", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),

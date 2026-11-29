@@ -143,3 +143,12 @@ Before an intentional stop, record the exact last successful action, any running
 - New tests cover wrong-owner access, immutable choices, cancelled/expired roots, hash mismatch, token-free recovery export, forced AI review, old Save closure after note edit and exactly-once replacement Save. Passed targeted checks and lint/typecheck.
 - Files: migration 011/013, tests/phase25-flow.test.ts, intent grammar and parser Unicode tests. Production applied: none.
 - Next: wire a flag-gated Telegram engine using these RPCs, mocked transport/AI and isolated PGlite; then exports/encrypted recovery, local E2E and release documentation. Hosted checks pending by explicit owner instruction; no hosted credentials needed for local work.
+
+## Telegram wiring increment (local)
+
+- Implemented `phase25-engine.ts`: owner authorization, permanent update replay cache, deterministic personal entry, durable Edit/Undo/notes, duplicate Save-anyway, staged saved/one-time contacts, exact alias resolution, explicit group choice, all split methods, explicit debt allocations/netting, management commands, reports, recent pagination and explicit AI quota display. Existing flag-disabled and legacy callbacks/commands remain available.
+- Wired disabled Phase 2.5 flag in bot; added safe batch outbox so an expired callback acknowledgment does not suppress the saved result. Added redacted storage monitoring. Migration 013 note-input snapshot retains a safe readable preview.
+- Tests: actual isolated RPCs plus mocked AI/transport passed 3/3 (flow and Telegram suites). Includes duplicate/replayed saves, field edit/cancel, undo audit, unknown-contact cancellation, multi-debt allocations, exact rounding, aliases/groups, custom category learning, note clear/replacement and cancelled AI protection. Initial test-adapter JSON-string handling and saved-action inference issues were fixed before this passing run. Lint/typecheck are running in session 75717; do not assume success until read.
+- No hosted writes. Next: finish scoped authenticated downloads, CSV/JSON manifests, portable encryption and isolated restore, dashboard note search, then full regression and release docs.
+
+Telegram increment final checks: targeted 3/3, lint and typecheck passed (session 75717 completed). Engine/outbox + bot wiring ready for checkpoint; encryption/export work is newly in progress and not yet verified.

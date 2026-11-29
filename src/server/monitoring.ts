@@ -1,4 +1,5 @@
 const actions = {
+  phase25_storage: "Check migrations 010–013 and owner-scoped RPC grants; inspect recovery queue status. Do not resend until checking /last.",
   webhook_config: "Check Production Telegram environment settings.",
   webhook_invalid_body: "Check Telegram delivery format.",
   webhook_enqueue: "Check Supabase connectivity and migration 003.",

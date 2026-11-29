@@ -123,7 +123,7 @@ begin
   if exists(select 1 from public.phase25_input where owner_id=p_owner and expires_at>clock_timestamp()) then return jsonb_build_object('status','busy'); end if;
   if row.action='personal_add' and jsonb_array_length(row.payload->'items')<>1 then return jsonb_build_object('status','batch_note'); end if;
   response:=jsonb_build_object('status','input','field','note','source',p_source);
-  insert into public.phase25_input(owner_id,state) values(p_owner,jsonb_build_object('kind','draft_note','flow_token',row.id,'action',row.action,'payload',row.payload,'guard',row.guard));
+  insert into public.phase25_input(owner_id,state) values(p_owner,jsonb_build_object('kind','draft_note','flow_token',row.id,'action',row.action,'payload',row.payload,'guard',row.guard,'preview',row.preview));
   update public.phase25_actions set status='used',choice='note',result=response where id=row.id;
   return response;
 end $$;
