@@ -46,6 +46,7 @@ test("notes preserve literal financial words, Unicode and quoted separators inde
   assert.equal(valid("10 tea: ")[0].note, null);
   assert.equal(normalizeNote("  Mixed CASE, : 12 and split  "), "Mixed CASE, : 12 and split");
   assert.equal(normalizeNote("😀".repeat(500))?.length, 1000);
+  assert.equal(valid("10 tea: " + "😀".repeat(500))[0].note, "😀".repeat(500));
   assert.throws(() => normalizeNote("😀".repeat(501)));
   assert.throws(() => normalizeNote("\u0000"));
   assert.equal(extractNote("/ai lunch today: locally private").financial, "/ai lunch today");

@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { isolatedDatabase } from "./helpers/isolated-db.ts";
+
+const owner="f0000000-0000-4000-8000-000000000001",other="f0000000-0000-4000-8000-000000000002";
+type Reply={status:string;token?:string;source?:string;response?:unknown;payload?:unknown};
+
+test("opaque choice flows persist one active state, immutable choices and replay identities without exporting tokens",async()=>{
+  const db=await isolatedDatabase([owner,other]);
+  const value=async<T>(sql:string,parameters:unknown[]=[]) =>(await db.query<{value:T}>(sql,parameters)).rows[0]?.value;
+  const service=()=>db.exec("reset role; set role service_role; select set_config('request.jwt.claim.role','service_role',false); select set_config('request.jwt.claim.sub','',false)");
+  const stage=(source:string,payload:unknown,guard={})=>value<Reply>("select public.phase25_stage($1,$2,'flow',$3::jsonb,'Choose an option',$4::jsonb) as value",[owner,source,JSON.stringify(payload),JSON.stringify(guard)]);
+  const choose=(source:string,token:string,key:string)=>value<Reply>("select public.phase25_flow_choice($1,$2,$3,$4) as value",[owner,source,token,key]);
+  try{
+    await service();
+    const payload={kind:'resolve_contact',await_input:true,candidate:'synthetic',choices:[{key:'saved',label:'Save contact'},{key:'once',label:'One time'},{key:'cancel',label:'Cancel'}]};
+    const first=await stage('flow-root',payload);assert.equal(first.status,'pending');assert.deepEqual((await stage('flow-root',payload)).token,first.token);
+    assert.equal((await stage('unrelated-flow',payload)).status,'busy');
+    assert.equal((await choose('tamper',first.token!,'forged')).status,'closed');
+    const selected=await choose('first-choice',first.token!,'once');assert.equal(selected.status,'choice');assert.equal(selected.source,'first-choice');
+    assert.deepEqual(await choose('second-click',first.token!,'once'),selected);assert.equal((await choose('different-choice',first.token!,'saved')).status,'closed');
+    const child=await stage('child-flow',payload,{_parent:first.token});assert.equal(child.status,'pending');
+    assert.equal((await choose('cancel-child',child.token!,'cancel')).status,'closed');
+    const none=await value<Reply>("select public.phase25_input_value($1,'state-check','get') as value",[owner]);assert.equal(none.status,'none');
+    const again=await stage('fresh-flow',payload);assert.equal(again.status,'pending');
+    assert.equal((await value<Reply>("select public.phase25_input_value($1,'cancel-current','cancel') as value",[owner])).status,'closed');
+    assert.equal((await choose('after-cancel',again.token!,'once')).status,'closed');
+    assert.equal((await value<Reply>("select public.phase25_action($1,$2) as value",[other,first.token])).status,'closed');
+    const items=[{occurred_on:'2026-11-29',paise:'19',description:'Synthetic note review',category:'Food',note:'old'}];
+    const review=await value<Reply>("select public.phase25_review_personal($1,'force-review',$2::jsonb,'Review',true) as value",[owner,JSON.stringify(items)]);
+    assert.equal(review.status,'pending');
+    assert.equal((await value<Reply>("select public.phase25_note_prompt($1,'note-prompt',$2) as value",[owner,review.token])).status,'input');
+    assert.equal((await value<Reply>("select public.phase25_finish($1,$2,false) as value",[owner,review.token])).status,'closed');
+    assert.equal((await value<Reply>("select public.phase25_complete_flow($1,'wrong-flow',$2,'personal_add',$3::jsonb,'Review') as value",[owner,first.token,JSON.stringify({items})])).status,'stale');
+    items[0].note='new';
+    const revised=await value<Reply>("select public.phase25_complete_flow($1,'note-value',$2,'personal_add',$3::jsonb,'Review') as value",[owner,review.token,JSON.stringify({items})]);
+    assert.equal(revised.status,'pending');assert.notEqual(revised.token,review.token);
+    assert.deepEqual(await value("select public.phase25_complete_flow($1,'note-value',$2,'personal_add',$3::jsonb,'Review') as value",[owner,review.token,JSON.stringify({items})]),revised);
+    assert.equal((await value<Reply>("select public.phase25_finish($1,$2,false) as value",[owner,revised.token])).status,'saved');
+    assert.equal((await value<{note:string}>("select to_jsonb(r) as value from public.active_expenses r where description='Synthetic note review'")).note,'new');
+    const key='a'.repeat(64),reply={method:'sendMessage',text:'synthetic',reply_markup:{inline_keyboard:[[{text:'Save',callback_data:'private-token-marker'}]]}};
+    assert.equal(await value("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key]),null);
+    await value("select public.phase25_record_update($1,'update-1',$2,$3::jsonb) as value",[owner,key,JSON.stringify(reply)]);
+    assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key])).status,'replay');
+    assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,'b'.repeat(64)])).status,'conflict');
+    const snapshot=await value<{schema_version:number;tables:Record<string,unknown[]>}>("select public.phase25_recovery_snapshot($1) as value",[owner]);
+    assert.equal(snapshot.schema_version,13);assert.equal(snapshot.tables.phase25_updates.length,1);assert.equal(JSON.stringify(snapshot).includes('private-token-marker'),false);
+    await db.exec("reset role");await db.query("update public.phase25_updates set expires_at=clock_timestamp()-interval '1 second' where owner_id=$1",[owner]);await service();
+    assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key])).status,'handled');
+    const item={occurred_on:'2026-11-29',paise:'5',description:'Tea',category:'Food'};
+    await value("select public.add_expenses($1,'legacy-source',$2::jsonb) as value",[owner,JSON.stringify([item])]);
+    assert.equal((await value<Reply>("select public.phase25_replay($1,'legacy-source') as value",[owner])).status,'handled');
+    await db.exec("reset role");await db.query("update public.phase25_actions set expires_at=clock_timestamp()-interval '8 days' where owner_id=$1",[owner]);await service();
+    await value("select public.phase25_prune($1) as value",[owner]);
+    assert.equal((await value<Reply>("select public.phase25_replay($1,'fresh-flow') as value",[owner])).status,'closed');
+    await db.exec("reset role; set role authenticated");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);await db.exec("select set_config('request.jwt.claim.role','authenticated',false)");
+    await assert.rejects(db.query("select * from public.phase25_updates"));
+    await assert.rejects(value("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key]));
+  }finally{await db.close();}
+});

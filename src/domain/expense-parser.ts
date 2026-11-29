@@ -55,7 +55,7 @@ function parseOne(financial: string, date: string, context: CategoryContext, not
 
 export function parsePersonalInput(input: string, instant: Date, context = defaultCategoryContext): ParseResult<ParsedExpense[]> {
   try {
-    if (input.length > 1000) throw new Error("Send at most 1,000 characters.");
+    if ([...input].length > 1000) throw new Error("Send at most 1,000 characters.");
     const explicit = /^\/add(?:@\w+)?\s+/iu.test(input);
     const text = input.trim().replace(/^\/add(?:@\w+)?\s+/iu, "");
     if (text.startsWith("/")) return { status: "unsupported", message: "Use a supported command or an expense such as 150 lunch." };

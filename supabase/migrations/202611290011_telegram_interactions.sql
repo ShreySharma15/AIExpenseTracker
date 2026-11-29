@@ -45,26 +45,49 @@ language sql stable security definer set search_path='' as $$
         and e.metadata_version=(x->>'version')::integer and not exists(select 1 from public.phase2_voids v where v.owner_id=p_owner and v.event_id=e.id)))
 $$;
 
-create function public.phase25_stage(p_owner uuid,p_source text,p_action text,p_payload jsonb,p_preview text,p_guard jsonb default '{}') returns jsonb
-language plpgsql security definer set search_path='' as $$
-declare row public.phase25_actions%rowtype;
+create function public.phase25_prune(p_owner uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
   perform public.phase25_bot_authorize(p_owner);
-  perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
+  insert into public.phase25_requests(owner_id,source_key,action,payload,result)
+    select owner_id,source_key,'closed','{}','{"status":"closed"}' from public.phase25_actions
+    where owner_id=p_owner and action<>'controls' and expires_at<clock_timestamp()-interval '7 days'
+    on conflict do nothing;
   delete from public.phase25_actions where owner_id=p_owner and expires_at<clock_timestamp()-interval '7 days';
   delete from public.phase25_input where owner_id=p_owner and expires_at<=clock_timestamp();
   delete from public.phase25_input_receipts where owner_id=p_owner and created_at<clock_timestamp()-interval '7 days';
+end $$;
+
+create function public.phase25_stage(p_owner uuid,p_source text,p_action text,p_payload jsonb,p_preview text,p_guard jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare row public.phase25_actions%rowtype; previous public.phase25_requests%rowtype; fresh uuid; active_input public.phase25_input%rowtype;
+begin
+  perform public.phase25_bot_authorize(p_owner);
+  perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
+  perform public.phase25_prune(p_owner);
+  select * into previous from public.phase25_requests where owner_id=p_owner and source_key=p_source;
+  if found then return jsonb_build_object('status',case when previous.action='closed' then 'closed' else 'saved' end,'result',previous.result,'action',previous.action); end if;
   if p_action not in ('personal_add','personal_edit','personal_void','shared','lend','borrow','receive','repay','net','void','note',
-    'controls','person_add','person_edit','person_archive','alias_add','alias_remove','group','group_archive','category_add','category_rename','category_archive','category_alias','forget')
+    'controls','flow','person_add','person_edit','person_archive','alias_add','alias_remove','group','group_archive','category_add','category_rename','category_archive','category_alias','forget')
     or jsonb_typeof(p_payload) is distinct from 'object' or jsonb_typeof(p_guard) is distinct from 'object' then
     raise exception 'Invalid review action' using errcode='22023';
   end if;
+  if p_action='flow' and coalesce((p_payload->>'await_input')::boolean,false)
+    and not exists(select 1 from public.phase25_actions where owner_id=p_owner and source_key=p_source) then
+    select * into active_input from public.phase25_input where owner_id=p_owner and expires_at>clock_timestamp() for update;
+    if found and (not(active_input.state ? 'flow_token') or active_input.state->>'flow_token' is distinct from p_guard->>'_parent') then return jsonb_build_object('status','busy'); end if;
+  end if;
   insert into public.phase25_actions(owner_id,source_key,action,payload,preview,guard)
-    values(p_owner,p_source,p_action,p_payload,p_preview,p_guard) on conflict(owner_id,source_key) do nothing;
+    values(p_owner,p_source,p_action,p_payload,p_preview,p_guard) on conflict(owner_id,source_key) do nothing returning id into fresh;
   select * into row from public.phase25_actions where owner_id=p_owner and source_key=p_source;
   if row.expires_at<=clock_timestamp() or row.status in ('cancelled','stale') then return jsonb_build_object('status','closed'); end if;
+  if fresh is not null and p_action='flow' and coalesce((p_payload->>'await_input')::boolean,false) then
+    insert into public.phase25_input(owner_id,state) values(p_owner,jsonb_build_object('kind','flow','flow_token',row.id,'payload',row.payload))
+      on conflict(owner_id) do update set state=excluded.state,expires_at=clock_timestamp()+interval '30 minutes';
+  elsif fresh is not null and p_guard ? '_parent' then
+    delete from public.phase25_input where owner_id=p_owner and state->>'flow_token'=p_guard->>'_parent';
+  end if;
   return jsonb_build_object('status',row.status,'token',row.id,'preview',row.preview,'action',row.action,'result',row.result,
-    'duplicates',row.guard->'duplicate_evidence');
+    'duplicates',row.guard->'duplicate_evidence','payload',row.payload);
 end $$;
 
 create function public.phase25_manage(p_owner uuid,p_action text,p_payload jsonb) returns jsonb
@@ -140,6 +163,7 @@ begin
   if row.status<>'pending' or row.action='controls' then return jsonb_build_object('status','closed'); end if;
   if p_cancel then
     update public.phase25_actions set status='cancelled' where id=row.id;
+    insert into public.phase25_requests(owner_id,source_key,action,payload,result) values(p_owner,row.source_key,'closed','{}','{"status":"closed"}') on conflict do nothing;
     return jsonb_build_object('status','closed');
   end if;
   perform pg_advisory_xact_lock(hashtextextended('phase2:'||p_owner::text,0));
@@ -167,6 +191,7 @@ begin
   end;
   if failure then
     update public.phase25_actions set status='stale' where id=row.id;
+    insert into public.phase25_requests(owner_id,source_key,action,payload,result) values(p_owner,row.source_key,'closed','{}','{"status":"stale"}') on conflict do nothing;
     return jsonb_build_object('status','stale');
   end if;
   update public.phase25_actions set status='saved',result=saved where id=row.id;
@@ -194,13 +219,14 @@ begin
   end loop;
 end $$;
 
-create function public.phase25_review_personal(p_owner uuid,p_source text,p_items jsonb,p_preview text) returns jsonb
+create function public.phase25_review_personal(p_owner uuid,p_source text,p_items jsonb,p_preview text,p_force_review boolean default false) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare duplicates jsonb; saved jsonb; pending public.phase25_actions%rowtype; guard jsonb;
 begin
   perform public.phase25_bot_authorize(p_owner);
   perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
   if exists(select 1 from public.phase25_requests where owner_id=p_owner and source_key=p_source) then
+    if exists(select 1 from public.phase25_requests where owner_id=p_owner and source_key=p_source and action='closed') then return jsonb_build_object('status','closed'); end if;
     saved:=public.phase25_mutate(p_owner,p_source,'personal_add',jsonb_build_object('items',p_items));
     return jsonb_build_object('status','saved','result',saved);
   end if;
@@ -224,7 +250,7 @@ begin
       and (i.item->>'paise')::bigint=(j.item->>'paise')::bigint and i.item->>'occurred_on'=j.item->>'occurred_on'
       and i.category_id=j.category_id
   ) select coalesce(jsonb_agg(to_jsonb(matches)),'[]'::jsonb) into duplicates from matches;
-  if jsonb_array_length(duplicates)>0 then
+  if jsonb_array_length(duplicates)>0 or p_force_review then
     select jsonb_build_object('categories',jsonb_agg(jsonb_build_object('id',c.id,'name',c.name))) into guard
       from public.expense_categories c where c.owner_id=p_owner and c.id in(select coalesce((i->>'category_id')::uuid,
         (select category_id from public.category_labels where owner_id=p_owner and label=public.phase25_normalize(i->>'category'))) from jsonb_array_elements(p_items) i);
@@ -283,6 +309,7 @@ begin
     if p_choice not in ('paise','description','category','occurred_on','note') or (entity='phase2' and p_choice<>'note') then
       raise exception 'Unsupported field' using errcode='22023';
     end if;
+    if exists(select 1 from public.phase25_input where owner_id=p_owner and expires_at>clock_timestamp()) then return jsonb_build_object('status','busy'); end if;
     response:=jsonb_build_object('status','input','field',p_choice,'entity',entity);
     insert into public.phase25_input(owner_id,state) values(p_owner,row.payload||jsonb_build_object('field',p_choice,'guard',row.guard,'control_token',row.id))
       on conflict(owner_id) do update set state=excluded.state,expires_at=clock_timestamp()+interval '30 minutes';
@@ -314,6 +341,8 @@ begin
   if not found then return jsonb_build_object('status','none'); end if;
   if p_op='get' then return jsonb_build_object('status','input','state',pending.state); end if;
   if p_op='cancel' then
+    update public.phase25_actions set status='cancelled' where owner_id=p_owner
+      and id=coalesce((pending.state->>'flow_token')::uuid,(pending.state->>'control_token')::uuid) and status in ('pending','used');
     delete from public.phase25_input where owner_id=p_owner;
     result:=jsonb_build_object('status','closed');
   elsif p_op in ('value','clear') then
@@ -385,12 +414,14 @@ end $$;
 revoke all on function public.phase25_bot_authorize(uuid),public.phase25_guard(uuid,jsonb),public.phase25_manage(uuid,text,jsonb),public.phase25_money(bigint),
   public.phase25_validate_personal(uuid,jsonb) from public,anon,authenticated,service_role;
 revoke all on function public.phase25_stage(uuid,text,text,jsonb,text,jsonb),public.phase25_finish(uuid,uuid,boolean),
-  public.phase25_review_personal(uuid,text,jsonb,text),public.phase25_controls(uuid,text,text,uuid),
+  public.phase25_review_personal(uuid,text,jsonb,text,boolean),public.phase25_controls(uuid,text,text,uuid),
   public.phase25_open_control(uuid,text,uuid,text),public.phase25_input_value(uuid,text,text,jsonb),public.phase25_replay(uuid,text)
   from public,anon,authenticated,service_role;
 grant execute on function public.phase25_stage(uuid,text,text,jsonb,text,jsonb),public.phase25_finish(uuid,uuid,boolean),
-  public.phase25_review_personal(uuid,text,jsonb,text),public.phase25_controls(uuid,text,text,uuid),
+  public.phase25_review_personal(uuid,text,jsonb,text,boolean),public.phase25_controls(uuid,text,text,uuid),
   public.phase25_open_control(uuid,text,uuid,text),public.phase25_input_value(uuid,text,text,jsonb),public.phase25_replay(uuid,text)
   to service_role;
+revoke all on function public.phase25_prune(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.phase25_prune(uuid) to service_role;
 
 commit;

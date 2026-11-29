@@ -5,7 +5,8 @@ Updated: November 29, 2026 (Asia/Kolkata). This is the interruption-recovery rec
 ## Current state
 
 - Production Phase 1/2 source baseline: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5` on `main` at task start.
-- Stage 3 durable interaction backend is committed as `54a3c7f`. Draft migration 012 adds unified history/notes search, reports, quota reads, directory/balance reads and a logical snapshot. Four targeted reporting/calendar/quota tests, lint and typecheck passed. No Phase 2.5 Telegram router or download endpoints are wired yet.
+- Resumed November 29: inspected Git/specification/progress and verified partial work. Parser/intent/interaction/flow tests passed 8/8; added forced-review and draft-note CAS/replay tests, which passed. Lint and typecheck passed. No production changes.
+- Read backend 012 is committed as `d36a7b6`. Simplified/legacy shared/debt intent grammars are implemented and targeted tests passed; latest Unicode-message-limit hardening needs a quick parser rerun. Telegram routing, generic contact/debt-choice flows, export downloads/encryption/restore and final local E2E remain pending. Hosted tests are explicitly deferred by the owner, not a reason to stop local work.
 - Read the user's attached implementation brief completely. It authorizes the entire Phase 2.5 scope, sequential verified stages, a dedicated development branch, and meaningful commits. It does not authorize production migrations, production deployment or new production financial test writes.
 - Required finalized specification: `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`. Initially absent, then available after the user reconfirmed the path. **Read completely: all 17 sections, including the acceptance matrix and proposed defaults.** It is the implementation specification; the user's explicit boundaries take precedence over document instructions.
 - Existing untracked `docs/USER_GUIDE.md` predates this task and must be preserved. Do not accidentally include unrelated files or ignored data in commits.
@@ -60,6 +61,8 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `supabase/migrations/202611290011_telegram_interactions.sql`, `tests/phase25-interactions.test.ts` — durable private callback/input state, duplicate confirmation, staged-contact rollback and stale snapshot tests.
 - `supabase/migrations/202611290012_reports_exports.sql` — bounded owner-scoped history/search/report/directory/quota reads and single-statement logical snapshot, excluding ephemeral tokens/platform secrets.
 - `src/domain/reporting.ts`, `tests/phase25-calendar.test.ts`, `tests/phase25-reports.test.ts`, `tests/helpers/isolated-db.ts` — IST/LA calendar helpers and isolated accounting/read/security/quota fixtures.
+- `src/domain/phase25-intents.ts`, `tests/phase25-intents.test.ts` — simplified/legacy equal/exact/percent/weight splits, named payer/group candidates, loans/repayments and balance/settle intent; separate notes and no personal fallthrough for ambiguous financial intent.
+- `src/domain/expense-parser.ts`, `tests/phase25-parser.test.ts` — latest change counts the 1,000-character message limit by Unicode codepoints, so a valid 500-emoji note is not rejected as overlong merely because of UTF-16 encoding.
 - Preserve existing `docs/USER_GUIDE.md` until its authorized Phase 2.5 documentation update is ready.
 
 ## Git commits
@@ -70,6 +73,7 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `f1c5ac4` — tested owner-scoped category and audited-note migration 010.
 - `fbd7788` — flag-gated website category/note compatibility and minimized explicit-AI input; tests/lint/types/build passed.
 - `54a3c7f` — verified durable Telegram review/edit/duplicate backend and tests.
+- `d36a7b6` — tested unified read/report/quota/snapshot backend and IST/LA calendar helpers.
 - Commit verified increments, including this record, after each meaningful change. Never force-push or commit secrets, financial exports, local environment files or backup keys.
 
 ## Database migrations
@@ -105,6 +109,8 @@ Interaction increment: tests plus existing Phase 2 suite passed 4/4, then intera
 
 Read-backend increment: reporting/calendar/quota suite 4/4 passed. Verified exact personal-share vs cash/debt totals, metadata-only invariance, notes/literal-percent search, owner/anonymous isolation, pagination bounds, typed unified history, snapshot exclusions, IST midnight/Monday/leap-month boundaries, LA DST reset instants, 15-second throttling and final-slot reservation logic. Initial test helper path and JWT fixture-reset mistakes were corrected; rerun passed. Lint/typecheck passed. No real Gemini request was used.
 
+Intent grammar increment: 2 targeted tests passed plus typecheck. Covers approved shared/debt examples, all split methods, zero exact shares, fixed/relative dates, named payer, group candidate, count validation, notes and legacy compatibility; malformed/ambiguous financial intent never becomes personal spending. Lint/type session `57048` was started; latest parser Unicode change still needs its targeted rerun before commit.
+
 ## Known bugs, blockers and constraints
 
 - **Latest user direction:** no separate Supabase test project or Telegram test bot exists. Continue the entire local implementation with an isolated local database, synthetic records and mocked external services. Do NOT wait for hosted credentials. Hosted interactive checks remain pending and are not claimed passed. After complete local implementation/testing, the owner will decide about hosted isolation or a controlled production rollout following adequate backup/recovery verification.
@@ -121,12 +127,19 @@ Read-backend increment: reporting/calendar/quota suite 4/4 passed. Verified exac
 1. Read this record, run `git status --short --branch` and inspect recent commits. Preserve unrelated work.
 2. Follow the fully read `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`, especially acceptance matrix section 15. Record any material conflict with explicit user instructions.
 3. Baseline and browser access already passed; do not repeat without a reason. Preserve the pre-existing untracked user guide.
-4. Checkpoint verified migration 012/read helpers/tests if not yet committed. Durable state is already committed as `54a3c7f`.
-5. Implement pure Phase 2.5 split/loan intent grammars and durable generic contact/debt-choice menus, then wire Telegram confirmations/Edit/Undo/reports/management to migrations 010–012 behind the flag. Add mocked-provider/transport integration tests and local browser smoke, without hosted credentials or production writes.
-6. Implement management adapters and deterministic Phase 2.5 split/loan grammars and real Telegram handler behind the flag. Unknown contacts must be staged or separately confirmed/disclosed, never silently created. Preserve Phase 2 flag behavior.
-7. Add unified bounded history/reporting, quota reset/remaining, CSV/JSON exports and encrypted isolated recovery drill; then wire note search and finish docs/browser tests. All remaining stages still require implementation; do not stop after parser/schema.
+4. Rerun parser/intent tests and lint/types for the latest Unicode change, then checkpoint this grammar increment. Read backend is already committed as `d36a7b6`.
+5. Implement durable generic choice menus: extend bot-only stage actions to support opaque `flow` tokens with server-owned choices and stable replay source, and persist active flow state in `phase25_input`. Unknown contacts get saved/one-time/existing/cancel choices; stage candidates until final financial confirmation. Multiple debts require explicit one/multi allocation, never FIFO. Same-name groups vs contacts must be resolved explicitly.
+6. Wire the Phase 2.5 Telegram handler behind the disabled flag, before legacy fallback; honor Phase 2 flag, only explicit /ai, authenticate both update kinds, and use RPC state rather than memory. Render daily/monthly personal totals, per-entry Edit/Undo controls, review/cancel, /last and management/read commands. Use bounded safe batch outbox responses if a callback needs both acknowledgment and a message; preserve old delivery behavior.
+7. Expose scoped history/report/quota and CSV/JSON download endpoints; implement manifest/checksum, CSV formula safety, portable local encryption and isolated restore verification; wire existing search to notes. Finish docs and local browser/transport tests with mocks, leaving hosted interactive tests pending as authorized.
 8. After each significant step, record files/test outcomes/current state/next action here and make verified commits. Stop before production migrations/deployment or financial test writes and present concrete approval steps.
 
 ## Interruption protocol
 
 Before an intentional stop, record the exact last successful action, any running command/session, failed assertion, uncommitted changes, fixture state and the next command. On resumption, verify the repository against this document; trust tested committed work and avoid reimplementing completed features. Never treat an interrupted test or pending deployment as success. Service/usage limits are reasons to preserve a resumable checkpoint, not to purchase additional capacity.
+
+## Resume checkpoint — durable choice and draft-note recovery
+
+- Added migration 013 (local only): permanent redelivery identities, short-lived cached responses, opaque choices, active-flow compare-and-set, note replacement reviews and legacy replay protection. Hardened 011 cancellation/expiry tombstones and one-active-input enforcement.
+- New tests cover wrong-owner access, immutable choices, cancelled/expired roots, hash mismatch, token-free recovery export, forced AI review, old Save closure after note edit and exactly-once replacement Save. Passed targeted checks and lint/typecheck.
+- Files: migration 011/013, tests/phase25-flow.test.ts, intent grammar and parser Unicode tests. Production applied: none.
+- Next: wire a flag-gated Telegram engine using these RPCs, mocked transport/AI and isolated PGlite; then exports/encrypted recovery, local E2E and release documentation. Hosted checks pending by explicit owner instruction; no hosted credentials needed for local work.
