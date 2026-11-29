@@ -5,7 +5,7 @@ Updated: November 29, 2026 (Asia/Kolkata). This is the interruption-recovery rec
 ## Current state
 
 - Production Phase 1/2 source baseline: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5` on `main` at task start.
-- Stage 1 baseline and read-only service checks passed. Stage 2 pure deterministic parser/category/notes modules and their targeted tests are implemented; database/persistence and Telegram wiring are still pending on `codex/phase-2-5`.
+- Stage 1 baseline/read-only checks passed. Stage 2 pure parser and migration 010 passed all 18 regression tests, lint and typecheck. Persistence checkpoint is ready; live Telegram/website wiring and Stages 3–8 remain pending on `codex/phase-2-5`.
 - Read the user's attached implementation brief completely. It authorizes the entire Phase 2.5 scope, sequential verified stages, a dedicated development branch, and meaningful commits. It does not authorize production migrations, production deployment or new production financial test writes.
 - Required finalized specification: `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`. Initially absent, then available after the user reconfirmed the path. **Read completely: all 17 sections, including the acceptance matrix and proposed defaults.** It is the implementation specification; the user's explicit boundaries take precedence over document instructions.
 - Existing untracked `docs/USER_GUIDE.md` predates this task and must be preserved. Do not accidentally include unrelated files or ignored data in commits.
@@ -39,6 +39,8 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - Implemented pure `parsePersonalInput` with typed valid/ambiguous/invalid/unsupported results, all specified personal examples, exact grouped amounts, dates, atomic batch validation, legacy pipes/coverage and conservative debt-intent rejection.
 - Implemented local 13-category keyword inference, exact learned-context precedence, active custom-category/alias lookup and ambiguity checks. Catalog persistence/lifecycle and deliberate-correction learning are NOT wired yet.
 - Implemented separate notes, 500 Unicode-character validation, escaped quoted separators, literal financial words inside notes and legacy coverage-colon preservation. Four targeted parser/category/note tests pass. Initial quoted-backslash validation failed once, was fixed, and the same suite passed 4/4 on rerun.
+- Drafted migration 010: stable owner-scoped category catalog/aliases/learning, null-note backfill, category IDs, audited Phase 2 note versions and idempotent `phase25_mutate`. Canonical personal financial functions gain note/category fields; existing shared/void financial bodies are factored into restricted owner helpers without changing accounting rules. Metadata-only Phase 2 notes work even with linked repayments and cannot alter amounts/allocations.
+- Targeted database run passed all 5 tests (3 existing Phase 2 + 2 new migration/notes tests), including upgraded legacy data, custom category rename/archive, cross-owner/anonymous denial, note history, stale writes, source replay, Unicode length and service-role shared/void operations. A generated SQL dollar-quoting syntax error and an incorrect test assumption about another owner's seeded default categories were fixed before this successful rerun.
 
 ## Files modified
 
@@ -48,19 +50,22 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `src/domain/notes.ts` — separate note extraction, quoting/escaping and Unicode length validation.
 - `src/domain/expense-parser.ts` — Phase 2.5 pure parser; not yet used by live handlers.
 - `tests/phase25-parser.test.ts` — required examples, notes, categories, monetary/date ambiguity and batch validation.
+- `supabase/migrations/202611290010_categories_notes.sql` — new isolated-tested migration; NOT applied to production.
+- `tests/phase25-database.test.ts` — upgrade preservation, catalog lifecycle, canonical mutation, note audit and authorization tests.
 - Preserve existing `docs/USER_GUIDE.md` until its authorized Phase 2.5 documentation update is ready.
 
 ## Git commits
 
 - Existing baseline: `df60713` — Record verified Phase 2 production release.
 - `da4fa02` — initial Phase 2.5 approved scope and resumable progress checkpoint; branch `codex/phase-2-5`.
+- `b384d8b` — tested pure deterministic categories/notes/parser increment.
 - Commit verified increments, including this record, after each meaningful change. Never force-push or commit secrets, financial exports, local environment files or backup keys.
 
 ## Database migrations
 
 - Existing 001–009 belong to Phase 1/2. The release record says they are installed in production through SQL Editor; CLI migration history may not list them. Do not reapply blindly.
-- Phase 2.5 migrations created: none.
-- Phase 2.5 migrations applied locally/isolated: none.
+- Phase 2.5 migrations created: `202611290010_categories_notes.sql`.
+- Phase 2.5 migrations applied locally/isolated: 010 in disposable PGlite fresh/upgraded fixtures; targeted tests passed.
 - Phase 2.5 migrations applied to production: **none; separate explicit approval required**.
 
 ## Verification ledger
@@ -79,6 +84,8 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 
 Targeted Stage 2 suite: 4 passed after fixing the initial escaped-backslash failure. Lint and typecheck passed; the initial TypeScript sentinel narrowing issue was corrected and rerun successfully. No outstanding failure in this increment.
 
+Migration increment: targeted Phase 2/database suite 5 passed; full regression 18/18 passed; lint passed. Typecheck initially found missing test query-result types; explicit types were added and the rerun passed. No outstanding failure. No production migration attempted.
+
 ## Known bugs, blockers and constraints
 
 - Specification access blocker resolved: full finalized plan is now readable.
@@ -93,8 +100,8 @@ Targeted Stage 2 suite: 4 passed after fixing the initial escaped-backslash fail
 1. Read this record, run `git status --short --branch` and inspect recent commits. Preserve unrelated work.
 2. Follow the fully read `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`, especially acceptance matrix section 15. Record any material conflict with explicit user instructions.
 3. Baseline and browser access already passed; do not repeat without a reason. Preserve the pre-existing untracked user guide.
-4. Pure parser increment passed its 4 targeted tests, lint and typecheck; checkpoint it if not already committed (inspect Git log). Do not claim persistence or live Telegram support yet.
-5. Design additive category/note migrations and versioned canonical adapters, with Phase 2.5 off by default. Use isolated PostgreSQL fixtures, never the production connection. Existing canonical RPCs must remain the sole financial writers; all metadata-only edits must be audited and version checked without touching allocations/balances.
+4. Commit the verified migration 010/persistence changes with this record if not already in Git log. All 18 tests/lint/types passed. Pure parser is already committed as `b384d8b`.
+5. Add a disabled-by-default Phase 2.5 flag and typed server adapter around `phase25_context`, `phase25_category`, `phase25_mutate`. Wire minimal website compatibility (active category choices, notes/search) and explicit-AI category/note validation without breaking legacy flag-off behavior. Then implement durable interactions/duplicate review before routing the new Telegram flows. All remaining stages in the table still require implementation; do not stop after parser/schema.
 6. Implement the finalized stages in order, using additive versioned migrations and existing canonical financial operations. After each significant step, record files, test outcomes, current state and next action here; make verified checkpoint commits.
 7. Complete all locally/isolated-testable requirements and release/backup documentation. Stop before production migrations/deployment or production financial test writes and present concrete approval steps.
 
