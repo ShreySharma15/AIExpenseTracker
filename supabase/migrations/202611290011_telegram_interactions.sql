@@ -25,13 +25,16 @@ begin
 end $$;
 
 create function public.phase25_guard(p_owner uuid,p_guard jsonb) returns boolean
-language sql stable security definer set search_path='' as $$
+language sql volatile security definer set search_path='' as $$
   select not exists(
     select 1 from jsonb_array_elements(coalesce(p_guard->'people','[]')) x where not exists(
       select 1 from public.people p where p.owner_id=p_owner and p.id=(x->>'id')::uuid and p.archived_at is null
         and p.display_name=x->>'name'))
     and not exists(select 1 from jsonb_array_elements(coalesce(p_guard->'obligations','[]')) x where not exists(
       select 1 from public.phase2_open_obligations o where o.owner_id=p_owner and o.id=(x->>'id')::uuid and o.remaining_paise=x->>'remaining'))
+    and not exists(select 1 from jsonb_array_elements(coalesce(p_guard->'balances','[]')) x where
+      coalesce((select b.receivable_paise from public.phase2_balances b where b.owner_id=p_owner and b.person_id=(x->>'id')::uuid),'0') is distinct from x->>'receivable'
+      or coalesce((select b.payable_paise from public.phase2_balances b where b.owner_id=p_owner and b.person_id=(x->>'id')::uuid),'0') is distinct from x->>'payable')
     and not exists(select 1 from jsonb_array_elements(coalesce(p_guard->'categories','[]')) x where not exists(
       select 1 from public.expense_categories c where c.owner_id=p_owner and c.id=(x->>'id')::uuid and c.archived_at is null and c.name=x->>'name'))
     and (not (p_guard ? 'group') or exists(
@@ -254,7 +257,7 @@ begin
     select jsonb_build_object('categories',jsonb_agg(jsonb_build_object('id',c.id,'name',c.name))) into guard
       from public.expense_categories c where c.owner_id=p_owner and c.id in(select coalesce((i->>'category_id')::uuid,
         (select category_id from public.category_labels where owner_id=p_owner and label=public.phase25_normalize(i->>'category'))) from jsonb_array_elements(p_items) i);
-    guard:=guard||jsonb_build_object('duplicate_evidence',duplicates);
+    guard:=guard||jsonb_build_object('duplicate_evidence',duplicates,'ai_request',p_force_review);
     return public.phase25_stage(p_owner,p_source,'personal_add',jsonb_build_object('items',p_items),p_preview,guard)
       || jsonb_build_object('duplicates',duplicates);
   end if;

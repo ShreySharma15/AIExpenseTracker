@@ -25,8 +25,9 @@ export async function saveExpense(form: FormData) {
         const formContext = original?.category === form.get("category") ? { ...context,
           categories: context.categories.map(c => c.id === original.category_id ? { ...c, archived: false } : c),
         } : context;
+        const patch=action==="edit"?personalForm(form,formContext):null;
         ({ error } = await mutate25(db, owner, `web25:${action}:${id}:${version}`, action === "edit" ? "personal_edit" : "personal_void", {
-          id, version, ...(action === "edit" ? { patch: personalForm(form, formContext), learn: true } : {}),
+          id, version, ...(patch ? { patch, learn:original?.category_id!==patch.category_id } : {}),
         }));
       } else throw new Error("Invalid action");
     } catch { redirect(back("invalid")); }

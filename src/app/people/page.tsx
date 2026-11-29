@@ -213,7 +213,7 @@ export default async function PeoplePage({ searchParams }: {
         <label>Direction<select name="kind"><option value="lend">I lent money</option><option value="borrow">I borrowed money</option></select></label>
         <label>Person<select name="person" required defaultValue=""><option value="" disabled>Choose a person</option>
           {active.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
-        <label>Note<input name="description" maxLength={200} required /></label>
+        <label>{enhanced?"Description":"Note"}<input name="description" maxLength={200} required /></label>
         <div className="grid grid-cols-2 gap-3">
           <label>Amount (₹)<input name="amount" inputMode="decimal" required /></label>
           <label>Date<input name="date" type="date" defaultValue={today} required /></label>
@@ -230,7 +230,7 @@ export default async function PeoplePage({ searchParams }: {
         <Hidden name="op" value="settlement" /><Hidden name="request" value={randomUUID()} />
         <label>Settlement type<select name="kind"><option value="receive">I received a repayment</option>
           <option value="repay">I paid a repayment</option><option value="net">Net opposite balances</option></select></label>
-        <label>Note<input name="description" maxLength={200} required /></label>
+        <label>{enhanced?"Description":"Note"}<input name="description" maxLength={200} required /></label>
         <label>Date<input name="date" type="date" defaultValue={today} required /></label>
         <fieldset className="space-y-2"><legend className="text-sm font-semibold">Allocations in rupees</legend>
           {open.map(o => <label key={o.id}>

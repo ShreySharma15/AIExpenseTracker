@@ -21,12 +21,22 @@ async function database(upgrade: boolean) {
   await db.query("insert into auth.users values($1),($2)", [owner, other]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
   let before: unknown;
+  let financialBefore:unknown;
   if (upgrade) {
     await db.query("select public.add_expenses($1,'legacy',$2::jsonb)", [owner, JSON.stringify([item])]);
     before = (await db.query("select expense_id,version,action,occurred_on,paise,description,category,coverage from public.expense_revisions")).rows;
+    await db.query("insert into public.people(id,owner_id,display_name) values($1,$2,'Upgrade synthetic person')",[person,owner]);
+    await db.query("select public.record_shared_expense('upgrade-shared',$1,'Upgrade dinner','Food',100,null,null,'equal',$2::jsonb)",[date,JSON.stringify([{person_id:null},{person_id:person}])]);
+    await db.query("select public.record_phase2_loan('upgrade-loan',$1,'Upgrade loan','lend',$2,500)",[date,person]);
+    await db.query("insert into public.ai_requests(owner_id,source_key,quota_date) values($1,'upgrade-quota',(clock_timestamp() at time zone 'America/Los_Angeles')::date)",[owner]);
+    financialBefore=(await db.query("select to_jsonb(e) as body from public.phase2_events e order by source_key")).rows;
   }
-  await db.exec(await readFile(new URL("202611290010_categories_notes.sql", directory), "utf8"));
+  for(const file of (await readdir(directory)).filter(f=>f.endsWith('.sql')&&f>='202611290010').sort())await db.exec(await readFile(new URL(file,directory),'utf8'));
   if (upgrade) assert.deepEqual((await db.query("select expense_id,version,action,occurred_on,paise,description,category,coverage from public.expense_revisions")).rows, before);
+  if(upgrade){
+    assert.deepEqual((await db.query("select to_jsonb(e)-'note'-'category_id'-'metadata_version' as body from public.phase2_events e order by source_key")).rows,financialBefore);
+    assert.equal((await db.query<{n:number}>("select count(*)::int as n from public.ai_requests")).rows[0].n,1);
+  }
   await db.exec("set role authenticated");
   return db;
 }
@@ -34,6 +44,8 @@ async function database(upgrade: boolean) {
 test("Phase 2.5 migration upgrades old rows without changing recorded financial fields", async () => {
   const db = await database(true);
   try {
+    const verification=await db.exec(await readFile(new URL('../supabase/ops/verify-phase25.sql',import.meta.url),'utf8'));
+    for(const result of verification)for(const row of result.rows)for(const v of Object.values(row))if(typeof v==='boolean')assert.equal(v,true);
     const row = (await db.query<{ note: string | null; category_id: string }>("select note,category_id from public.expense_revisions")).rows[0];
     assert.equal(row.note, null); assert.ok(row.category_id);
     await db.query("select public.add_expenses($1,'old-client',$2::jsonb)", [owner, JSON.stringify([item])]);

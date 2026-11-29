@@ -143,6 +143,16 @@ begin
       from public.phase25_updates where owner_id=p_owner),'[]'::jsonb))) from base);
 end $$;
 
+create function public.phase25_cleanup(p_owner uuid) returns void language plpgsql security definer set search_path='' as $$
+begin
+  perform public.phase25_bot_authorize(p_owner);
+  perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
+  perform public.phase25_prune(p_owner);
+  update public.phase25_updates set response=null where owner_id=p_owner and expires_at<=clock_timestamp() and response is not null;
+end $$;
+revoke all on function public.phase25_cleanup(uuid) from public,anon,authenticated,service_role;
+grant execute on function public.phase25_cleanup(uuid) to service_role;
+
 revoke all on function public.phase25_cached_update(uuid,text,text),public.phase25_record_update(uuid,text,text,jsonb),public.phase25_action(uuid,uuid),
   public.phase25_flow_choice(uuid,text,uuid,text),public.phase25_recovery_snapshot(uuid),public.phase25_complete_flow(uuid,text,uuid,text,jsonb,text,jsonb),
   public.phase25_note_prompt(uuid,text,uuid),public.phase25_legacy_ai(uuid,text) from public,anon,authenticated,service_role;

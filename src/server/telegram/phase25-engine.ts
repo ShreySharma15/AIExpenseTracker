@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { categoryMatches, inferCategory, normalizeLabel, type CategoryContext } from "../../domain/categories.ts";
 import { localDate } from "../../domain/dates.ts";
+import { parseTelegramCorrection } from "../../domain/telegram-text.ts";
 import { parseGroupedMoney, parsePersonalInput, type ParsedExpense } from "../../domain/expense-parser.ts";
 import { formatPaise } from "../../domain/money.ts";
 import { normalizeNote, extractNote } from "../../domain/notes.ts";
@@ -61,6 +62,7 @@ export class Telegram25 {
     if (row.status === "saved") return this.saved(row, source);
     if (row.status === "busy") return this.say("Finish the active interaction with /value, or /cancel before starting another.");
     if (row.status === "input") return this.say("Send /value followed by the new value. For a note, /clear removes it. /cancel stops without saving.");
+    if (row.status === "batch_note") return this.say("For a batch, edit each saved entry's note separately. Cancel this draft if its notes are wrong.");
     if (row.status !== "pending" || !row.token) return this.say("This action is closed, expired or changed. Use /last or resend a complete entry.");
     if (row.action === "flow") {
       const flow = row.payload as unknown as Flow;
@@ -157,6 +159,7 @@ export class Telegram25 {
     if (intent.kind === "receive" || intent.kind === "repay") return this.debtFlow(source, p, intent, parent);
     if (!("date" in intent)) throw Error("Choose a loan direction and amount.");
     const description = `${intent.kind === "lend" ? "Loan given to" : "Loan received from"} ${p.display_name}`;
+    guard.balances=[{id:p.id,receivable:p.receivable_paise??"0",payable:p.payable_paise??"0"}];
     const before = intent.kind === "lend" ? p.receivable_paise ?? "0" : p.payable_paise ?? "0";
     return this.render(await this.stage(source, intent.kind, { person: p.id, date: intent.date, amount: intent.amount, description, note: intent.note, new_people: ctx.new_people },
       `${intent.date} · ${description} · ${money(intent.amount)}\n${intent.kind === "lend" ? "Owes you" : "You owe"}: ${money(before)} → ${formatPaise(BigInt(before) + BigInt(intent.amount))}${noteLine(intent.note)}`, guard, parent), source);
@@ -263,12 +266,20 @@ export class Telegram25 {
       }
       return this.render(await this.call<Result>("phase25_open_control", { p_source: source, p_token: token, p_choice: key }), source);
     }
-    if (key === "note") return this.render(await this.call<Result>("phase25_note_prompt", { p_source: source, p_token: token }), source);
+    if (key === "note") {
+      const reply=await this.render(await this.call<Result>("phase25_note_prompt", { p_source: source, p_token: token }), source);
+      if(row.guard?.ai_request)reply.text+="\n"+quotaText(await this.call("phase25_quota"));
+      return reply;
+    }
     if (key !== "save" && key !== "cancel") return this.say("Unsupported action. Refresh with /last.");
     const saved = await this.call<Result>("phase25_finish", { p_token: token, p_cancel: key === "cancel" });
-    return this.render({ ...saved, action: row.action }, source);
+    const reply=await this.render({ ...saved, action: row.action }, source);
+    if(row.guard?.ai_request)reply.text+="\n"+quotaText(await this.call("phase25_quota"));
+    return reply;
   }
   private async command(source: string, command: string, args: string, offset = 0): Promise<Message25> {
+    const splitExamples:Record<string,string>={split_equal:"900 dinner split Me, Rahul, Karan",split_exact:"900 dinner split exact Me 300, Rahul 400, Karan 200",split_percent:"1000 dinner split percent Me 50%, Rahul 30%, Karan 20%",split_weights:"600 dinner split weights Me 1, Rahul 2"};
+    if(splitExamples[command])return this.say("Send a complete split using your own amount, description and contacts:\n"+splitExamples[command]+"\nAdd : note if needed. Include Me, use unique people, and check the payer in the review before Save.");
     if (["start", "help"].includes(command)) return this.flow(source, { kind: "nav", await_input: false, choices: ["today", "month", "last", "balance", "people", "groups", "categories", "quota"].map(c => ({ key: c, label: "/" + c, command: c })) }, help25);
     if (["today", "yesterday", "week", "month"].includes(command)) {
       const { window: w, data: r } = await this.report(command as ReportPeriod);
@@ -303,6 +314,11 @@ export class Telegram25 {
   private async management(source: string, command: string, args: string, offset: number): Promise<Message25> {
     const parts = args.split("|").map(s => s.trim());
     const op = /^(add|rename|save|archive|alias|unalias|forget)\s+(.+)$/iu.exec(parts[0]);
+    if(op){
+      op[1]=op[1].toLowerCase();
+      if([...op[2]].length>80&&op[1]!=="forget")throw Error("Use a name of at most 80 characters.");
+      if(["rename","alias","unalias"].includes(op[1])&&(!parts[1]||[...parts[1]].length>80))throw Error("Provide the new name or alias after |, using at most 80 characters.");
+    }
     if (command === "categories") {
       const context = await this.context();
       if (!op) return this.say("Categories:\n" + context.categories.map(c => c.name + (c.archived ? " (archived)" : "")).join("\n") + "\nLearned exact descriptions:\n" + Object.entries(context.learned ?? {}).map(([d, id]) => d + " → " + context.categories.find(c => c.id === id)?.name).join("\n") + "\n/categories add Hobbies\n/categories rename Hobbies | Leisure\n/categories alias Leisure | hobby\n/categories archive Leisure\n/categories forget exact description");
@@ -335,6 +351,7 @@ export class Telegram25 {
     }
     const [, action, name] = op;
     const group = (await this.directory<Group>("groups", name)).items.filter(g => g.exact);
+    if(action==="add"&&group.length)throw Error("That group exists. Use /groups save NAME | MEMBERS to explicitly change it.");
     if (action !== "add" && group.length !== 1) throw Error("Choose one exact active group name.");
     const guard: Data = group.length === 1 ? { group: { id: group[0].id, name: group[0].name, members: group[0].members.map(p => p.id) } } : {};
     if (action === "archive") return this.render(await this.stage(source, "group_archive", { id: group[0].id }, `Archive group ${name}?`, guard), source);
@@ -345,6 +362,7 @@ export class Telegram25 {
   }
   private async ai(source: string, text: string, instant: Date) {
     const q = async () => quotaText(await this.call("phase25_quota"));
+    if(!text.trim())return this.say("Use /ai I spent 250 on lunch today, or enter 250 lunch without AI.\n"+await q());
     const context = await this.context();
     const { financial } = extractNote(text);
     const comma = financial.lastIndexOf(","), explicit = comma >= 0 && categoryMatches(financial.slice(comma + 1), context).length === 1;
@@ -353,19 +371,49 @@ export class Telegram25 {
     const reservation = await this.call<string>("reserve_ai_request", { p_source: source, p_limit: 10 });
     if (reservation === "duplicate") {
       const prior = await this.call<Result | null>("phase25_replay", { p_source: source });
-      if (prior) return this.render(prior, source);
+      if (prior) {const reply=await this.render(prior,source);reply.text+="\n"+await q();return reply;}
       const legacy = await this.call<{ items: unknown[] } | null>("phase25_legacy_ai", { p_source: source });
-      if (legacy) return this.render(await this.call("phase25_review_personal", { p_source: source, p_items: legacy.items, p_preview: "Review recovered AI draft", p_force_review: true }), source);
-      return this.say("This request was already accepted; no available draft. Use manual entry.\n" + await q());
+      if (legacy) {
+        const preview=personalPreview(legacy.items as ParsedExpense[]);
+        if([...preview].length>3500)return this.say("Recovered draft is too long. Use smaller manual entries.\n"+await q());
+        const reply=await this.render(await this.call("phase25_review_personal", { p_source: source, p_items: legacy.items, p_preview: preview, p_force_review: true }), source);
+        reply.text+="\n"+await q();return reply;
+      }
+      // Another worker may still be preparing the accepted request. Do not cache
+      // a premature 'no draft' reply over its result, or call the provider again.
+      throw new StoreError25();
     }
     if (reservation !== "reserved") return this.say((reservation === "slow_down" ? "Wait 15 seconds between AI requests." : "Daily AI quota reached. It resets at the time below.") + " Use 150 lunch or /add 150 lunch | Food.\n" + await q());
     let result: Awaited<ReturnType<Options25["ai"]>>;
     try { result = await this.config.ai(text, localDate(instant), context); }
     catch { return this.say("Gemini failed. No expense saved. Use 150 lunch or /add. Accepted requests still consume quota.\n" + await q()); }
-    if (result.kind !== "expenses" || !result.items) return this.say("No expense saved. Clarify the entry or use 150 lunch or /add.\n" + await q());
+    if (result.kind !== "expenses" || !result.items) return this.say((result.kind==="quota"?"Gemini provider quota reached.":result.kind==="unavailable"?"Gemini is unavailable.":"Clarify the entry.")+" No expense saved. Use 150 lunch or /add.\n" + await q());
     const items = result.items as ParsedExpense[];
-    const reply = await this.render(await this.call("phase25_review_personal", { p_source: source, p_items: items, p_preview: personalPreview(items), p_force_review: true }), source);
+    const preview=personalPreview(items);
+    if([...preview].length>3500)return this.say("AI draft is too long to review safely. Send fewer entries or use manual entry. No expense was saved.\n"+await q());
+    const reply = await this.render(await this.call("phase25_review_personal", { p_source: source, p_items: items, p_preview: preview, p_force_review: true }), source);
     reply.text += "\n" + await q(); return reply;
+  }
+  private async legacyCorrection(source:string,text:string,instant:Date){
+    const replay=await this.call<Result|null>("phase25_replay",{p_source:source});
+    if(replay)return this.render(replay,source);
+    const edit=/^\/edit(?:@\w+)?\s+([0-9a-f-]{36})\s+([1-9]\d*)\s+([\s\S]+)$/iu.exec(text);
+    let action:string,payload:Data;
+    if(edit){
+      const parsed=parsePersonalInput("/add "+edit[3],instant,await this.context());
+      if(parsed.status!=="valid"||parsed.value.length!==1)return this.say("Use /edit ID VERSION YYYY-MM-DD 150 lunch | Food, or /last and Edit.");
+      const {explicit_category:explicitCategory,...item}=parsed.value[0];
+      const patch:Data={...item};
+      if(extractNote(edit[3]).financial===edit[3].trim())delete patch.note;
+      const current=await this.call<Result>("phase25_controls",{p_source:source+":legacy",p_kind:"personal",p_id:edit[1]});
+      const snapshot=current.payload?.snapshot as Data|undefined;
+      action="personal_edit";payload={id:edit[1],version:Number(edit[2]),patch,learn:explicitCategory&&snapshot?.category_id!==item.category_id};
+    }else{
+      let parsed;try{parsed=parseTelegramCorrection(text,instant);}catch{return this.say("Use /undo ID VERSION, or /last and Undo.");}
+      action="personal_void";payload={id:parsed.id,version:parsed.version};
+    }
+    const result=await this.call<Result["result"]>("phase25_mutate",{p_source:source,p_action:action,p_payload:payload});
+    return this.render({status:"saved",action,result},source);
   }
   async handle(raw: unknown): Promise<Response25 | null> {
     const parsed = updateSchema.safeParse(raw);
@@ -390,8 +438,9 @@ export class Telegram25 {
         if ([...text].length > 1000) reply = this.say("Send at most 1,000 characters.");
         else {
           const cmd = /^\/(\w+)(?:@\w+)?(?:\s+([\s\S]*))?$/u.exec(text);
-          if (cmd && ["edit", "undo"].includes(cmd[1])) return null; // Preserve documented legacy syntax.
-          if (cmd && cmd[1] !== "add") {
+          if(cmd)cmd[1]=cmd[1].toLowerCase();
+          if (cmd && ["edit", "undo"].includes(cmd[1])) reply=await this.legacyCorrection(source,text,instant);
+          else if (cmd && cmd[1] !== "add") {
             const page = /^page\s+([1-9]\d{0,3})$/u.exec(cmd[2] ?? "");
             reply = cmd[1] === "ai" ? await this.ai(source, cmd[2] ?? "", instant) : await this.command(source, cmd[1], page ? "" : cmd[2] ?? "", page ? (Number(page[1]) - 1) * (cmd[1]==="last"?5:10) : 0);
           } else {
@@ -401,7 +450,9 @@ export class Telegram25 {
             else if (active.status === "input") reply = this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
             else {
               const intent = parseFinancialIntent25(text, instant);
-              if (intent) reply = !this.config.phase2 ? this.say("Phase 2 is disabled.") : intent.status !== "valid" ? this.say(intent.message) : intent.value.kind === "balance" ? await this.command(source,"balance",intent.value.person) : await this.advance(source, { intent: intent.value, resolved: {}, new_people: [] });
+              if (intent) reply = !this.config.phase2 ? this.say("Phase 2 is disabled.") : intent.status !== "valid" ? /\bsplit\b/iu.test(extractNote(text).financial)
+                ? await this.flow(source,{kind:"nav",await_input:false,choices:["equal","exact","percent","weights"].map(method=>({key:method,label:method,command:"split_"+method}))},intent.message+"\nChoose a split method for an exact supported example; no entry has been saved.")
+                : this.say(intent.message) : intent.value.kind === "balance" ? await this.command(source,"balance",intent.value.person) : await this.advance(source, { intent: intent.value, resolved: {}, new_people: [] });
               else {
                 const items = parsePersonalInput(text, instant, await this.context());
                 if (items.status !== "valid") reply=this.say(items.message);
@@ -425,3 +476,4 @@ export class Telegram25 {
   }
 }
 export class StoreError25 extends Error { constructor() { super("Phase 2.5 storage unavailable; retry through recovery."); } }
+export class ValidationError25 extends Error { constructor(){super("Invalid or changed details. Check the requested field, category, date or allocation; use /cancel to start again. No new entry was saved.");} }

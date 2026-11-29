@@ -11,7 +11,7 @@ import { phase2Enabled } from "@/server/phase2";
 import { finishPhase2Message, stagePhase2Message } from "./phase2";
 import { phase25Enabled } from "@/server/phase25";
 import { interpretExpense25 } from "@/server/ai/gemini";
-import { StoreError25, Telegram25, type Store25 } from "./phase25-engine";
+import { StoreError25, ValidationError25, Telegram25, type Store25 } from "./phase25-engine";
 import { botId } from "./update";
 
 const help = "Add an expense with /add 250 lunch | Food. For several expenses, separate entries with a semicolon. Prefix an entry with yesterday or a date. Use /ai followed by non-sensitive text to request Gemini parsing.";
@@ -154,7 +154,7 @@ export async function telegramReply(payload: unknown) {
     const db=botClient();
     const store:Store25={async rpc<T>(name:string,args:Record<string,unknown>){
       const {data,error}=await db.rpc(name,args);
-      if(error){reportEvent("phase25_storage");throw new StoreError25();}
+      if(error){if(["22023","23514","23505","23503","40001","22007","22008"].includes(error.code))throw new ValidationError25();reportEvent("phase25_storage");throw new StoreError25();}
       return data as T;
     }};
     const result=await new Telegram25(store,{owner:process.env.APP_OWNER_USER_ID!,user:process.env.TELEGRAM_ALLOWED_USER_ID!,chat:process.env.TELEGRAM_ALLOWED_CHAT_ID!,bot:botId()!,phase2:phase2Enabled(),aiLimit:configuredAiLimit(),ai:interpretExpense25}).handle(payload);

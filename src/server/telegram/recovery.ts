@@ -4,6 +4,7 @@ import { reportEvent } from "@/server/monitoring";
 import { telegramReply } from "./bot";
 import { allowedTelegramUpdate, botId } from "./update";
 import { deliverOutbox } from "./outbox";
+import { phase25Enabled } from "@/server/phase25";
 
 type Outcome = { result: "ok" | "retry" | "failed"; reply?: unknown; delay?: number };
 type Job = {
@@ -18,6 +19,10 @@ export async function processTelegramJobs(update?: number) {
   const bot = botId();
   if (!bot) throw new Error("Telegram configuration unavailable");
   const db = botClient();
+  if(phase25Enabled()){
+    const cleanup=await db.rpc("phase25_cleanup",{p_owner:process.env.APP_OWNER_USER_ID});
+    if(cleanup.error){reportEvent("phase25_storage");throw new Error("Interaction cleanup unavailable");}
+  }
   let processed = 0;
   let failed = 0;
   const started = Date.now();
