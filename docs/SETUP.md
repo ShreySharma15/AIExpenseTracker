@@ -200,6 +200,21 @@ The Telegram integration uses webhooks. Gemini clarifications ask for a revised 
 
 ## Phase 2 isolated verification and release
 
+For the newer **Phase 2.5 local implementation**, use [the release checkpoint](PHASE_2_5_RELEASE.md) and [backup/recovery runbook](PHASE_2_5_BACKUP.md). It adds migrations **010–013** and server-only `EXPENSE_PHASE_2_5_ENABLED=false` by default. No production Phase 2.5 migration, flag change or deployment is authorized or performed. The existing Phase 2 release instructions below are historical and must not be rerun against production.
+
+Local verification needs no hosted test credentials:
+
+```powershell
+npm ci
+node --conditions=react-server --disable-warning=ExperimentalWarning --experimental-strip-types --test --test-concurrency=2 tests/*.test.ts
+npm run lint
+npm run typecheck
+npm run build
+node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve
+```
+
+The smoke harness builds with synthetic loopback-only services and an isolated in-memory database; it never edits `.env.local`. Once it reports success, its printed local `/session` URL opens the synthetic dashboard. Stop with Ctrl+C. Hosted Telegram/mobile/Auth checks stay pending by the owner's instruction. Keep production untouched until the release checkpoint is approved, including push/merge that could trigger deployment. Gemini remains pinned, Free-only and capped at 10 accepted requests/day; existing 15-second throttling and LA reset remain unchanged. See [the user guide](USER_GUIDE.md#15-phase-25--locally-implemented-awaiting-deployment-approval) for new supported commands and notes.
+
 Production release completed on November 29, 2026: migrations 005–009 installed, Production-only `EXPENSE_PHASE_2_ENABLED=true`, and the approved `dd0a6c7` source redeployed successfully. See [the release record](PHASE2_RELEASE.md) for verification evidence, backup scope, test cleanup and optional manual acceptance steps. Do not reapply these migrations to this project. SQL Editor execution does not automatically populate the Supabase CLI migration-history table; inspect schema objects as well as migration history before any future CLI push.
 
 Phase 2 is off by default. Run `npm test` to apply migrations in a disposable PGlite database and verify the accounting, authorization, and replay fixtures. To try the dashboard and bot locally, point the app at an isolated Supabase project with a synthetic owner and a separate test bot. Apply migrations 001 through 009 in order there, configure the test owner and bot, set `EXPENSE_PHASE_2_ENABLED=true`, and start the app. Use **People & groups** to manage contacts, aliases, saved groups, splits, loans and settlements.

@@ -116,7 +116,31 @@ Gate: report exact tests and live verification results. Complete Phase 1 before 
 
 Gate: shares sum exactly, journal entries balance, debt balances reconcile after edits and repayments, loans never affect spending.
 
-## Phase 3 — Media, reminders and insights
+## Phase 2.5 — Telegram usability, deterministic entry and recovery
+
+**Status: LOCAL IMPLEMENTATION VERIFIED; PRODUCTION RELEASE PENDING APPROVAL.** Phase 1/2 production status above is unchanged. No hosted Phase 2.5 financial tests, production migration/flag/deployment changes or Phase 3 work were performed. See [release evidence and acceptance steps](PHASE_2_5_RELEASE.md), [backup coverage](PHASE_2_5_BACKUP.md), and the continuously updated root [progress file](../PHASE_2_5_PROGRESS.md).
+
+- [x] Approved deterministic parser examples, exact paise/grouping, relative/ISO dates, atomic batches, legacy syntax and explicit financial routing; no automatic Gemini fallback. Parser and intent tests.
+- [x] Separate 500-codepoint notes, quoted separators, optional/empty/clear behavior, all financial kinds, metadata-only audited edits, stale guards, description/note search and recovery history. Parser/database/flow/Telegram/recovery tests.
+- [x] Thirteen defaults, active custom categories/aliases, stable IDs, historical labels, rename/archive and exact-description learning only after deliberate category corrections. Category/database and built-app checks.
+- [x] Durable owner-bound opaque reviews, edit-field input, confirmed Undo, per-entry controls, 30-minute expiry, safe cancel, replay identity, five-minute potential-duplicate warning/Save anyway and recent pagination. Actual isolated SQL through mocked Telegram transport; no claim of real Telegram taps.
+- [x] Saved/one-time contact staging/cancellation, alias resolution and management, explicit group/contact choice, reusable group changes and stale membership guards. No silent merging or orphan contacts on failed/cancelled finance.
+- [x] Equal/exact/percent/weight conservation, named payer, personal-share/cash/obligation preview, explicit multi-debt allocations/netting, overpayment and linked reversal safeguards. Canonical Phase 2 RPCs reused.
+- [x] Database-only daily/week/month/category/previous-period reports, elapsed/full-day average definition, bounded unified history/directories/search, balances and quota endpoint/commands; IST ledger and LA quota reset/DST tested.
+- [x] Gemini pinned to approved model; exactly 10/day for Phase 2.5, existing 15-second interval and atomic reservation preserved; accepted cancellation/failure consumes a slot; provider/manual/quota behavior tested with mocks and no live generation usage. Official model documentation confirms Free-tier text/structured output; actual project access remains a rollout check.
+- [x] Owner-only private/no-store CSV/JSON exports, stable IDs/relationships/status/notes/history, integer strings/readable rupees, formula escaping, schema/count/checksum manifest and consistent snapshot exclusions. Anonymous and forged-owner denial tested.
+- [x] Portable AES-256-GCM CLI with restricted key/files and no overwrite; actual synthetic keygen/encrypt/drill passed; disposable restore checks exact tables/history, archived categories, FK/CHECK constraints, RLS, balances/reconciliation and wrong-key/tamper rejection. Full hosted recovery is not implied.
+- [x] New migrations 010–013 pass fresh/upgrade fixtures; old personal/shared/loan fields and accepted quota row survive. New state tables have RLS/restricted grants. Redacted storage/recovery monitoring and existing scheduler cleanup wiring added; no new paid service.
+- [x] Minimal existing dashboard compatibility: categories/notes, note-only financial metadata editing, note search and clear description labels; no layout/navigation/theme/chart redesign. Built local HTTP plus real in-app Chromium create/edit/history/search/shared-note/logout checks passed with isolated services.
+- [x] Full automated suite 32/32, production build and zero-vulnerability production-dependency audit passed. Final post-hardening checks/commit audit are recorded in the progress file.
+- [ ] Fresh production backup and full isolated PostgreSQL/platform recovery coverage agreed and verified. PostgreSQL tools/approved connection or separate hosted target are currently unavailable; follow the backup runbook. Old Phase 1-only snapshot is insufficient for a current Phase 2 backup.
+- [ ] Explicit approval for production migrations, enabling the new flag, deployment-triggering push/merge and any synthetic production tests.
+- [ ] Apply only pending 010–013, verify hosted grants/RLS and preservation; enable flag on approved deployment. No production migration has been applied.
+- [ ] Hosted Auth/mobile/PWA compatibility, real Telegram buttons/draft cancellation/stale controls, hosted concurrent quota/confirmation/repayment races, automatic cleanup/recovery HTTP 200 and private download/restore smoke. Owner has deferred interactive hosted testing until choosing a separate Free environment or controlled rollout after backup.
+
+Gate: all implementation stages are local; **do not label the production release complete** or start Phase 3 until backup, approval and hosted acceptance pass.
+
+## Phase 3 — Media, reminders and insights (not started)
 
 - [ ] Receipt extraction with preview/clarification and duplicate warnings.
 - [ ] Resolve unpaid-service data-use constraints before enabling raw receipt/voice uploads; no paid workaround under current authorization.

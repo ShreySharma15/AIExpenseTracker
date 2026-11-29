@@ -4,8 +4,8 @@ Updated November 29, 2026 (Asia/Kolkata). This is the interruption-recovery reco
 
 ## Current implementation state
 
-- Entire approved Phase 2.5 scope is implemented locally. Final post-hardening regression32/32, lint, typecheck, production build and code/history/client-bundle audit passed. Documentation staging/final commits remain; stop at the production approval checkpoint afterward.
-- Branch: `codex/phase-2-5`. Baseline production/main: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5`. Latest committed local checkpoint: `462e710`; final hardening, local smoke harness and release documentation are uncommitted at this update.
+- Entire approved Phase 2.5 scope is implemented locally. Final post-hardening regression32/32, lint, typecheck, production build and code/history/client-bundle audit passed. Production deployment approval checkpoint reached. Final documentation commit/audit is being recorded; production remains untouched.
+- Branch: `codex/phase-2-5`. Baseline production/main: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5`. Latest committed source checkpoint: `5fc23b9`; final release documentation/progress commit is next.
 - Read the complete user brief and all 17 sections of `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`. This specification remains the scope; explicit user boundaries take precedence.
 - Latest owner direction: complete local work with isolated local PostgreSQL, synthetic records and mocked external services. There is no separate hosted Supabase test project or Telegram bot; do not wait for those credentials. Hosted interactive checks stay pending.
 - No Phase 2.5 production database, environment, webhook, deployment or financial record changes. No live Gemini requests, paid service, model change, counter reset or Phase 3 work. No branch push/merge because it may trigger deployment.
@@ -56,6 +56,7 @@ Defaults adopted from the approved plan: 500 Unicode-codepoint notes; quoted sep
 | ab04ee6 | Financial intent grammar and durable flow recovery |
 | 2e87bc2 | Actual Telegram router/workflows/outbox and isolated E2E |
 | 462e710 | Private exports, portable encrypted CLI and isolated restore |
+| 5fc23b9 | Final guarded loan/AI/correction/cleanup hardening, marker checks, isolated app harness and public source/history/client audit |
 
 Repository-local author/committer uses the approved GitHub noreply email. Never force-push. Subsequent verified hardening/docs commits must be recorded here after creation.
 
@@ -100,8 +101,8 @@ No unresolved application test failure currently known. Earlier fixture/parser/S
 
 1. Inspect this record, `git status --short --branch` and latest commits; do not redo committed implemented stages.
 2. Final test session44033 and lint/type/build session19093 completed successfully. Do not repeat them unless code changes or a new concern justifies it.
-3. Review final diff and docs for accuracy, run `git diff --check`; stage only Phase2.5 source/migrations/tests/docs/examples/scripts. Run `node scripts/audit-release.mjs` after staging new files so all are scanned. No credentials/exports/private logs belong in Git.
-4. Make verified hardening and documentation commits, record their hashes and final results here; verify a clean tree and audit committed history. Do not push/merge or enable deployment automatically.
+3. Documentation and source are finalized. Verify the latest docs commit and clean tree, then run `node scripts/audit-release.mjs` if resuming. No further implementation/testing is pending unless a new finding appears; do not rerun working features unnecessarily.
+4. Hardening source commit is `5fc23b9`; the subsequent commit titled "Document verified Phase 2.5 deployment approval checkpoint" contains the final guide/runbooks/checklist. Use `git log -1 --format=%H` for its exact self-identifying hash. Do not push/merge or enable deployment automatically.
 5. Stop at the concrete production approval checkpoint: local implementation complete; request an owner decision about separate Free hosted testing vs controlled approved rollout after current backup/recovery agreement. Hosted prerequisites/checks are listed precisely in the release and backup runbooks. No Phase3.
 
 ## Interruption recovery
@@ -117,3 +118,10 @@ Record last successful step, current sessions/failures/uncommitted work and exac
 - Release/user/setup/checklist/backup documents and safe marker SQL are complete. Marker/privilege SQL passed the upgraded fixture. Latest full regression32/32 and lint/types/build passed; final commits and docs audit are next. Production approval remains pending.
 
 Final verification collected: session44033 passed32/32, session19093 passed lint/typecheck/production build; hardened local HTTP smoke session54511 passed; dependency audit0 vulnerabilities. Audit now includes13 generated public client bundles and found no configured sensitive values, credential formats or personal emails. No known application bug remains. Hosted/full-platform restore prerequisites remain explicit, not silently completed.
+
+## Production deployment approval checkpoint reached
+
+- Complete local implementation and all local acceptance stages are verified. Final source commit `5fc23b9`; final docs commit is identified by its title above and `git log`. No active tool/test/server/browser session remains necessary.
+- Final results:32 tests passed,0 failed; lint/typecheck/production build passed; production dependency audit0 vulnerabilities; actual local HTTP and Chromium tests passed; actual encrypted CLI/isolated restore passed. Fresh+001–009 upgrade and marker/privilege checks passed. Secret/email/ignore audit passed for source/history and13 client bundles; rerun after final documentation commit as the final read-only check.
+- Remaining gates are intentionally hosted/approval work: fresh adequate production backup/full recovery coverage agreement, choice of isolated Free hosted testing vs controlled rollout, explicit migration/deployment authorization, then hosted Auth/mobile/Telegram/concurrency/recovery checks. See exact steps in `docs/PHASE_2_5_RELEASE.md` and `docs/PHASE_2_5_BACKUP.md`.
+- No Phase2.5 production migrations applied, no environment/webhook/deployment changes, no production test writes or live Gemini calls. No push/merge and no Phase3. Next session starts from this checkpoint, not from implementation stages already committed.
