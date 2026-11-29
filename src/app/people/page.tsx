@@ -7,6 +7,9 @@ import { formatPaise } from "@/domain/money";
 import { phase2Session } from "@/server/phase2";
 import { savePhase2 } from "./actions";
 import { SplitForm } from "./split-form";
+import { categoryContext, phase25Enabled } from "@/server/phase25";
+import { categories } from "@/domain/expense";
+import { NoteField } from "@/components/note-field";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +62,8 @@ export default async function PeoplePage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { db, owner } = await phase2Session();
+  const enhanced = phase25Enabled();
+  const availableCategories = enhanced ? (await categoryContext(db, owner)).categories.filter(c => !c.archived).map(c => c.name) : categories;
   const query = await searchParams;
   const person = z.uuid().safeParse(query.person).data;
   const group = z.uuid().safeParse(query.group).data;
@@ -109,12 +114,16 @@ export default async function PeoplePage({ searchParams }: {
   const status = typeof query.status === "string" ? statuses[query.status] : undefined;
   const entryIds = entries.filter(e => e.kind === "shared").map(e => e.id);
   const settlementIds = entries.filter(e => ["receive","repay","net"].includes(e.kind)).map(e => e.id);
-  const [details, settlementDetails] = await Promise.all([
+  const metadataIds = [...new Set([...entries.map(e => e.id), ...(current ? [current.id] : [])])];
+  const [details, settlementDetails, metadata] = await Promise.all([
     entryIds.length ? db.from("phase2_shares").select("event_id,person_id,name_snapshot,paise_text:paise::text")
       .eq("owner_id",owner).in("event_id",entryIds).order("position") : null,
     settlementIds.length ? db.from("phase2_settlement_details").select("*").eq("owner_id",owner)
       .in("event_id",settlementIds).order("obligation_date").order("obligation_id") : null,
+    enhanced && metadataIds.length ? db.from("phase2_events").select("id,note,metadata_version").eq("owner_id",owner).in("id",metadataIds) : null,
   ]);
+  if (metadata?.error) return <main className="p-6"><Link href="/">Dashboard</Link><p role="alert">Notes are unavailable. Reload before editing entries.</p></main>;
+  const notesById = new Map(((metadata?.data ?? []) as {id:string;note:string|null;metadata_version:number}[]).map(r => [r.id,r]));
   const shares = (details?.data ?? []) as Share[];
   const allocations = (settlementDetails?.data ?? []) as Allocation[];
 
@@ -188,10 +197,12 @@ export default async function PeoplePage({ searchParams }: {
       <p className="text-sm">Recording just your share? <Link className="underline" href="/#transactions">Add a personal expense on the dashboard</Link>.</p>
       {edit && !current ? <p role="alert">That expense is unavailable for editing.</p> :
         <SplitForm key={current?.id ?? chosenGroup ?? "new"} people={active.map(p => ({ id:p.id,name:p.display_name }))}
+          categoryOptions={availableCategories} notes={enhanced}
           selected={selected} today={today} group={current?.group_id && groupById.has(current.group_id) ? current.group_id : chosenGroup}
           request={randomUUID()} original={current ? {
             id:current.id,amount:decimal(current.amount_paise),description:current.description,category:current.category ?? "Other",
             date:current.occurred_on,payer:current.payer_id ?? "self",
+            note: notesById.get(current.id)?.note,
             shares:originalRows.map(s => ({id:s.person_id ?? "self",amount:decimal(s.paise_text)})),
           } : undefined} />}
     </section>
@@ -207,6 +218,7 @@ export default async function PeoplePage({ searchParams }: {
           <label>Amount (₹)<input name="amount" inputMode="decimal" required /></label>
           <label>Date<input name="date" type="date" defaultValue={today} required /></label>
         </div>
+        {enhanced && <NoteField />}
         <Button type="submit" disabled={!active.length}>Save loan</Button>
       </form>
     </section>
@@ -227,6 +239,7 @@ export default async function PeoplePage({ searchParams }: {
           </label>)}
         </fieldset>
         {open.length === 100 && <p className="text-sm">Showing up to 100 obligations. Open a person’s history to narrow this list.</p>}
+        {enhanced && <NoteField />}
         <Button type="submit">Record settlement</Button>
       </form>}
     </section>
@@ -236,6 +249,7 @@ export default async function PeoplePage({ searchParams }: {
       {!entries.length && <p>No entries in this view.</p>}
       <ul className="divide-y">{entries.map(entry => <li key={entry.id} className="space-y-2 py-3">
         <p className="break-words font-semibold">{entry.description} · {money(entry.amount_paise)}</p>
+        {enhanced && notesById.get(entry.id)?.note && <p className="whitespace-pre-wrap break-words text-sm">{notesById.get(entry.id)!.note}</p>}
         <p className="text-sm">{kinds[entry.kind]} · {entry.occurred_on}{entry.voided_at ? " · Voided" : ""}{entry.replaces_id ? " · Replacement" : ""}</p>
         {entry.kind === "shared" && <details><summary className="cursor-pointer text-sm">Allocation details</summary>
           <p className="mt-1 text-sm">Paid by {entry.payer_id ? nameById.get(entry.payer_id) : "me"} · My share {money(entry.personal_paise)}</p>
@@ -251,6 +265,15 @@ export default async function PeoplePage({ searchParams }: {
           </ul>}
         </details>}
         {!entry.voided_at && <div className="flex flex-wrap items-center gap-4">
+          {enhanced && notesById.has(entry.id) && <details><summary className="cursor-pointer text-sm underline">Edit note</summary>
+            <form action={savePhase2} className="mt-2 grid gap-2">
+              <Hidden name="op" value="note" /><Hidden name="id" value={entry.id} />
+              <Hidden name="version" value={String(notesById.get(entry.id)!.metadata_version)} />
+              <NoteField value={notesById.get(entry.id)!.note} />
+              <p className="text-sm">Leave empty to remove the note. Amounts and allocations stay the same.</p>
+              <Button type="submit" variant="outline">Save note</Button>
+            </form>
+          </details>}
           {entry.kind === "shared" && <a className="text-sm underline" href={"/people?edit=" + entry.id + "#split"}>Replace expense</a>}
           <details><summary className="cursor-pointer text-sm underline">Void entry</summary>
             <form action={savePhase2} className="mt-2"><Hidden name="op" value="void" /><Hidden name="id" value={entry.id} />

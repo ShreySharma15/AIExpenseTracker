@@ -7,17 +7,21 @@ import { saveExpense } from "./actions";
 import { signOut } from "./login/actions";
 import { Button } from "@/components/ui/button";
 import { phase2Enabled } from "@/server/phase2";
+import { categoryContext, phase25Enabled } from "@/server/phase25";
+import { NoteField } from "@/components/note-field";
 
 type Expense = {
   id: string; version: number; description: string; paise: string; category: string;
   occurred_on: string; coverage: string | null;
+  note?: string | null;
 };
 type Revision = Pick<Expense, "version" | "description" | "occurred_on"> & {
   expense_id: string; recorded_at: string; action: "create" | "edit" | "void"; paise_text: string;
+  note?: string | null;
 };
 type SharedMonth = { category: string | null; personal: string; paid: string; received: string };
 
-function ExpenseForm({ month, row, today }: { month: string; row?: Expense; today: string }) {
+function ExpenseForm({ month, row, today, categoryOptions, notes }: { month: string; row?: Expense; today: string; categoryOptions: readonly string[]; notes: boolean }) {
   const amount = row ? (BigInt(row.paise) / 100n).toString() + "." + row.paise.padStart(2, "0").slice(-2) : undefined;
   return <form action={saveExpense} className="grid grid-cols-2 gap-3">
     <input type="hidden" name="month" value={month} />
@@ -25,14 +29,17 @@ function ExpenseForm({ month, row, today }: { month: string; row?: Expense; toda
     <label className="col-span-2">Description<input name="description" defaultValue={row?.description} maxLength={200} required /></label>
     <label>Amount (₹)<input name="amount" inputMode="decimal" pattern="[0-9]{1,10}(\.[0-9]{1,2})?" defaultValue={amount} required /></label>
     <label>Date<input name="occurred_on" type="date" defaultValue={row?.occurred_on ?? today} required /></label>
-    <label>Category<select name="category" defaultValue={row?.category ?? "Other"}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
+    <label>Category<select name="category" defaultValue={row?.category ?? "Other"}>{[...new Set([...(row ? [row.category] : []), ...categoryOptions])].map(c => <option key={c}>{c}</option>)}</select></label>
     <label>Coverage (optional)<input name="coverage" defaultValue={row?.coverage ?? ""} maxLength={120} /></label>
+    {notes && <NoteField value={row?.note} wide />}
     <Button type="submit" name="action" value={row ? "edit" : "create"} className="col-span-2">{row ? "Save changes" : "Add expense"}</Button>
   </form>;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db, owner } = await ownerSession();
+  const enhanced = phase25Enabled();
+  const availableCategories = enhanced ? (await categoryContext(db, owner)).categories.filter(c => !c.archived).map(c => c.name) : categories;
   const params = await searchParams;
   const today = localDate();
   let month = today.slice(0, 7);
@@ -44,7 +51,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const previousEnd = new Date(start + "T00:00:00Z");
   previousEnd.setUTCDate(0);
   const previousStart = previousEnd.toISOString().slice(0, 7) + "-01";
-  const category = categories.find(c => c === params.category);
+  const category = availableCategories.find(c => c === params.category);
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const page = typeof params.page === "string" && /^\d{1,5}$/.test(params.page) ? Number(params.page) : 0;
   let rowsQuery = db.from("active_expenses").select("*", { count: "exact" })
@@ -55,9 +62,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     db.rpc("expense_summary", { p_owner: owner, p_start: start, p_end: end }),
     db.rpc("expense_summary", { p_owner: owner, p_start: previousStart, p_end: start }),
     rowsQuery.order("occurred_on", { ascending: false }).order("recorded_at", { ascending: false }).order("id").range(page * 25, page * 25 + 24),
-    db.from("expense_revisions").select("expense_id,version,action,occurred_on,description,recorded_at,paise_text:paise::text")
+    db.from("expense_revisions").select(enhanced
+      ? "expense_id,version,action,occurred_on,description,recorded_at,paise_text:paise::text,note"
+      : "expense_id,version,action,occurred_on,description,recorded_at,paise_text:paise::text")
       .gte("occurred_on", start).lt("occurred_on", end).order("recorded_at", { ascending: false })
-      .order("expense_id").order("version", { ascending: false }).limit(25),
+      .order("expense_id").order("version", { ascending: false }).limit(25).returns<Revision[]>(),
     sharedEnabled ? db.rpc("phase2_month", { p_start: start, p_end: end }) : null,
     sharedEnabled ? db.rpc("phase2_month", { p_start: previousStart, p_end: start }) : null,
   ]);
@@ -105,13 +114,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </section>
       <section className="rounded-3xl bg-white p-5 md:row-span-2">
         <h2 className="mb-4 text-lg font-bold">New expense</h2>
-        <ExpenseForm month={month} today={today} />
+        <ExpenseForm month={month} today={today} categoryOptions={availableCategories} notes={enhanced} />
       </section>
       <section id="transactions" tabIndex={-1} aria-labelledby="transactions-title" className="min-w-0 rounded-3xl bg-white p-5">
         <h2 id="transactions-title" className="mb-4 text-lg font-bold">Transactions</h2>
         <form className="mb-4 grid grid-cols-2 gap-3">
           <label>Month<input type="month" name="month" defaultValue={month} required /></label>
-          <label>Category<select name="category" defaultValue={category ?? ""}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label>Category<select name="category" defaultValue={category ?? ""}><option value="">All categories</option>{availableCategories.map(c => <option key={c}>{c}</option>)}</select></label>
           <label>Search<input name="q" defaultValue={search} maxLength={80} /></label>
           <Button type="submit" variant="outline" className="self-end">Apply filters</Button>
         </form>
@@ -121,10 +130,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <div className="flex justify-between gap-3"><div className="min-w-0">
               <p className="break-words font-semibold">{row.description}</p>
               <p className="text-sm text-slate-600">{row.occurred_on} · {row.category}{row.coverage ? " · " + row.coverage : ""}</p>
+              {enhanced && row.note && <p className="whitespace-pre-wrap break-words text-sm">{row.note}</p>}
             </div><strong className="shrink-0">{formatPaise(BigInt(row.paise))}</strong></div>
             <details className="mt-2"><summary className="cursor-pointer text-sm font-semibold text-emerald-800">Edit or void</summary>
               <p className="mt-2 break-all text-xs text-slate-600">Expense ID {row.id} · version {row.version}</p>
-              <div className="mt-3"><ExpenseForm row={row} today={today} month={month} /></div>
+              <div className="mt-3"><ExpenseForm row={row} today={today} month={month} categoryOptions={availableCategories} notes={enhanced} /></div>
               <form action={saveExpense} className="mt-3">
                 <input type="hidden" name="month" value={month} /><input type="hidden" name="id" value={row.id} /><input type="hidden" name="version" value={row.version} />
                 <Button type="submit" name="action" value="void" variant="destructive">Void expense</Button>
@@ -143,7 +153,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <ol className="divide-y divide-emerald-900/10">
             {(audit.data as Revision[]).map(row => <li key={row.expense_id + ":" + row.version} className="flex justify-between gap-3 py-2">
               <div className="min-w-0"><p className="break-words">{row.description}</p>
-                <p className="text-sm capitalize text-slate-600">{row.action} · v{row.version} · expense date {row.occurred_on}</p></div>
+                <p className="text-sm capitalize text-slate-600">{row.action} · v{row.version} · expense date {row.occurred_on}</p>
+                {enhanced && row.note && <p className="whitespace-pre-wrap break-words text-sm">{row.note}</p>}</div>
               <span className="shrink-0 font-semibold">{formatPaise(BigInt(row.paise_text))}</span>
             </li>)}
           </ol>}

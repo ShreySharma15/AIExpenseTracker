@@ -7,6 +7,9 @@ import { categories } from "@/domain/expense";
 import { parsePaise } from "@/domain/money";
 import { allocateShares, splitMethods, splitValue } from "@/domain/splits";
 import { phase2Session } from "@/server/phase2";
+import { categoryContext, mutate25, phase25Enabled } from "@/server/phase25";
+import { categoryMatches } from "@/domain/categories";
+import { normalizeNote } from "@/domain/notes";
 
 const name = z.string().trim().min(1).max(80);
 const description = z.string().trim().min(1).max(200);
@@ -20,7 +23,12 @@ export async function savePhase2(form: FormData) {
   let result: string = "saved";
   try {
     const op = form.get("op");
-    if (op === "person") {
+    const enhanced = phase25Enabled();
+    if (op === "note" && enhanced) {
+      const id = uuid.parse(form.get("id")), version = z.coerce.number().int().positive().parse(form.get("version"));
+      const { error } = await mutate25(db, owner, `web25:note:${id}:${version}`, "note", { id, version, note: normalizeNote(form.get("note")) });
+      if (error) result = error.code === "40001" ? "stale" : "failed";
+    } else if (op === "person") {
       const { error } = await db.from("people").upsert({
         owner_id: owner, id: uuid.parse(form.get("id")),
         display_name: name.parse(form.get("name")), is_saved: form.get("saved") === "on",
@@ -56,26 +64,37 @@ export async function savePhase2(form: FormData) {
       const total = parsePaise(z.string().parse(form.get("amount")));
       const values = inputs.map(id => splitValue(method, z.string().parse(form.get("share_" + id) ?? "")));
       allocateShares(total, method, values);
-      const { error } = await db.rpc("record_shared_expense", {
+      const categoryText = z.string().parse(form.get("category"));
+      const choices = enhanced ? categoryMatches(categoryText, await categoryContext(db, owner)) : [];
+      if (enhanced && choices.length !== 1) throw new Error("Choose an active category");
+      const args = {
         p_source: "dashboard:" + uuid.parse(form.get("request")), p_date: date.parse(form.get("date")),
-        p_description: description.parse(form.get("description")), p_category: z.enum(categories).parse(form.get("category")),
+        p_description: description.parse(form.get("description")), p_category: enhanced ? choices[0].name : z.enum(categories).parse(categoryText),
         p_total: total.toString(), p_payer: personId(form.get("payer")), p_group: maybeId(form.get("group")),
         p_replaces: maybeId(form.get("replaces")), p_method: method,
         p_shares: inputs.map((id, i) => ({ person_id: personId(id), value: values[i].toString() })),
-      });
+      };
+      const { error } = enhanced ? await mutate25(db, owner, args.p_source, "shared", {
+        date: args.p_date, description: args.p_description, category: args.p_category, amount: args.p_total,
+        payer: args.p_payer, group: args.p_group, replaces: args.p_replaces, method: args.p_method, shares: args.p_shares,
+        note: normalizeNote(form.get("note")),
+      }) : await db.rpc("record_shared_expense", args);
       if (error) result = error.code === "23514" ? "linked" : error.code === "40001" ? "stale" : "failed";
     } else if (op === "loan") {
-      const { error } = await db.rpc("record_phase2_loan", {
+      const args = {
         p_source: "dashboard:" + uuid.parse(form.get("request")), p_date: date.parse(form.get("date")),
         p_description: description.parse(form.get("description")), p_kind: z.enum(["lend","borrow"]).parse(form.get("kind")),
         p_person: uuid.parse(form.get("person")), p_amount: parsePaise(z.string().parse(form.get("amount"))).toString(),
-      });
+      };
+      const { error } = enhanced ? await mutate25(db, owner, args.p_source, args.p_kind, {
+        date: args.p_date, description: args.p_description, person: args.p_person, amount: args.p_amount, note: normalizeNote(form.get("note")),
+      }) : await db.rpc("record_phase2_loan", args);
       if (error) result = "failed";
     } else if (op === "settlement") {
       const allocations = [...form].filter(([key, value]) =>
         key.startsWith("allocation_") && typeof value === "string" && value.trim() !== "");
       if (allocations.length < 1 || allocations.length > 20) throw new Error("Choose allocations.");
-      const { error } = await db.rpc("record_phase2_settlement", {
+      const args = {
         p_source: "dashboard:" + uuid.parse(form.get("request")), p_date: date.parse(form.get("date")),
         p_description: description.parse(form.get("description")),
         p_kind: z.enum(["receive","repay","net"]).parse(form.get("kind")),
@@ -83,10 +102,14 @@ export async function savePhase2(form: FormData) {
           obligation_id: uuid.parse(key.slice("allocation_".length)),
           paise: parsePaise(z.string().parse(value)).toString(),
         })),
-      });
+      };
+      const { error } = enhanced ? await mutate25(db, owner, args.p_source, args.p_kind, {
+        date: args.p_date, description: args.p_description, allocations: args.p_allocations, note: normalizeNote(form.get("note")),
+      }) : await db.rpc("record_phase2_settlement", args);
       if (error) result = "allocation";
     } else if (op === "void") {
-      const { error } = await db.rpc("void_phase2_event", { p_id: uuid.parse(form.get("id")) });
+      const id = uuid.parse(form.get("id"));
+      const { error } = enhanced ? await mutate25(db, owner, "web25:void:" + id, "void", { id }) : await db.rpc("void_phase2_event", { p_id: id });
       if (error) result = error.code === "23514" ? "linked" : "failed";
     } else {
       result = "invalid";

@@ -6,15 +6,18 @@ import { categories } from "@/domain/expense";
 import { formatPaise, parsePaise } from "@/domain/money";
 import { allocateShares, splitValue, type SplitMethod } from "@/domain/splits";
 import { savePhase2 } from "./actions";
+import { NoteField } from "@/components/note-field";
 
 export type Participant = { id: string; name: string };
 type Original = {
   id: string; amount: string; description: string; category: string; date: string; payer: string;
   shares: { id: string; amount: string }[];
+  note?: string | null;
 };
 
-export function SplitForm({ people, selected, today, group, request, original }: {
+export function SplitForm({ people, selected, today, group, request, original, categoryOptions = categories, notes = false }: {
   people: Participant[]; selected: string[]; today: string; group?: string; request: string; original?: Original;
+  categoryOptions?: readonly string[]; notes?: boolean;
 }) {
   const available = [{ id: "self", name: "Me" }, ...people];
   const [chosen, choose] = useState(original ? original.shares.map(s => s.id) : ["self", ...selected]);
@@ -46,7 +49,8 @@ export function SplitForm({ people, selected, today, group, request, original }:
       <label>Total (₹)<input name="amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></label>
       <label>Date<input name="date" type="date" defaultValue={original?.date ?? today} required /></label>
     </div>
-    <label>Category<select name="category" defaultValue={original?.category ?? "Other"}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
+    <label>Category<select name="category" defaultValue={original?.category ?? "Other"}>{categoryOptions.map(c => <option key={c}>{c}</option>)}</select></label>
+    {notes && <NoteField value={original?.note} />}
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">Participants</legend>
       {available.map(p => <label key={p.id} className="flex items-center gap-2">

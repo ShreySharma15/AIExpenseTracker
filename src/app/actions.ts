@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { expenseItem } from "@/domain/expense";
 import { ownerSession } from "@/lib/supabase/server";
+import { categoryContext, mutate25, personalForm, phase25Enabled } from "@/server/phase25";
 
 export async function saveExpense(form: FormData) {
   const { db, owner } = await ownerSession();
@@ -11,6 +12,27 @@ export async function saveExpense(form: FormData) {
   const path = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? "/?month=" + month : "/?";
   const back = (flag: string) => path + (path.endsWith("?") ? "" : "&") + flag + "=1";
   let error;
+  if (phase25Enabled()) {
+    try {
+      const action = form.get("action");
+      const context = await categoryContext(db, owner);
+      if (action === "create") {
+        const request = z.uuid().parse(form.get("request"));
+        ({ error } = await mutate25(db, owner, "web25:" + request, "personal_add", { items: [personalForm(form, context)] }));
+      } else if (action === "edit" || action === "void") {
+        const id = z.uuid().parse(form.get("id")), version = z.coerce.number().int().positive().parse(form.get("version"));
+        const { data: original } = await db.from("active_expenses").select("category,category_id").eq("id", id).maybeSingle();
+        const formContext = original?.category === form.get("category") ? { ...context,
+          categories: context.categories.map(c => c.id === original.category_id ? { ...c, archived: false } : c),
+        } : context;
+        ({ error } = await mutate25(db, owner, `web25:${action}:${id}:${version}`, action === "edit" ? "personal_edit" : "personal_void", {
+          id, version, ...(action === "edit" ? { patch: personalForm(form, formContext), learn: true } : {}),
+        }));
+      } else throw new Error("Invalid action");
+    } catch { redirect(back("invalid")); }
+    if (error) redirect(back(error.code === "40001" ? "stale" : "failed"));
+    redirect(back("saved"));
+  }
   try {
     const action = form.get("action");
     const item = action === "void" ? null : expenseItem(Object.fromEntries(form));

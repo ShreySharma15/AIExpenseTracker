@@ -5,7 +5,7 @@ Updated: November 29, 2026 (Asia/Kolkata). This is the interruption-recovery rec
 ## Current state
 
 - Production Phase 1/2 source baseline: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5` on `main` at task start.
-- Stage 1 baseline/read-only checks passed. Stage 2 pure parser and migration 010 passed all 18 regression tests, lint and typecheck. Persistence checkpoint is ready; live Telegram/website wiring and Stages 3–8 remain pending on `codex/phase-2-5`.
+- Stage 1 baseline/read-only checks passed. Parser and migration 010 are committed and verified. Disabled-by-default website/category/note compatibility and explicit-AI note/category handling passed targeted tests, lint, types and build and are ready for a checkpoint. Telegram routing, note search and Stages 3–8 remain pending.
 - Read the user's attached implementation brief completely. It authorizes the entire Phase 2.5 scope, sequential verified stages, a dedicated development branch, and meaningful commits. It does not authorize production migrations, production deployment or new production financial test writes.
 - Required finalized specification: `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`. Initially absent, then available after the user reconfirmed the path. **Read completely: all 17 sections, including the acceptance matrix and proposed defaults.** It is the implementation specification; the user's explicit boundaries take precedence over document instructions.
 - Existing untracked `docs/USER_GUIDE.md` predates this task and must be preserved. Do not accidentally include unrelated files or ignored data in commits.
@@ -52,6 +52,11 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `tests/phase25-parser.test.ts` — required examples, notes, categories, monetary/date ambiguity and batch validation.
 - `supabase/migrations/202611290010_categories_notes.sql` — new isolated-tested migration; NOT applied to production.
 - `tests/phase25-database.test.ts` — upgrade preservation, catalog lifecycle, canonical mutation, note audit and authorization tests.
+- `.env.example` — added disabled `EXPENSE_PHASE_2_5_ENABLED`; documented daily cap default 10, without changing private/local or Production settings.
+- `src/server/phase25.ts` — typed category-context and canonical mutation adapter, flag and personal form validation.
+- `src/components/note-field.tsx` — codepoint-aware optional note input; existing styles/focus extended to textarea only.
+- `src/app/page.tsx`, `src/app/actions.ts`, `src/app/people/page.tsx`, `src/app/people/actions.ts`, `src/app/people/split-form.tsx`, `src/app/globals.css` — minimal flag-gated category/note fields, note display/audit, shared/debt note-only edits; no navigation/chart/theme redesign.
+- `src/domain/expense.ts`, `src/server/ai/gemini.ts`, `tests/phase25-ai.test.ts` — preserve legacy validation by default, allow expanded categories explicitly, keep explicit notes/custom category labels local and validate model notes with mocked requests only.
 - Preserve existing `docs/USER_GUIDE.md` until its authorized Phase 2.5 documentation update is ready.
 
 ## Git commits
@@ -59,6 +64,7 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - Existing baseline: `df60713` — Record verified Phase 2 production release.
 - `da4fa02` — initial Phase 2.5 approved scope and resumable progress checkpoint; branch `codex/phase-2-5`.
 - `b384d8b` — tested pure deterministic categories/notes/parser increment.
+- `f1c5ac4` — tested owner-scoped category and audited-note migration 010.
 - Commit verified increments, including this record, after each meaningful change. Never force-push or commit secrets, financial exports, local environment files or backup keys.
 
 ## Database migrations
@@ -86,6 +92,8 @@ Targeted Stage 2 suite: 4 passed after fixing the initial escaped-backslash fail
 
 Migration increment: targeted Phase 2/database suite 5 passed; full regression 18/18 passed; lint passed. Typecheck initially found missing test query-result types; explicit types were added and the rerun passed. No outstanding failure. No production migration attempted.
 
+Compatibility increment: targeted AI/provider/security suite 6/6 passed, including local-only explicit notes/custom category override, empty-note preservation, length rejection and fail-closed model/cap checks. Typecheck, lint and production build passed. A conditional Supabase projection required explicit result typing; resolved. Website runtime/UI interactions with Phase 2.5 enabled have NOT been tested yet.
+
 ## Known bugs, blockers and constraints
 
 - Specification access blocker resolved: full finalized plan is now readable.
@@ -100,10 +108,11 @@ Migration increment: targeted Phase 2/database suite 5 passed; full regression 1
 1. Read this record, run `git status --short --branch` and inspect recent commits. Preserve unrelated work.
 2. Follow the fully read `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`, especially acceptance matrix section 15. Record any material conflict with explicit user instructions.
 3. Baseline and browser access already passed; do not repeat without a reason. Preserve the pre-existing untracked user guide.
-4. Commit the verified migration 010/persistence changes with this record if not already in Git log. All 18 tests/lint/types passed. Pure parser is already committed as `b384d8b`.
-5. Add a disabled-by-default Phase 2.5 flag and typed server adapter around `phase25_context`, `phase25_category`, `phase25_mutate`. Wire minimal website compatibility (active category choices, notes/search) and explicit-AI category/note validation without breaking legacy flag-off behavior. Then implement durable interactions/duplicate review before routing the new Telegram flows. All remaining stages in the table still require implementation; do not stop after parser/schema.
-6. Implement the finalized stages in order, using additive versioned migrations and existing canonical financial operations. After each significant step, record files, test outcomes, current state and next action here; make verified checkpoint commits.
-7. Complete all locally/isolated-testable requirements and release/backup documentation. Stop before production migrations/deployment or production financial test writes and present concrete approval steps.
+4. Compatibility checks/build passed; checkpoint current changes if not already committed (inspect Git log). Migration 010 is already committed as `f1c5ac4`.
+5. Implement migration 011 for owner-scoped durable callback drafts, conversation input state, one-time confirmation/cancel/replay, authoritative control snapshots and five-minute duplicate review (including batch duplicates). Lock by owner before state rows; reuse `phase25_mutate` for every financial commit. Validate complete batches before saves and revalidate contact/group/obligation snapshots before confirmation. Only service-role bot RPCs may issue/consume opaque tokens. Keep tokens out of recovery exports.
+6. Implement management adapters and deterministic Phase 2.5 split/loan grammars and real Telegram handler behind the flag. Unknown contacts must be staged or separately confirmed/disclosed, never silently created. Preserve Phase 2 flag behavior.
+7. Add unified bounded history/reporting, quota reset/remaining, CSV/JSON exports and encrypted isolated recovery drill; then wire note search and finish docs/browser tests. All remaining stages still require implementation; do not stop after parser/schema.
+8. After each significant step, record files/test outcomes/current state/next action here and make verified commits. Stop before production migrations/deployment or financial test writes and present concrete approval steps.
 
 ## Interruption protocol
 
