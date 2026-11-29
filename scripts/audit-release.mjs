@@ -3,6 +3,8 @@ import { readFile,readdir } from "node:fs/promises";
 import { join } from "node:path";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8",maxBuffer:64*1024*1024,windowsHide:true});
 const findings=[];
+const sourceOnly=process.argv.includes('--source-only');
+if(process.argv.slice(2).some(arg=>arg!=='--source-only'))throw Error('Unknown audit option.');
 const files=git("ls-files","-z").split("\0").filter(Boolean);
 const privateValues=[];
 try{for(const line of (await readFile(".env.local","utf8")).split(/\r?\n/u)){
@@ -24,13 +26,25 @@ for(const file of files){
 }
 let clientFiles=0;
 async function inspectClient(dir){
-  for(const entry of await readdir(dir,{withFileTypes:true}).catch(()=>[])){
+  let entries;try{entries=await readdir(dir,{withFileTypes:true});}catch{findings.push('Required client artifact directory is missing or unreadable');return;}
+  for(const entry of entries){
     const file=join(dir,entry.name);
     if(entry.isDirectory())await inspectClient(file);
     else if(entry.isFile()&&entry.name.endsWith('.js')){inspect(await readFile(file,'utf8'),`client bundle ${entry.name}`);clientFiles++;}
   }
 }
-await inspectClient('.next/static');
+if(!sourceOnly){
+  try{
+    if(!(await readFile('.next/BUILD_ID','utf8')).trim())throw Error('Empty build ID');
+    const manifest=JSON.parse(await readFile('.next/build-manifest.json','utf8'));
+    const references=JSON.stringify(manifest).match(/static\/[A-Za-z0-9_./%-]+\.js/gu)??[];
+    if(!references.length)throw Error('No expected public JavaScript artifacts');
+    for(const file of new Set(references))await readFile(join('.next',file));
+    await readFile('.next/server/app-paths-manifest.json');
+  }catch{findings.push('A successful production build and its required manifest/client artifacts are missing or unreadable');}
+  await inspectClient('.next/static');
+  if(clientFiles===0)findings.push('Release gate requires at least one inspected built public client bundle');
+}
 // Scan every reachable history object, not reflogs/unreachable amended commits.
 const objects=git("rev-list","--objects","--all").trim().split("\n").filter(Boolean);
 const input=objects.map(line=>line.split(" ")[0]).join("\n")+"\n";
@@ -44,4 +58,4 @@ while(cursor<batch.length){
 }
 for(const path of [".env.local","private/audit-fixture.json","backups/audit-fixture.enc",".vercel/project.json",".next/server/fixture"]){try{git("check-ignore","--quiet",path);}catch{findings.push(`Ignore protection missing: ${path}`);}}
 if(findings.length){console.error([...new Set(findings)].join("\n"));process.exitCode=1;}
-else console.log(`Release audit passed: ${files.length} tracked files, ${count} reachable history blobs/commits and ${clientFiles} client bundles; no configured sensitive values, credential formats or personal emails found; ignored secret/export/build paths verified. Heuristics do not replace review.`);
+else console.log(`${sourceOnly?'SOURCE-ONLY audit passed — NOT a release artifact gate':'Release audit passed'}: ${files.length} tracked files, ${count} reachable history blobs/commits and ${clientFiles} client bundles; no configured sensitive values, credential formats or personal emails found; ignored secret/export/build paths verified. Heuristics do not replace review.`);

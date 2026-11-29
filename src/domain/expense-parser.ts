@@ -2,6 +2,7 @@ import { isCalendarDate, localDate } from "./dates.ts";
 import { parsePaise } from "./money.ts";
 import { categoryMatches, defaultCategoryContext, inferCategory, resemblesCategory, type CategoryContext } from "./categories.ts";
 import { extractNote, splitOutsideQuotes } from "./notes.ts";
+import { assertINRClause } from "./currency.ts";
 
 export type ParsedExpense = {
   occurred_on: string; paise: string; description: string; category: string; category_id: string;
@@ -23,7 +24,7 @@ export function parseGroupedMoney(raw: string) {
 }
 
 function parseOne(financial: string, date: string, context: CategoryContext, note: string | null): ParsedExpense {
-  if (/[$€£¥]|\b(?:USD|EUR|GBP|JPY|dollars?|euros?)\b/iu.test(financial)) throw new Error("Only INR entries are supported.");
+  assertINRClause(financial);
   const fields = financial.split("|").map(s => s.trim());
   if (fields.length > 3) throw new Error("Use description | category | coverage.");
   let clause = fields[0].replace(/^spent\s+/iu, "");

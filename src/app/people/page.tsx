@@ -63,7 +63,8 @@ export default async function PeoplePage({ searchParams }: {
 }) {
   const { db, owner } = await phase2Session();
   const enhanced = phase25Enabled();
-  const availableCategories = enhanced ? (await categoryContext(db, owner)).categories.filter(c => !c.archived).map(c => c.name) : categories;
+  const catalog=enhanced?(await categoryContext(db,owner)).categories:undefined;
+  const availableCategories = catalog?catalog.filter(c=>!c.archived).map(c=>c.name):categories;
   const query = await searchParams;
   const person = z.uuid().safeParse(query.person).data;
   const group = z.uuid().safeParse(query.group).data;
@@ -120,10 +121,10 @@ export default async function PeoplePage({ searchParams }: {
       .eq("owner_id",owner).in("event_id",entryIds).order("position") : null,
     settlementIds.length ? db.from("phase2_settlement_details").select("*").eq("owner_id",owner)
       .in("event_id",settlementIds).order("obligation_date").order("obligation_id") : null,
-    enhanced && metadataIds.length ? db.from("phase2_events").select("id,note,metadata_version").eq("owner_id",owner).in("id",metadataIds) : null,
+    enhanced && metadataIds.length ? db.from("phase2_events").select("id,note,metadata_version,category_id").eq("owner_id",owner).in("id",metadataIds) : null,
   ]);
   if (metadata?.error) return <main className="p-6"><Link href="/">Dashboard</Link><p role="alert">Notes are unavailable. Reload before editing entries.</p></main>;
-  const notesById = new Map(((metadata?.data ?? []) as {id:string;note:string|null;metadata_version:number}[]).map(r => [r.id,r]));
+  const notesById = new Map(((metadata?.data ?? []) as {id:string;note:string|null;metadata_version:number;category_id:string|null}[]).map(r => [r.id,r]));
   const shares = (details?.data ?? []) as Share[];
   const allocations = (settlementDetails?.data ?? []) as Allocation[];
 
@@ -197,12 +198,13 @@ export default async function PeoplePage({ searchParams }: {
       <p className="text-sm">Recording just your share? <Link className="underline" href="/#transactions">Add a personal expense on the dashboard</Link>.</p>
       {edit && !current ? <p role="alert">That expense is unavailable for editing.</p> :
         <SplitForm key={current?.id ?? chosenGroup ?? "new"} people={active.map(p => ({ id:p.id,name:p.display_name }))}
-          categoryOptions={availableCategories} notes={enhanced}
+          categoryOptions={availableCategories} catalog={catalog} notes={enhanced}
           selected={selected} today={today} group={current?.group_id && groupById.has(current.group_id) ? current.group_id : chosenGroup}
           request={randomUUID()} original={current ? {
             id:current.id,amount:decimal(current.amount_paise),description:current.description,category:current.category ?? "Other",
             date:current.occurred_on,payer:current.payer_id ?? "self",
             note: notesById.get(current.id)?.note,
+            category_id:notesById.get(current.id)?.category_id,
             shares:originalRows.map(s => ({id:s.person_id ?? "self",amount:decimal(s.paise_text)})),
           } : undefined} />}
     </section>

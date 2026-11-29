@@ -11,6 +11,7 @@ import { parseFinancialIntent25, type FinancialIntent, type SplitIntent } from "
 import { quotaText, reportWindow, type ReportPeriod } from "../../domain/reporting.ts";
 import { allocateShares } from "../../domain/splits.ts";
 import { prepareAiInput } from "../../domain/ai-input.ts";
+import { actionAllowed25 } from "../../domain/feature-authorization.ts";
 
 export type Store25 = { rpc<T>(name: string, args: Record<string, unknown>): Promise<T> };
 type Data = Record<string, unknown>;
@@ -25,10 +26,10 @@ type Report = { personal_paise: string; paid_paise: string; received_paise: stri
 type Context = { intent: FinancialIntent; resolved: Record<string, Person>; new_people: { id: string; name: string; saved: boolean }[]; group?: Group; targetChecked?: boolean };
 type Flow = { kind: string; await_input: boolean; choices: Choice[]; context?: Context; name?: string; person?: Person; debts?: Debt[]; intent?: FinancialIntent; direction?: string; command?: string; offset?: number; query?:string };
 type Button = { text: string; callback_data: string };
-export type Message25 = { method: "sendMessage"; chat_id: string; text: string; link_preview_options: { is_disabled: true }; reply_markup?: { inline_keyboard: Button[][] } };
+export type Message25 = { method: "sendMessage"; chat_id: string; text: string; link_preview_options: { is_disabled: true }; reply_markup?: { inline_keyboard: Button[][] }; additional?:Message25[] };
 export type Response25 = Message25 | { method: "batch"; replies: (Message25 | { method: "answerCallbackQuery"; callback_query_id: string; text: string })[] };
 export type Options25 = {
-  owner: string; user: string; chat: string; bot: string; phase2: boolean; aiLimit: number;
+  owner: string; user: string; chat: string; bot: string; phase2: boolean; enabled?:boolean; aiLimit: number;
   now?: () => Date; ai: (input: string, date: string, context: CategoryContext) => Promise<{ kind: string; items?: unknown[]; text?: string }>;
 };
 const money = (value: string) => formatPaise(BigInt(value));
@@ -70,7 +71,18 @@ export class Telegram25 {
     }
     const rows = [[button(row.token, "save", row.duplicates?.length ? "Save anyway" : "Save"), button(row.token, "cancel", "Cancel")]];
     if (["personal_add", "shared", "lend", "borrow", "receive", "repay", "net"].includes(row.action ?? "")) rows.push([button(row.token, "note", "Add/edit note")]);
-    return this.say((row.duplicates?.length ? "Possible recent duplicate(s). Check all entries and notes before Save anyway.\n\n" : "Review before saving:\n\n") + row.preview, rows);
+    if(row.duplicates?.length){
+      const evidence=z.array(z.object({position:z.number().int(),matched_position:z.number().int().nullable(),occurred_on:z.string(),paise:z.string().regex(/^\d+$/u),description:z.string(),category:z.string(),note:z.string().nullable()})).max(12).parse(row.duplicates);
+      const blocks=evidence.map(d=>`Incoming entry ${d.position} matches ${d.matched_position===null?'an existing expense':`batch entry ${d.matched_position}`}\n${money(d.paise)} — ${d.description}\n${d.category} · ${d.occurred_on}\nExisting note: ${d.note??'(empty)'}`);
+      const incoming='Possible recent duplicate(s). One match per affected entry is shown. Compare before Save anyway.\n\nIncoming:\n'+row.preview;
+      const combined=incoming+'\n\nExisting matches:\n'+blocks.join('\n\n');
+      if([...combined].length<=3900)return this.say(combined,rows);
+      const pages:string[]=[];let page='Possible recent duplicate(s) — existing matches (one per affected entry):';
+      for(const block of blocks){if([...page+'\n\n'+block].length>3500){pages.push(page);page=block;}else page+='\n\n'+block;}
+      if(page)pages.push(page);
+      return {...this.say(incoming,rows),additional:pages.map(p=>this.say(p))};
+    }
+    return this.say('Review before saving:\n\n'+row.preview,rows);
   }
   private async report(period: ReportPeriod) {
     const w = reportWindow(period, this.config.now?.());
@@ -225,6 +237,8 @@ export class Telegram25 {
     const active = await this.call<Result>("phase25_input_value", { p_source: source, p_op: "get" });
     if (!active.state) return this.say("No active field. Use /last and Edit, or resend the financial action.");
     const state = active.state;
+    const action=state.kind==='draft_note'?String(state.action):state.kind==='flow'?'flow':'controls';
+    if(!actionAllowed25(action,state.kind==='flow'?state.payload as Data:state,{phase2:this.config.phase2,phase25:this.config.enabled!==false}))return this.say('This feature is paused. Use /cancel; no changes were saved.');
     if (state.kind === "draft_note") {
       const payload = state.payload as Data, note = clear ? null : normalizeNote(raw);
       if (state.action === "personal_add") payload.items = (payload.items as Data[]).map(p => ({ ...p, note })); else payload.note = note;
@@ -252,12 +266,17 @@ export class Telegram25 {
   private async callback(source: string, token: string, key: string): Promise<Message25> {
     const row = await this.call<Result>("phase25_action", { p_token: token });
     if (row.status !== "pending" && row.status !== "used" && row.status !== "saved") return this.render(row, source);
+    // Cancellation remains safe while either feature is paused. All other
+    // actions share one authorization decision, including management/controls.
+    if(key==='cancel'){
+      const result=row.action==='flow'?await this.call<Result>('phase25_flow_choice',{p_source:source,p_token:token,p_choice:'cancel'}):await this.call<Result>('phase25_finish',{p_token:token,p_cancel:true});
+      const reply=await this.render(result,source);if(row.guard?.ai_request)reply.text+='\n'+quotaText(await this.call('phase25_quota'));return reply;
+    }
+    if(!actionAllowed25(row.action,row.payload,{phase2:this.config.phase2,phase25:this.config.enabled!==false}))return this.say('This feature is paused. Cancel the draft; no changes were saved.');
     if (row.action === "flow") {
-      if (!this.config.phase2 && !["nav"].includes(String(row.payload?.kind))) return this.say("Phase 2 is disabled. Use /cancel.");
       const result = await this.call<Result>("phase25_flow_choice", { p_source: source, p_token: token, p_choice: key });
       return result.status === "choice" ? this.choice(result) : this.render(result, source);
     }
-    if (!this.config.phase2 && ["shared","lend","borrow","receive","repay","net","void","note"].includes(row.action ?? "")) return this.say("Phase 2 is disabled.");
     if (row.action === "controls") {
       if (key === "edit") {
         if (row.status !== "pending") return this.say("Control already used. Refresh with /last.");
@@ -421,6 +440,7 @@ export class Telegram25 {
     const update = parsed.data, cb = update.callback_query, msg = update.message ?? update.edited_message;
     const from = cb?.from ?? msg?.from, chat = cb?.message.chat ?? msg?.chat;
     if (String(from?.id) !== this.config.user || String(chat?.id) !== this.config.chat) return null;
+    if(this.config.enabled===false&&!cb)return null;
     if (cb && !cb.data.startsWith("v25:")) return null; // Legacy pending drafts retain their handlers.
     const key = `update:${this.config.bot}:${update.update_id}`;
     const fingerprint = createHash("sha256").update(JSON.stringify(update)).digest("hex");
@@ -450,7 +470,7 @@ export class Telegram25 {
             else if (active.status === "input") reply = this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
             else {
               const intent = parseFinancialIntent25(text, instant);
-              if (intent) reply = !this.config.phase2 ? this.say("Phase 2 is disabled.") : intent.status !== "valid" ? /\bsplit\b/iu.test(extractNote(text).financial)
+              if (intent) reply = !this.config.phase2 ? this.say("Phase 2 is disabled.") : intent.status !== "valid" ? intent.status==='ambiguous'&&/\bsplit\b/iu.test(extractNote(text).financial)
                 ? await this.flow(source,{kind:"nav",await_input:false,choices:["equal","exact","percent","weights"].map(method=>({key:method,label:method,command:"split_"+method}))},intent.message+"\nChoose a split method for an exact supported example; no entry has been saved.")
                 : this.say(intent.message) : intent.value.kind === "balance" ? await this.command(source,"balance",intent.value.person) : await this.advance(source, { intent: intent.value, resolved: {}, new_people: [] });
               else {
@@ -471,9 +491,12 @@ export class Telegram25 {
       if (error instanceof StoreError25) throw error;
       reply = this.say(error instanceof Error ? error.message : "Check the supplied value. Nothing was saved.");
     }
-    const response: Response25 = cb ? { method: "batch", replies: [{ method: "answerCallbackQuery", callback_query_id: cb.id, text: "Processed. See the message below." }, reply] } : reply;
+    const {additional,...main}=reply;
+    const replies=[...(cb?[{method:'answerCallbackQuery' as const,callback_query_id:cb.id,text:'Processed. See the message below.'}]:[]),...(additional??[]),main];
+    const response:Response25=replies.length===1?main:{method:'batch',replies};
     return this.call<Response25>("phase25_record_update", { p_source: key, p_fingerprint: fingerprint, p_response: response });
   }
 }
 export class StoreError25 extends Error { constructor() { super("Phase 2.5 storage unavailable; retry through recovery."); } }
 export class ValidationError25 extends Error { constructor(){super("Invalid or changed details. Check the requested field, category, date or allocation; use /cancel to start again. No new entry was saved.");} }
+export const isPhase25Callback=(raw:unknown)=>updateSchema.safeParse(raw).data?.callback_query?.data.startsWith('v25:')===true;

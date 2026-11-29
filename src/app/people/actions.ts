@@ -64,8 +64,10 @@ export async function savePhase2(form: FormData) {
       const total = parsePaise(z.string().parse(form.get("amount")));
       const values = inputs.map(id => splitValue(method, z.string().parse(form.get("share_" + id) ?? "")));
       allocateShares(total, method, values);
-      const categoryText = z.string().parse(form.get("category"));
-      const choices = enhanced ? categoryMatches(categoryText, await categoryContext(db, owner)) : [];
+      const context=enhanced?await categoryContext(db,owner):undefined;
+      const selectedId=form.get('category_id');
+      const categoryText = selectedId===null?z.string().parse(form.get("category")):'';
+      const choices = enhanced ? selectedId===null?categoryMatches(categoryText,context!):context!.categories.filter(c=>!c.archived&&c.id===selectedId) : [];
       if (enhanced && choices.length !== 1) throw new Error("Choose an active category");
       const args = {
         p_source: "dashboard:" + uuid.parse(form.get("request")), p_date: date.parse(form.get("date")),

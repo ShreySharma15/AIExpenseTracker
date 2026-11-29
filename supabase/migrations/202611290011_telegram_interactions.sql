@@ -241,18 +241,19 @@ begin
       (select category_id from public.category_labels where owner_id=p_owner and label=public.phase25_normalize(value->>'category'))) as category_id
       from jsonb_array_elements(p_items) with ordinality x(value,ord)
   ), matches as (
-    select i.position,e.id,r.note from incoming i join public.expenses e on e.owner_id=p_owner
+    select i.position,null::integer as matched_position,e.id,r.note,r.occurred_on::text as occurred_on,r.paise::text as paise,r.description,r.category from incoming i join public.expenses e on e.owner_id=p_owner
     join public.expense_revisions r on r.expense_id=e.id and r.version=e.current_version and r.action<>'void'
     join public.expense_revisions first on first.expense_id=e.id and first.version=1
     where first.recorded_at>=clock_timestamp()-interval '5 minutes' and r.paise=(i.item->>'paise')::bigint
       and r.occurred_on=(i.item->>'occurred_on')::date and public.phase25_normalize(r.description)=public.phase25_normalize(i.item->>'description')
       and r.category_id=i.category_id
     union all
-    select i.position,null::uuid,j.item->>'note' from incoming i join incoming j on i.position>j.position
+    select i.position,j.position,null::uuid,j.item->>'note',j.item->>'occurred_on',j.item->>'paise',j.item->>'description',j.item->>'category' from incoming i join incoming j on i.position>j.position
       and public.phase25_normalize(i.item->>'description')=public.phase25_normalize(j.item->>'description')
       and (i.item->>'paise')::bigint=(j.item->>'paise')::bigint and i.item->>'occurred_on'=j.item->>'occurred_on'
       and i.category_id=j.category_id
-  ) select coalesce(jsonb_agg(to_jsonb(matches)),'[]'::jsonb) into duplicates from matches;
+  ) select coalesce(jsonb_agg(to_jsonb(sample) order by position),'[]'::jsonb) into duplicates
+    from(select distinct on(position) * from matches order by position,id nulls last,matched_position) sample;
   if jsonb_array_length(duplicates)>0 or p_force_review then
     select jsonb_build_object('categories',jsonb_agg(jsonb_build_object('id',c.id,'name',c.name))) into guard
       from public.expense_categories c where c.owner_id=p_owner and c.id in(select coalesce((i->>'category_id')::uuid,

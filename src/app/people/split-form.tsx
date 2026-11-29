@@ -7,17 +7,19 @@ import { formatPaise, parsePaise } from "@/domain/money";
 import { allocateShares, splitValue, type SplitMethod } from "@/domain/splits";
 import { savePhase2 } from "./actions";
 import { NoteField } from "@/components/note-field";
+import type { Category } from "@/domain/categories";
 
 export type Participant = { id: string; name: string };
 type Original = {
   id: string; amount: string; description: string; category: string; date: string; payer: string;
   shares: { id: string; amount: string }[];
   note?: string | null;
+  category_id?:string|null;
 };
 
-export function SplitForm({ people, selected, today, group, request, original, categoryOptions = categories, notes = false }: {
+export function SplitForm({ people, selected, today, group, request, original, categoryOptions = categories,catalog, notes = false }: {
   people: Participant[]; selected: string[]; today: string; group?: string; request: string; original?: Original;
-  categoryOptions?: readonly string[]; notes?: boolean;
+  categoryOptions?: readonly string[]; catalog?:readonly Category[]; notes?: boolean;
 }) {
   const available = [{ id: "self", name: "Me" }, ...people];
   const [chosen, choose] = useState(original ? original.shares.map(s => s.id) : ["self", ...selected]);
@@ -28,6 +30,8 @@ export function SplitForm({ people, selected, today, group, request, original, c
     Object.fromEntries(original?.shares.map(s => [s.id,s.amount]) ?? []),
   );
   const peopleById = new Map(available.map(person => [person.id,person]));
+  const originalCategory=catalog?.find(c=>c.id===original?.category_id);
+  const categoryDefault=original?(originalCategory&&!originalCategory.archived?originalCategory.id:''):catalog?.find(c=>c.name==='Other'&&!c.archived)?.id??'';
   const participants = chosen.flatMap(id => peopleById.has(id) ? [peopleById.get(id)!] : []);
   let preview: bigint[] | undefined;
   let warning = "";
@@ -49,7 +53,10 @@ export function SplitForm({ people, selected, today, group, request, original, c
       <label>Total (₹)<input name="amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} required /></label>
       <label>Date<input name="date" type="date" defaultValue={original?.date ?? today} required /></label>
     </div>
-    <label>Category<select name="category" defaultValue={original?.category ?? "Other"}>{categoryOptions.map(c => <option key={c}>{c}</option>)}</select></label>
+    {catalog?<label>Category<select name="category_id" defaultValue={categoryDefault} required>
+      <option value="" disabled>{original?`Previous: ${original.category}${originalCategory?.archived?' (archived)':''} — explicitly choose an active category`:'Choose an active category'}</option>
+      {catalog.filter(c=>!c.archived).map(c=><option key={c.id} value={c.id}>{c.name}{originalCategory?.id===c.id&&original?.category!==c.name?` (recorded as ${original?.category})`:''}</option>)}
+    </select></label>:<label>Category<select name="category" defaultValue={original?.category ?? "Other"}>{categoryOptions.map(c => <option key={c}>{c}</option>)}</select></label>}
     {notes && <NoteField value={original?.note} />}
     <fieldset className="space-y-2">
       <legend className="text-sm font-semibold">Participants</legend>

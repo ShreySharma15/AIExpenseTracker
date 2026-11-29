@@ -50,7 +50,8 @@ export function csvExport(input:unknown,scope:CsvScope,owner?:string){
   const voids=new Set(s.tables.phase2_voids.map(r=>r.event_id));
   const rows=source.filter(r=>scope==="shared"?r.kind==="shared":scope==="loans"?["lend","borrow"].includes(String(r.kind)):scope==="repayments"?["receive","repay","net"].includes(String(r.kind)):true).map(r=>{
     const event=phase2.get(r.event_id??r.id);
-    const result:Record<string,unknown>={...r,currency:"INR",...(event?{occurred_on:event.occurred_on,note:event.note,event_kind:event.kind}:{}),status:scope==="personal"?(revisions.get(r.expense_id)!==r.version?"historical":r.action==="void"?"voided":"active"):event?(voids.has(event.id)?"voided":"active"):r.archived_at?"archived":"active"};
+    const result:Record<string,unknown>={...r,currency:"INR",...(event?{occurred_on:event.occurred_on,...(scope==='notes'?{current_note:event.note}:{note:event.note}),event_kind:event.kind}:{}),
+      status:scope==='notes'?(r.version!==event?.metadata_version?'historical':voids.has(event?.id)?'voided':'current'):scope==="personal"?(revisions.get(r.expense_id)!==r.version?"historical":r.action==="void"?"voided":"active"):event?(voids.has(event.id)?"voided":"active"):r.archived_at?"archived":"active"};
     for(const [key,value]of Object.entries(r))if((key==="paise"||key.endsWith("_paise"))&&typeof value==="string"){
       const n=BigInt(value),abs=n<0n?-n:n;
       result[key.replace(/paise$/u,"rupees")]=(n<0n?"-":"")+(abs/100n)+"."+(abs%100n).toString().padStart(2,"0");

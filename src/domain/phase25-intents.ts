@@ -4,6 +4,7 @@ import { parseGroupedMoney, type ParseResult } from "./expense-parser.ts";
 import { extractNote, splitOutsideQuotes } from "./notes.ts";
 import { parsePhase2Text } from "./phase2-text.ts";
 import { allocateShares, splitValue, type SplitMethod } from "./splits.ts";
+import { assertINRClause } from "./currency.ts";
 
 export type SplitIntent = {
   kind: "shared"; date: string; amount: string; description: string; note: string | null; payer: string | null;
@@ -56,8 +57,14 @@ function allocations(text: string, method: SplitMethod) {
 
 export function parseFinancialIntent25(input: string, instant: Date): ParseResult<FinancialIntent> | null {
   try {
+    if(input.trim().startsWith('/'))return null;
+    const pieces=splitOutsideQuotes(input,c=>c===';'||c==='\n');
+    if(pieces.length>1){
+      if(pieces.some(piece=>parseFinancialIntent25(piece,instant)!==null))throw Error('Send one split or debt action at a time.');
+      return null;
+    }
     const { financial, note } = extractNote(input.trim());
-    if (financial.startsWith("/")) return null; // Explicit commands are routed first by the handler.
+    assertINRClause(financial);
     let text = financial, date = localDate(instant);
     const prefix = /^(today|yesterday|\d{4}-\d{2}-\d{2})\s+/iu.exec(text);
     if (prefix) {
@@ -66,7 +73,6 @@ export function parseFinancialIntent25(input: string, instant: Date): ParseResul
       if (!isCalendarDate(date)) throw Error("Use a valid date.");
       text = text.slice(prefix[0].length);
     }
-    const pieces = splitOutsideQuotes(input, c => c === ";" || c === "\n");
     const head = new RegExp("^" + money + "\\s+(.+)$", "iu").exec(text);
     const allocationTail = head?.[2].includes(",") ? head[2].slice(head[2].indexOf(",") + 1) : "";
     const possibleExact = allocationTail !== "" && names(allocationTail).some(part => /^.+\s+₹?\s*\d[\d,]*(?:\.\d+)?$/u.test(part));
@@ -122,6 +128,6 @@ export function parseFinancialIntent25(input: string, instant: Date): ParseResul
       payer, method: "exact", participants: allocations(exact[3], "exact") }) };
     throw Error("Clarify the person, payer and amounts. For example: lent Rahul 500 or 900 dinner split Rahul, Karan.");
   } catch (error) {
-    return { status: "ambiguous", message: error instanceof Error ? error.message : "Clarify this financial action." };
+    return { status: error instanceof Error&&error.message.startsWith('Only INR')?'invalid':"ambiguous", message: error instanceof Error ? error.message : "Clarify this financial action." };
   }
 }

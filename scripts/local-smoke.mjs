@@ -14,7 +14,9 @@ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
 await db.query("insert into public.people(id,owner_id,display_name) values($1,$2,'Synthetic smoke person')",[person,owner]);
 const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 await value("select public.phase25_mutate($1,'smoke-seed','personal_add',$2::jsonb) as v",[owner,JSON.stringify({items:[{occurred_on:today,paise:"5",description:"Synthetic smoke tea",category:"Food",note:"local note search marker"}]})]);
-await value("select public.phase25_mutate($1,'smoke-shared','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:"100",description:"Synthetic smoke dinner",category:"Food",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"shared smoke note"})]);
+const custom=await value("select public.phase25_category($1,'add',null,'Hobbies') as v",[owner]);
+const shared=await value("select public.phase25_mutate($1,'smoke-shared','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:"100",description:"Synthetic smoke dinner",category:"Hobbies",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"shared smoke note"})]);
+await value("select public.phase25_category($1,'rename',$2,'Leisure') as v",[owner,custom]);
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";
 const jwtHead=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
@@ -54,6 +56,7 @@ const api=createServer(async(req,res)=>{
     const order=(url.searchParams.get("order")??"").split(",").filter(Boolean).map(o=>{if(!/^[a-z_]+\.(?:asc|desc)$/u.test(o))throw Error("Unsupported ordering");const [c,d]=o.split(".");return `"${c}" ${d}`;});
     const limit=Number(url.searchParams.get("limit")??100),offset=Number(url.searchParams.get("offset")??0);if(!Number.isInteger(limit)||limit<0||limit>100||!Number.isInteger(offset)||offset<0)throw Error("Invalid pagination");
     const rows=(await db.query(`select ${projection} from public.${table}${filter}${order.length?" order by "+order.join(","):""} limit ${limit} offset ${offset}`,parameters)).rows;
+    for(const row of rows)if(row.occurred_on instanceof Date)row.occurred_on=row.occurred_on.toISOString().slice(0,10);
     const single=req.headers.accept?.includes("vnd.pgrst.object");json(single?rows[0]??null:rows,200,{"Content-Range":`${offset}-${offset+Math.max(0,rows.length-1)}/${total}`});
   }catch{json({code:"LOCAL_FIXTURE",message:"Local fixture query failed"},400);}
 });
@@ -99,6 +102,25 @@ async function run(){
   for(const [k,v]of Object.entries({action:"create",description:"Synthetic dashboard write",amount:"0.07",occurred_on:today,category:"Food",coverage:"",note:"dashboard note"}))data.set(k,v);
   const saved=await fetch(app,{method:"POST",headers:{cookie,Origin:app},body:data,redirect:"manual"});assert.equal(saved.status,303);assert.match(saved.headers.get("location"),/saved=1/u);
   assert.match(await get("/?q=dashboard+note"),/Synthetic dashboard write/u);
+  stage='A07 shared category replacement';
+  const submitShared=async(html,categoryId)=>{
+    const form=[...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gu)].map(m=>m[1]).find(f=>f.includes('name="op" value="shared"'));assert.ok(form);
+    const body=new FormData();for(const m of form.matchAll(/<input\b[^>]*>/gu)){const tag=m[0],name=/\bname="([^"]+)"/u.exec(tag)?.[1],v=/\bvalue="([^"]*)"/u.exec(tag)?.[1]??'';if(name&&/type="hidden"/u.test(tag))body.append(name,v);}
+    for(const [k,v]of Object.entries({description:'Synthetic smoke dinner',amount:'1.00',date:today,category_id:categoryId,method:'exact',payer:'self',note:'shared smoke note',['share_self']:'0.50',['share_'+person]:'0.50'}))body.set(k,v);
+    return fetch(app+'/people',{method:'POST',headers:{cookie,Origin:app},body,redirect:'manual'});
+  };
+  const renamed=await get('/people?edit='+shared.id);assert.ok(renamed.includes('value="'+custom+'" selected=""'));assert.match(renamed,/Leisure.*recorded as Hobbies/u);
+  assert.match((await submitShared(renamed,custom)).headers.get('location'),/status=saved/u);
+  const replacement=await value("select jsonb_build_object('id',id,'category_id',category_id,'note',note) as v from public.phase2_events where replaces_id=$1",[shared.id]);assert.equal(replacement.category_id,custom);assert.equal(replacement.note,'shared smoke note');
+  await value("select public.phase25_mutate($1,'archived-browser-fixture','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:'100',description:'Archived category browser fixture',category:'Leisure',payer:null,method:'equal',shares:[{person_id:null},{person_id:person}],note:'Archived category metadata'})]);
+  await value("select public.phase25_category($1,'archive',$2,null) as v",[owner,custom]);
+  const archived=await get('/people?edit='+replacement.id);assert.match(archived,/Previous: Leisure \(archived\)/u);assert.match(archived,/value="" disabled="" selected=""/u);
+  const before=await value('select count(*)::int as v from public.phase2_events');assert.match((await submitShared(archived,'')).headers.get('location'),/status=invalid/u);assert.equal(await value('select count(*)::int as v from public.phase2_events'),before);
+  const food=await value("select id as v from public.expense_categories where owner_id=$1 and name='Food'",[owner]);
+  assert.match((await submitShared(archived,food)).headers.get('location'),/status=saved/u);
+  const changed=await value("select jsonb_build_object('id',id,'category_id',category_id,'note',note) as v from public.phase2_events where replaces_id=$1",[replacement.id]);assert.equal(changed.category_id,food);assert.equal(changed.note,'shared smoke note');
+  assert.equal(await value('select sum(paise)::text as v from public.phase2_shares where event_id=$1',[changed.id]),'100');
+  console.log('A07 rendered shared replacement passed rename/stable-ID preservation, archived-category explicit choice, actual server submission, retained notes and exact allocations.');
   console.log("Local HTTP smoke passed: anonymous denial, owner dashboard, note search, category controls, People/notes/reconciliation, private export and actual server-action write. All records are disposable synthetic fixtures.");
   console.log(`Optional browser smoke: open ${backend}/session . Local session expires in one hour; production credentials are never loaded into the child environment.`);
   if(!process.argv.includes("--serve"))await stop();

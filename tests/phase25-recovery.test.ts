@@ -29,6 +29,14 @@ test("encrypted logical recovery restores exact history, metadata, RLS and recon
     await mutate("n","note",{id:shared.id,version:1,note:"After"});
     const snapshot=await value<Snapshot25>("select public.phase25_recovery_snapshot($1) as v",[owner]);
     const bundle=recoveryBundle(snapshot,owner);
+    const download=await readApi25(new Request('http://localhost/api/phase25/export?format=csv&scope=notes'),'export',{enabled:true,phase2:true,authenticate:async()=>({owner,store:{async rpc<T>(name:string,args:Record<string,unknown>){assert.equal(name,'phase25_recovery_snapshot');assert.equal(args.p_owner,owner);return snapshot as T;}}})});
+    assert.equal(download.status,200);
+    const csvNotes=await download.text();
+    const parseCSV=(raw:string)=>{const rows:string[][]=[];let row:string[]=[],cell='',quoted=false;for(let i=0;i<raw.length;i++){const c=raw[i];if(c==='"'){if(quoted&&raw[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if(c==='\n'&&!quoted){row.push(cell.replace(/\r$/u,''));rows.push(row);row=[];cell='';}else if(c!=='\ufeff')cell+=c;}const [head,...data]=rows;return data.map(r=>Object.fromEntries(head.map((k,i)=>[k,r[i]])));};
+    const historyCSV=parseCSV(csvNotes).filter(r=>r.event_id===shared.id).sort((a,b)=>Number(a.version)-Number(b.version));
+    assert.deepEqual(historyCSV.map(r=>[r.version,r.note,r.status]),[['1','Before','historical'],['2','After','current']]);
+    for(const row of historyCSV)assert.equal(row.recorded_at,snapshot.tables.phase2_note_revisions.find(r=>r.event_id===shared.id&&String(r.version)===row.version)!.recorded_at);
+    assert.ok(historyCSV.every(r=>r.current_note==='After'));
     await mkdir(resolve("private"),{recursive:true});const work=await mkdtemp(resolve("private/phase25-drill-"));
     const plain=join(work,"synthetic.json"),keyfile=join(work,"key.bin"),cipherfile=join(work,"backup.enc");
     const cli=(...args:string[])=>execFileSync(process.execPath,["--disable-warning=ExperimentalWarning","--experimental-strip-types","scripts/backup.mjs",...args],{cwd:resolve("."),encoding:"utf8",windowsHide:true});
