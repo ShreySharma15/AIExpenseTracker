@@ -93,7 +93,7 @@ Gate: report exact tests and live verification results. Complete Phase 1 before 
 
 ## Phase 2 — People, splits and debts
 
-**Status: implemented locally. Production rollout requires approval.**
+**Status: COMPLETE — production release verified on November 29, 2026.** Migrations 005–009 are installed and the Production-only flag is enabled. Acceptance used authenticated production dashboard HTTP actions, signed webhook delivery and hosted confirmation RPCs. Production browser button taps were not tested; see the optional manual acceptance steps in [the release record](PHASE2_RELEASE.md).
 
 - [x] Saved contacts and aliases, reusable groups, and one-time participants with owner-scoped access.
 - [x] Equal splits and unequal splits by exact amount, integer weight, or percentage. One payer per expense. A personal-share-only entry uses the personal ledger.
@@ -104,7 +104,15 @@ Gate: report exact tests and live verification results. Complete Phase 1 before 
 - [x] Isolated database fixtures cover 100 paise divided among three, unequal splits, different payers, group membership snapshots, opposite debts, overpayment, competing repayments, settled-expense edits, owner isolation, and reconciliation.
 - [x] Ledger fixtures reproduce the shared expense and loan examples in ARCHITECTURE.md.
 - [x] Isolated Chromium smoke verified anonymous redirect, the owner dashboard, the 34/33/33 paise split preview, and integer values sent to the split RPC fixture.
-- [ ] Approve production deployment, apply migrations 005–009, enable the Phase 2 flag, and run the [production smoke checks](SETUP.md#phase-2-isolated-verification-and-release).
+- [x] Owner approved the production release. Verified 001–004 and the absence of Phase 2 objects, then applied 005–009 in order through SQL Editor; every transaction succeeded. All ten Phase 2 tables have RLS and deny anonymous reads.
+- [x] Saved `EXPENSE_PHASE_2_ENABLED=true` for Production only and redeployed `dd0a6c7`. Vercel deployment `AfpktTe2gY2hyYww1U17JzcuUfQV` reached Ready on the existing production domain.
+- [x] Production dashboard HTTP actions verified contacts, a reusable group, a 34/33/33-paise split, duplicate submission, lending, borrowing, partial repayment, explicit netting, and rejection of overpayment and voiding settled sources. Rendered allocations/history and monthly personal totals passed.
+- [x] Hosted RLS rejected a forged owner. Private financial helper access was denied. An anonymous production form submission redirected to login and created nothing.
+- [x] Signed production Telegram updates delivered bot replies and correct exact-share drafts. Hosted RPCs verified save-once replay and cancel-then-save protection, plus loan and partial-repayment parsing. This did not test user button taps. Phase 1 `/add` and delivery replay still saved exactly once.
+- [x] Voided synthetic settlements before their sources, voided the synthetic personal expense, and archived the synthetic group/contacts. Reconciliation and zero synthetic balances passed. Original 12 expenses, 21 revisions and 48 postings matched their pre-release hashes; test audit history remains.
+- [x] Before migrating, created and decrypted an encrypted local ledger-only snapshot to verify its contents. It excludes Auth, Vault and queue state and is not a full Supabase backup. Supabase currently reports no hosted backup. Details and retention limitations are in [the release record](PHASE2_RELEASE.md).
+- [x] Active one-minute recovery schedule, exact Vault destination and recent scheduled HTTP 200 verified without revealing secrets. After redeployment, recovery rejected an unauthorized request and returned HTTP 200 with the existing secret. Telegram reported no pending updates or recorded delivery error.
+- [x] Resumption checks: all 12 tests, lint, type checking and production build passed; production dependency audit reported zero vulnerabilities. No application code changed during deployment. Gemini model/free-only settings and the 10/day cap were preserved; Phase 2 smoke tests made no Gemini generation calls.
 
 Gate: shares sum exactly, journal entries balance, debt balances reconcile after edits and repayments, loans never affect spending.
 
