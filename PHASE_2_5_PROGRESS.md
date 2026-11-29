@@ -5,7 +5,7 @@ Updated: November 29, 2026 (Asia/Kolkata). This is the interruption-recovery rec
 ## Current state
 
 - Production Phase 1/2 source baseline: `df60713e13bb8ff841fb3bd2f13e36cc395cc4b5` on `main` at task start.
-- Stage 1 baseline/read-only checks passed. Parser and migration 010 are committed and verified. Disabled-by-default website/category/note compatibility and explicit-AI note/category handling passed targeted tests, lint, types and build and are ready for a checkpoint. Telegram routing, note search and Stages 3–8 remain pending.
+- Stage 2 compatibility is committed as `fbd7788`. Stage 3 migration 011 and durable interaction tests passed their rerun, lint and typecheck and are ready for a checkpoint. No Phase 2.5 Telegram router or report/export endpoints are wired yet.
 - Read the user's attached implementation brief completely. It authorizes the entire Phase 2.5 scope, sequential verified stages, a dedicated development branch, and meaningful commits. It does not authorize production migrations, production deployment or new production financial test writes.
 - Required finalized specification: `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`. Initially absent, then available after the user reconfirmed the path. **Read completely: all 17 sections, including the acceptance matrix and proposed defaults.** It is the implementation specification; the user's explicit boundaries take precedence over document instructions.
 - Existing untracked `docs/USER_GUIDE.md` predates this task and must be preserved. Do not accidentally include unrelated files or ignored data in commits.
@@ -57,6 +57,7 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `src/components/note-field.tsx` — codepoint-aware optional note input; existing styles/focus extended to textarea only.
 - `src/app/page.tsx`, `src/app/actions.ts`, `src/app/people/page.tsx`, `src/app/people/actions.ts`, `src/app/people/split-form.tsx`, `src/app/globals.css` — minimal flag-gated category/note fields, note display/audit, shared/debt note-only edits; no navigation/chart/theme redesign.
 - `src/domain/expense.ts`, `src/server/ai/gemini.ts`, `tests/phase25-ai.test.ts` — preserve legacy validation by default, allow expanded categories explicitly, keep explicit notes/custom category labels local and validate model notes with mocked requests only.
+- `supabase/migrations/202611290011_telegram_interactions.sql`, `tests/phase25-interactions.test.ts` — durable private callback/input state, duplicate confirmation, staged-contact rollback and stale snapshot tests.
 - Preserve existing `docs/USER_GUIDE.md` until its authorized Phase 2.5 documentation update is ready.
 
 ## Git commits
@@ -65,12 +66,14 @@ Statuses mean actual implementation/evidence, not intent. Expand this checklist 
 - `da4fa02` — initial Phase 2.5 approved scope and resumable progress checkpoint; branch `codex/phase-2-5`.
 - `b384d8b` — tested pure deterministic categories/notes/parser increment.
 - `f1c5ac4` — tested owner-scoped category and audited-note migration 010.
+- `fbd7788` — flag-gated website category/note compatibility and minimized explicit-AI input; tests/lint/types/build passed.
 - Commit verified increments, including this record, after each meaningful change. Never force-push or commit secrets, financial exports, local environment files or backup keys.
 
 ## Database migrations
 
 - Existing 001–009 belong to Phase 1/2. The release record says they are installed in production through SQL Editor; CLI migration history may not list them. Do not reapply blindly.
 - Phase 2.5 migrations created: `202611290010_categories_notes.sql`.
+- Drafted `202611290011_telegram_interactions.sql` for private bot-only durable drafts, control tokens, field-input sessions, replay receipts, staged contacts, duplicate review and guarded atomic confirmation. Migration 010 additionally serializes legacy personal writes with the same owner lock for duplicate-review races; production has neither migration.
 - Phase 2.5 migrations applied locally/isolated: 010 in disposable PGlite fresh/upgraded fixtures; targeted tests passed.
 - Phase 2.5 migrations applied to production: **none; separate explicit approval required**.
 
@@ -94,6 +97,8 @@ Migration increment: targeted Phase 2/database suite 5 passed; full regression 1
 
 Compatibility increment: targeted AI/provider/security suite 6/6 passed, including local-only explicit notes/custom category override, empty-note preservation, length rejection and fail-closed model/cap checks. Typecheck, lint and production build passed. A conditional Supabase projection required explicit result typing; resolved. Website runtime/UI interactions with Phase 2.5 enabled have NOT been tested yet.
 
+Interaction increment: tests plus existing Phase 2 suite passed 4/4, then interaction/upgrade/notes rerun passed 3/3 after preview/type hardening. Covers distinct-message duplicate warnings, differing notes, within-batch duplicates, Save anyway replay, cancelled drafts, durable field edit/cancel, stale controls, undo confirmation, staged-contact cancellation/rollback, changed-group rejection, expiry and direct state access denial. Latest SQL renders before/after previews and validates input JSON types. Lint/typecheck passed. These are isolated PGlite tests, not real Telegram button tests or multi-connection hosted concurrency proof.
+
 ## Known bugs, blockers and constraints
 
 - Specification access blocker resolved: full finalized plan is now readable.
@@ -108,8 +113,8 @@ Compatibility increment: targeted AI/provider/security suite 6/6 passed, includi
 1. Read this record, run `git status --short --branch` and inspect recent commits. Preserve unrelated work.
 2. Follow the fully read `docs/PHASE_2_5_IMPLEMENTATION_PLAN_UPDATED.md`, especially acceptance matrix section 15. Record any material conflict with explicit user instructions.
 3. Baseline and browser access already passed; do not repeat without a reason. Preserve the pre-existing untracked user guide.
-4. Compatibility checks/build passed; checkpoint current changes if not already committed (inspect Git log). Migration 010 is already committed as `f1c5ac4`.
-5. Implement migration 011 for owner-scoped durable callback drafts, conversation input state, one-time confirmation/cancel/replay, authoritative control snapshots and five-minute duplicate review (including batch duplicates). Lock by owner before state rows; reuse `phase25_mutate` for every financial commit. Validate complete batches before saves and revalidate contact/group/obligation snapshots before confirmation. Only service-role bot RPCs may issue/consume opaque tokens. Keep tokens out of recovery exports.
+4. Checkpoint verified migration 011, its tests, migration 010 lock hardening and this record if not yet committed. Tests/lint/types passed. Compatibility is already committed as `fbd7788`.
+5. Next implement migration 012 for bounded unified history/search/reporting, category-aware totals and exact quota/reset reads, plus owner-scoped contact/group lookups and logical recovery snapshot. Then wire the deterministic Telegram flows to the already tested durable APIs. Tokens must remain out of recovery exports.
 6. Implement management adapters and deterministic Phase 2.5 split/loan grammars and real Telegram handler behind the flag. Unknown contacts must be staged or separately confirmed/disclosed, never silently created. Preserve Phase 2 flag behavior.
 7. Add unified bounded history/reporting, quota reset/remaining, CSV/JSON exports and encrypted isolated recovery drill; then wire note search and finish docs/browser tests. All remaining stages still require implementation; do not stop after parser/schema.
 8. After each significant step, record files/test outcomes/current state/next action here and make verified commits. Stop before production migrations/deployment or financial test writes and present concrete approval steps.

@@ -176,6 +176,7 @@ begin
   if p_owner is null or (auth.uid() is distinct from p_owner and auth.role() is distinct from 'service_role') then
     raise exception 'Unauthorized owner' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
   if p_source is null or length(p_source) not between 1 and 140
      or jsonb_typeof(p_items) is distinct from 'array' then
     raise exception 'Invalid batch';
@@ -220,6 +221,7 @@ begin
   if p_owner is null or (auth.uid() is distinct from p_owner and auth.role() is distinct from 'service_role') then
     raise exception 'Unauthorized owner' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
   select r.* into current_row from public.expenses e
     join public.expense_revisions r on r.expense_id = e.id and r.version = e.current_version
     where e.id = p_id and e.owner_id = p_owner for update of e;
