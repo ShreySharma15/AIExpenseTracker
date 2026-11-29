@@ -1,6 +1,6 @@
 # Phase 2.5 release record and approval checkpoint
 
-Reviewed November 29, 2026. **Implemented and verified locally; NOT deployed.** Production remains the previously released Phase 1/2. Work is on `codex/phase-2-5`; nothing in this record authorizes production writes. Phase 3 has not started.
+Reviewed November30, 2026. **Audit defects corrected; application backup/native restore verified; NOT deployed.** Production remains Phase1/2. Work is on `codex/phase-2-5`; nothing here authorizes production writes. [A01–A10 remediation and remaining gates](../PHASE_2_5_AUDIT_REMEDIATION.md) supersedes the older completion recommendation. Phase3 has not started.
 
 ## What changes
 
@@ -10,7 +10,7 @@ The dashboard keeps its layout, navigation and appearance. Essential changes add
 
 ## Source checkpoints
 
-Baseline `df60713`; local increments `da4fa02`, `b384d8b`, `f1c5ac4`, `fbd7788`, `54a3c7f`, `d36a7b6`, `ab04ee6`, `2e87bc2`, `462e710`, `5fc23b9`. See the root [progress record](../PHASE_2_5_PROGRESS.md) and `git log` for subsequent hardening/docs commits and the exact resumable state. No branch was pushed or merged during implementation; this avoids triggering a deployment or preview with shared secrets.
+Baseline `df60713`; local increments `da4fa02`, `b384d8b`, `f1c5ac4`, `fbd7788`, `54a3c7f`, `d36a7b6`, `ab04ee6`, `2e87bc2`, `462e710`, `5fc23b9`, checkpoint `9445ab2`, audit corrections `9c2f671`, native recovery/races `ae20877`. See [progress](../PHASE_2_5_PROGRESS.md) and `git log` for final docs commits. No push/merge; no deployment was triggered.
 
 ## New migrations — local only
 
@@ -43,7 +43,7 @@ Use [read-only marker checks](../supabase/ops/verify-phase25.sql) to identify pa
 | Existing dashboard plus minimal new controls | Built Next.js HTTP fixture: owner/anonymous behavior, notes/search, People/notes, export and real form submission |
 | Actual local browser | In-app Chromium: create personal expense, note edit/version 2/history, note search, shared note edit/reconciliation, logout and subsequent login redirect |
 
-Full suite passed **32/32**, production build passed, dependency audit found **0 production vulnerabilities**. Final post-hardening rerun also passed32/32, lint/typecheck and production build. Source/history/ignore and13 public client-bundle checks found no configured sensitive values, credential formats or personal emails. Concurrency fixtures submit competing promises into serialized PGlite: useful atomic/replay evidence, **not** a claim of real hosted multi-connection concurrency testing. Local Auth is a synthetic stub; hosted Auth was not retested for Phase 2.5.
+Current suite passed **37/37**, lint/typecheck and default Turbopack production build passed; dependency audit found **0 production vulnerabilities**. Source/reachable-history/ignore and13 built client-bundle checks passed with the corrected fail-closed artifact audit. Built HTTP and actual Chromium verify corrected category replacement. Independent native PostgreSQL sessions passed16 checks on a restored production public catalog, including actual row/advisory lock waits, canonical monthly totals, original-data/quota preservation and RLS. PGlite tests alone remain serialized evidence. Native target uses same-UUID Auth stubs/local owner mapping; hosted Auth and Phase2.5 transport/mobile acceptance are pending.
 
 The reproducible local HTTP/browser fixture is:
 
@@ -58,14 +58,14 @@ It applies all migrations to disposable in-memory PGlite and builds with explici
 - Pinned `gemini-3.5-flash-lite`, `AI_PROVIDER=gemini`, `AI_FREE_TIER_ONLY=true`, `GEMINI_DAILY_REQUEST_LIMIT=10`. Phase 2.5 fails closed if the configured daily cap differs from 10. No model switching, billing activation or live quota consumption occurred.
 - Existing `reserve_ai_request` in migration 002 uses an owner advisory transaction lock, a **15-second** accepted-request interval and **America/Los_Angeles** calendar days. No counter reset or quota-function replacement is introduced. Accepted requests consume a slot on cancellation or failure; confirmation/edit/report/manual entry consume none.
 - `/quota` and AI responses show remaining requests and the timezone-aware reset in IST. A provider 429/failure makes no ledger entry and suggests manual entry. A duplicate accepted request never invokes Gemini again. Interrupted provider processing can exhaust retries without a draft; check `/last`, then use manual entry.
-- Official [model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) and [pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), checked November 29, confirm structured output and Free-tier text input/output. [Rate-limit documentation](https://aistudio.google.com/docs/rate-limits) says actual limits are project-dependent and reset at midnight Pacific. The owner's earlier project quota/billing confirmation is context, not a new account inspection; recheck no linked billing before an approved rollout. Public documentation cannot establish the project's current access.
+- Official [model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) and [pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite), checked November29, confirm structured output and Free-tier text input/output. [Rate-limit documentation](https://aistudio.google.com/docs/rate-limits) says limits are project-dependent and reset at midnight Pacific. November30 authenticated AI Studio project list visibly showed ExpenseTracker as **Free tier / Set up billing**. No key revealed or billing action taken. This is observed project state; the deployed key-to-project binding and runtime policy must still be reconfirmed before rollout.
 - Ordinary notes and custom category overrides are kept local during explicit `/ai`. Amounts/dates/common expense words still reach the provider. Do not submit sensitive financial details to the unpaid provider.
 - Existing one-minute recovery invokes `phase25_cleanup` while the feature is enabled. Expired reviews/input are pruned after retention, cached callback bodies expire after seven days, and permanent replay identities/audit records remain. No new paid scheduler is used.
 - `phase25_storage` logs only a fixed actionable message. Existing webhook/recovery/provider logging remains redacted. Never enable request-body logging, include source text in monitoring, or treat a failed Telegram reply as proof that its financial write failed.
 
 ## Release sequence — approval required
 
-1. Agree the [backup coverage and recovery procedure](PHASE_2_5_BACKUP.md). Capture a fresh encrypted production public-schema dump and verify an isolated restore, or agree an adequate alternative. The old Phase 1-only backup is insufficient for a current Phase 2 ledger. Record age, checksums and all Auth/Vault/platform exclusions without secret values.
+1. Accept the [verified application backup coverage/exclusions](PHASE_2_5_BACKUP.md) and securely retain archive/key off-device in separate locations. Fresh native production public capture/isolated restore passed November30; see remediation report for capture time/hash. Full managed Auth/Vault/Storage/platform recovery is excluded. Recheck freshness/source drift before the actual release; capture again only when needed and authorized. Old Phase1-only backup remains insufficient by itself.
 2. Choose a separate Free hosted test project/bot or a specifically approved controlled production smoke after backup. No isolated hosted credentials currently exist; local work does not wait for them.
 3. Review the final branch diff, tests, secret/email audit and migration marker checks. Obtain explicit approval before merge/push that triggers deployment, production schema application, environment changes, webhook changes or production financial tests.
 4. Keep `EXPENSE_PHASE_2_5_ENABLED=false` while applying pending 010–013 in order to the intended project. Inspect each success and schema reload. Do not reapply 001–009. Compare original ledger counts/hashes privately and verify RLS.

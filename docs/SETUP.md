@@ -200,7 +200,7 @@ The Telegram integration uses webhooks. Gemini clarifications ask for a revised 
 
 ## Phase 2 isolated verification and release
 
-For the newer **Phase 2.5 local implementation**, use [the release checkpoint](PHASE_2_5_RELEASE.md) and [backup/recovery runbook](PHASE_2_5_BACKUP.md). It adds migrations **010–013** and server-only `EXPENSE_PHASE_2_5_ENABLED=false` by default. No production Phase 2.5 migration, flag change or deployment is authorized or performed. The existing Phase 2 release instructions below are historical and must not be rerun against production.
+For the newer **Phase2.5 local implementation**, use [the release checkpoint](PHASE_2_5_RELEASE.md), [backup/recovery runbook](PHASE_2_5_BACKUP.md) and [audit remediation](../PHASE_2_5_AUDIT_REMEDIATION.md). November30 corrections,37 tests, production build, native encrypted application backup/isolated010–013 upgrade and16 independent-session checks passed. Hosted acceptance and owner recovery-coverage/key-retention approval remain pending. It adds migrations **010–013** and server-only `EXPENSE_PHASE_2_5_ENABLED=false` by default. No production migration, flag change, push/merge or deployment was authorized/performed. The Phase2 instructions below are historical; do not rerun them against production.
 
 Local verification needs no hosted test credentials:
 

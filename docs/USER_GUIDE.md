@@ -1,6 +1,6 @@
 # Expense Tracker user guide
 
-Reviewed November 29, 2026. **Production remains Phase 1/2. Phase 2.5 is implemented and tested locally, awaiting separate release approval.** Sections 1–14 describe the production baseline; section 15 describes the new behavior only after the Phase 2.5 flag is approved and enabled. Its new syntax and limits supersede the older Telegram limitations in sections 3–13. Phase 3 has not started. Examples are test instructions, not claims that they were run against your real records.
+Reviewed November30, 2026. **Production remains Phase1/2. Phase2.5 and audit corrections are tested locally, awaiting separate release approval and hosted verification.** Sections1–14 describe production; section15 describes behavior only after the new flag is approved/enabled. Its syntax/limits supersede older Telegram limitations in sections3–13. Phase3 has not started. Examples are instructions, not claims of tests against real records. See [remaining release gates](../PHASE_2_5_AUDIT_REMEDIATION.md).
 
 ## 1. Open the app and sign in
 
@@ -513,7 +513,7 @@ Use `/people` or `/people Rahul` to browse/search; `/people page 2` continues th
 /groups archive Flatmates
 ```
 
-Each change requires review and Save. Create saved contacts before creating a group. Group members exclude Me; Me is added when splitting. `/people save NAME` turns an existing one-time contact into a saved contact. Archiving preserves history and debts; it does not forgive a balance. No unarchive control is introduced.
+Each change requires review and Save. Create saved contacts before creating a group. Group members exclude Me; Me is added when splitting. `/people save NAME` turns an existing one-time contact into a saved contact. Archiving preserves history and debts; it does not forgive a balance. No unarchive control is introduced. If a feature is paused after opening a review, its old Save is blocked; Cancel remains available.
 
 An unknown name in a financial entry offers **new saved contact**, **new one-time contact**, matching existing contacts or **Cancel**. No new contact is created until the final financial Save. Similar names are suggestions, never automatic merges. If a name could mean a saved group or contact(s), choose explicitly. A changed group/contact/debt makes the preview stale; resend and review it.
 
@@ -532,6 +532,8 @@ Rahul paid 900 dinner split me, Rahul, Karan
 ```
 
 The first two include Me and default to Me paying. The count includes Me. Review payer, each exact share, your personal share, cash paid and who owes whom before Save. Choose unique participants including Me and the payer. Exact shares must add to the bill; percentages must total 100%; weights are positive integers. Extra paise go by the existing largest-remainder rule, with displayed order breaking ties: ₹1 among Me/A/B gives **₹0.34/₹0.33/₹0.33**. Incomplete split messages offer method buttons with supported examples; nothing is saved by choosing an example. Multiple payers are unsupported.
+
+On the dashboard, **Replace expense** keeps the same category after a rename and shows its old recorded label. If that category was archived, explicitly choose an active category before saving; the form will not choose one for you. Existing note and exact shares stay filled in. INR is the only supported currency; foreign-currency markers in the financial part are rejected. Currency words inside an optional note remain literal text.
 
 ### Loans, repayments and explicit settlements
 

@@ -1,6 +1,6 @@
 # Phase 2.5 backup and recovery runbook
 
-**Local logical recovery is tested. Full hosted/platform recovery is not yet verified. Do not migrate production until an adequate backup/recovery path is agreed.** All tooling described here is free; do not enable a paid backup plan. Keep the existing pre-Phase-2 encrypted backup unchanged.
+**Native production application backup/isolated restore verified November30; full hosted/platform recovery remains unverified. Do not migrate production until the owner accepts coverage/key retention and approves release.** All tooling is free. Preserve the existing pre-Phase2 encrypted backup. Exact evidence and exclusions: [audit remediation](../PHASE_2_5_AUDIT_REMEDIATION.md).
 
 ## Coverage
 
@@ -38,7 +38,17 @@ Remove plaintext after inspection using an exact checked path. Do not commit, em
 
 ## Current public-schema PostgreSQL archive (before approved production changes)
 
-Prerequisites are **not currently available on this machine**: compatible PostgreSQL `pg_dump`/`pg_restore` and an approved direct/session connection with adequate privileges, plus an isolated PostgreSQL/Supabase restore target. No Docker, Supabase CLI or PostgreSQL client was present during implementation. Installing free official tools or creating a separate Free project is a later owner decision; no hosted test credentials are needed for the completed local code/tests.
+Prerequisites are now available locally: official PostgreSQL17.12 tools at `private/postgresql17/pgsql/bin`, source17.11 via the free session pooler with verified TLS/read-only service configuration, and an independently verified SCRAM loopback17.12 server on127.0.0.1:55432. Credentials remain in restricted ignored files. A fresh public archive of16 tables/8 views was encrypted and restored on November30; exact original fingerprints/catalog, native010–013 preservation, RLS and16 independent-session checks passed. This is application recovery with same-UUID Auth stubs and explicit owner/grantor mapping, not a complete Supabase project image.
+
+Existing evidence is under `private/production-recovery/20261130T000001Z/`, archive under `backups/pre-phase25-20261130T000001Z.dump.enc`; keys are separately outside the repository at `%LOCALAPPDATA%/ExpenseTrackerRecoveryKeys/20261130T000001Z/`. Same-machine key-copy decryption passed; owner off-device retention/coverage acceptance is pending. No fresh source capture is needed merely to resume. Do not print key/password files or put restored real data into the browser fixture.
+
+The local server was cleanly stopped after verification. Its data files remain private and contain restored records. Exact safe loopback restart is recorded in `PHASE_2_5_PROGRESS.md`; do not start it or repeat races merely to read the evidence. No hosted service or app worker is attached. An unused, never-started initial empty cluster remains after optional deletion was blocked; it is separate from the verified secure-data server.
+
+The reproducible Windows tooling is `scripts/native-production-recovery.mjs capture RUN_ID`, then `restore RUN_ID`. It never restores into a service-configured host: target is hardcoded loopback with a generated database name, identity/emptiness checks, no `--clean`, exit-on-error, and explicit Auth/role prerequisites. Source counts/catalog/dump share one exported read-only snapshot. Errors stop without automatic retry or row/credential logs. `verify RUN_ID` resumes verification of an already restored **pre-upgrade** local target after a diagnosed fixture issue; it does not recreate or overwrite it and is not for reapplying completed migrations. Never rerun against a completed upgraded target blindly. Use a new unique run ID for a separately needed new capture/restore.
+
+Native synthetic races on the restored catalog: `node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/native-verify.mjs --restored 20261130T000001Z`. It uses only local credentials/new synthetic owners and checks original owners' rows afterward. It does not connect to production. Hosted Auth/managed role ownership still needs acceptance.
+
+The generic steps below remain a procedure for a future authorized capture, not a claim that full platform recovery has passed. With the private tools not on PATH, use their full path or a shell-local PATH entry. Do not modify global PATH or start an OS service.
 
 1. In Supabase **Connect**, select the direct connection or **Session pooler** suitable for the network. Do not use the transaction pooler for this dump. Use a PostgreSQL client compatible with the server major version. Follow [Supabase's backup/restore guidance](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) and [PostgreSQL pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html).
 2. Store connection settings in `private/pg_service.conf` and the password in `private/pgpass.conf`, with current-user-only access. Configure TLS certificate verification appropriate to the supplied Supabase connection. Define services named `expensetracker_source` and `expensetracker_isolated`; the second **must** name a disposable target. Never place passwords in command arguments, shell history, screenshots or this documentation.
