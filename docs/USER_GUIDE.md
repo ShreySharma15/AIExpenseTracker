@@ -1,6 +1,6 @@
 # Expense Tracker user guide
 
-Reviewed November30, 2026. **Production remains Phase1/2. Phase2.5 and audit corrections are tested locally, awaiting separate release approval and hosted verification.** Sections1–14 describe production; section15 describes behavior only after the new flag is approved/enabled. Its syntax/limits supersede older Telegram limitations in sections3–13. Phase3 has not started. Examples are instructions, not claims of tests against real records. See [remaining release gates](../PHASE_2_5_AUDIT_REMEDIATION.md).
+Reviewed November30,2026. **Phase1, Phase2 and Phase2.5 are LIVE and production acceptance passed.** Start with [section15](#15-phase-25--current-production-features) for current Telegram commands, notes, categories and limits; it supersedes older Telegram limitations in sections3–13. Earlier dashboard guidance remains useful. Phase3 has not started. Examples are instructions, not permission to alter real records. See [verified production acceptance](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md).
 
 ## 1. Open the app and sign in
 
@@ -470,9 +470,9 @@ Media privacy and unpaid-service data handling must be resolved before receipt/v
 
 The current app also has no multi-user collaboration, automatic bank integration, real money transfer, multiple currencies, custom category editor, recurring expense automation, CSV import/export, or offline financial writes. These are not promises for Phase 3.
 
-## 15. Phase 2.5 — locally implemented, awaiting deployment approval
+## 15. Phase 2.5 — current production features
 
-Do not expect these additions on the production bot yet. After the approved release, the dashboard URL, owner login and **@AIExpenseTeackerBot** stay the same. Refresh the dashboard after Telegram changes. This release records information; it never transfers money or messages the contacts you name.
+These additions are live now. The dashboard URL, owner login and **@AIExpenseTeackerBot** are unchanged. Refresh the dashboard after Telegram changes. This release records information; it never transfers money or messages the contacts you name.
 
 ### Everyday personal entry and notes
 
@@ -577,14 +577,14 @@ While signed in as owner, open these paths on the dashboard's own domain:
 
 Downloads require the owner session, never a public URL or Telegram backup attachment. The `notes` CSV contains shared/debt note revisions; personal note revisions are in `personal`. JSON export is logical application recovery, not a complete Supabase backup. Follow [the encrypted backup runbook](PHASE_2_5_BACKUP.md); do not edit/import financial CSV files into the app (CSV import is unsupported). HTTP downloads have a 4 MB budget; larger backups use the agreed PostgreSQL procedure. Telegram debt menus handle at most 20 obligations; use the existing dashboard for larger bounded selections. Long results ask for a narrower query instead of silently cutting financial text.
 
-### Test these first after release approval
+### Safe personal tests you can try now
 
 1. Record starting totals. Send `0.05 Phase25Test tea: original`. Expect one ₹0.05 expense and visible note. Send the same text as a **new** message: expect a duplicate warning. Cancel; verify no second expense. A real delivery replay must also create nothing extra.
 2. `/last Phase25Test` → Edit → Amount → `/value 0.07` → Save. Expect version 2, ₹0.07 and old history. Edit Note → `/clear` → Save. Expect unchanged amount, cleared active note and preserved earlier note. Search a replacement note on the dashboard. Undo → confirm; active total returns to its starting value.
 3. `lent Phase25Test A 5` → choose a new saved contact → Cancel. Expect no contact/loan. Repeat and Save. Expect receivable ₹5. `Phase25Test A returned 2` → Save; expect ₹3, no spending. `borrowed 4 from Phase25Test A` and `repaid Phase25Test A 1`, each saved, produce payable ₹3. Use `settle Phase25Test A` only for explicit allocations/netting; check every direction and amount.
 4. Create saved test A/B contacts and a test group. Send `1 Phase25Test dinner split Phase25Test A, Phase25Test B`. Expect Me ₹0.34, others ₹0.33, total ₹1. Cancel once, then repeat/Save and check balances. Test exact/percent/weights examples with synthetic contacts and review conservation.
 5. If AI is enabled, `/ai I spent 0.05 on tea today: Phase25Test AI` → Cancel → old Save. Expect no expense and one accepted request used. Do not exhaust real quota; cap tests are automated with mocks. Verify `/quota` reset text.
-6. Download JSON/CSV privately and perform the encrypted isolated drill. Check login/logout, mobile controls and the hosted acceptance steps in [the release record](PHASE_2_5_RELEASE.md). These hosted checks are still pending, not claimed passed locally.
+6. Download JSON/CSV privately and follow the encrypted backup runbook. Hosted acceptance has passed as recorded in [the production report](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md); you can optionally repeat a small test on your own phone. The automatic release tests already cleaned up their synthetic entries and retained audit history.
 
 Clean up only the identified synthetic entries: void repayments/netting first, then loans/shared sources, then personal expenses. Check zero test balances and reconciliation, then archive test people/groups/categories. Keep all audit history; never delete real data or restore over production for cleanup.
 

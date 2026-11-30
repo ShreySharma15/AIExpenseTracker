@@ -1,6 +1,6 @@
 # Phase 2.5 backup and recovery runbook
 
-**Native production application backup/isolated restore verified November30; full hosted/platform recovery remains unverified. Do not migrate production until the owner accepts coverage/key retention and approves release.** All tooling is free. Preserve the existing pre-Phase2 encrypted backup. Exact evidence and exclusions: [audit remediation](../PHASE_2_5_AUDIT_REMEDIATION.md).
+**Native production application backup/isolated restore verified November30; owner accepted platform exclusions and separate off-device retention before the approved release.** Full hosted/platform recovery is still excluded, not silently verified. All tooling is free. Preserve older encrypted backups. Latest pre-release capture2026-11-30T13:57:16Z is `backups/pre-phase25-20261130T135659Z.dump.enc`, SHA256909e280a7f40ce8d76bf42be9aed920b19548e48dc521b3e2067eddfa5611b66; its key is separately at `%LOCALAPPDATA%/ExpenseTrackerRecoveryKeys/20261130T135659Z/` (use the explicit retained metadata path if a sandbox relocates LOCALAPPDATA). Owner confirmed this NEW archive/key retained separately off-device. Isolated restore/upgrade and exact originals/grants/RLS/quota passed before production010–013. See [production acceptance](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md). Take new documented backups as real Phase2.5 data accumulates; the current archive is the pre-release recovery point.
 
 ## Coverage
 

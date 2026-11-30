@@ -1,6 +1,6 @@
 # Phase 2.5 release record and approval checkpoint
 
-Reviewed November30, 2026. **Audit defects corrected; application backup/native restore verified; NOT deployed.** Production remains Phase1/2. Work is on `codex/phase-2-5`; nothing here authorizes production writes. [A01–A10 remediation and remaining gates](../PHASE_2_5_AUDIT_REMEDIATION.md) supersedes the older completion recommendation. Phase3 has not started.
+Reviewed November30,2026. **PHASE2.5 PRODUCTION COMPLETE.** Owner authorized controlled rollout after final READY WITH CONDITIONS audit, accepted recovery exclusions and retained the refreshed archive/key separately off-device.010–013 installed once with exact preservation; Production-only flag enabled; main17b1359 deployed Ready. Hosted acceptance/cleanup passed. [Production acceptance](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md) is the current record; older audits/checkpoints below are historical. Phase1/2 preserved; no Phase3.
 
 ## What changes
 
@@ -10,11 +10,11 @@ The dashboard keeps its layout, navigation and appearance. Essential changes add
 
 ## Source checkpoints
 
-Baseline `df60713`; local increments `da4fa02`, `b384d8b`, `f1c5ac4`, `fbd7788`, `54a3c7f`, `d36a7b6`, `ab04ee6`, `2e87bc2`, `462e710`, `5fc23b9`, checkpoint `9445ab2`, audit corrections `9c2f671`, native recovery/races `ae20877`. See [progress](../PHASE_2_5_PROGRESS.md) and `git log` for final docs commits. No push/merge; no deployment was triggered.
+Baseline `df60713`; increments `da4fa02`, `b384d8b`, `f1c5ac4`, `fbd7788`, `54a3c7f`, `d36a7b6`, `ab04ee6`, `2e87bc2`, `462e710`, `5fc23b9`, checkpoint `9445ab2`, audit corrections `9c2f671`, native recovery/races `ae20877`, audited checkpoint `1bef296`. Approved release17b1359 was fast-forwarded to main, non-forced push verified and deployed Ready as5Fvr1di44qX5Gv3Bjrn5vRoKqoje. Final documentation-only commit retains identical application/migration code; see Git/Vercel for its latest identity.
 
-## New migrations — local only
+## Migrations — installed in production
 
-Apply **only after separate release approval and adequate backup/recovery verification**, once each, in this order:
+**Already applied in production November30, in this order. Do not reapply.** The descriptions remain the migration inventory; future recovery/release operations require their own explicit authorization.
 
 1. `202611290010_categories_notes.sql`: owner category catalog/aliases/learning, stable category IDs, nullable notes and note revision history; private owner helpers around existing canonical financial operations; old writer compatibility. Backfills category IDs, preserving recorded amounts, dates, descriptions and historical category labels.
 2. `202611290011_telegram_interactions.sql`: restricted durable reviews, control/input sessions, atomic confirmation, staged contacts, stale guards and duplicate warnings. Existing personal writers join the owner lock. Review expiry remains 30 minutes.
@@ -63,7 +63,7 @@ It applies all migrations to disposable in-memory PGlite and builds with explici
 - Existing one-minute recovery invokes `phase25_cleanup` while the feature is enabled. Expired reviews/input are pruned after retention, cached callback bodies expire after seven days, and permanent replay identities/audit records remain. No new paid scheduler is used.
 - `phase25_storage` logs only a fixed actionable message. Existing webhook/recovery/provider logging remains redacted. Never enable request-body logging, include source text in monitoring, or treat a failed Telegram reply as proof that its financial write failed.
 
-## Release sequence — approval required
+## Recorded release sequence — completed November30
 
 1. Accept the [verified application backup coverage/exclusions](PHASE_2_5_BACKUP.md) and securely retain archive/key off-device in separate locations. Fresh native production public capture/isolated restore passed November30; see remediation report for capture time/hash. Full managed Auth/Vault/Storage/platform recovery is excluded. Recheck freshness/source drift before the actual release; capture again only when needed and authorized. Old Phase1-only backup remains insufficient by itself.
 2. Choose a separate Free hosted test project/bot or a specifically approved controlled production smoke after backup. No isolated hosted credentials currently exist; local work does not wait for them.
@@ -75,9 +75,9 @@ It applies all migrations to disposable in-memory PGlite and builds with explici
 
 To pause, set only the Phase 2.5 flag false and redeploy approved source; retain additive schema and records. Legacy writers preserve missing notes. New-category editing and enhanced controls are unavailable while paused, so avoid editing those rows through an older form. Prefer a forward fix. Never roll back by dropping ledger tables, deleting revisions or restoring over live production without a separate recovery decision.
 
-## Hosted acceptance still pending
+## Hosted acceptance — completed with explicit evidence boundaries
 
-These are explicitly deferred, not local implementation blockers:
+Current evidence is in the production acceptance report. Real Telegram user interactions passed simple/comma-category entry, duplicate comparison/Cancel, Edit/Note/Save/Undo and explicit AI Cancel→old Save rejection. Signed production webhook/API cases separately passed quoted batches, categories/learning, people/aliases/groups, equal/exact/percent/weights, debt allocation/netting, reports/stale/replay. They are not described as user button taps. Hosted real Auth/dashboard/private downloads/logout and responsive narrow browser controls passed. Physical phone was not tested; unchanged Phase1 PWA/session-expiry evidence is retained, while actual hosted logout/revoked-refresh checks were newly executed. The extended checklist below remains a regression reference, not a claim every permutation was repeated in production:
 
 1. Owner login/logout/session expiry with the real hosted Auth service, desktop/mobile note controls and basic keyboard/focus/label checks. Existing offline shell should remain public-only; no financial offline writes.
 2. Real Telegram buttons: `0.05 Phase25Test tea: original`, distinct repeated message → duplicate warning → Cancel/Save anyway; Edit amount/description/category/date/note; clear a note; confirmed Undo; old/expired/wrong-user callback denial; refresh with `/last`.
@@ -86,4 +86,4 @@ These are explicitly deferred, not local implementation blockers:
 5. Real multi-connection last-slot quota, concurrent confirmations and competing debt payments on an isolated hosted target, or an explicitly agreed controlled rollout equivalent. Ensure one write and correct balances.
 6. Authenticated CSV/JSON downloads, formula-safe text, fresh encrypted backup/isolated restore with agreed platform exclusions, automatic cleanup/recovery HTTP 200 and safe retry after reply failure.
 
-See [USER_GUIDE.md](USER_GUIDE.md) for exact supported syntax. Release status remains **AWAITING APPROVAL AND HOSTED VERIFICATION** until these gates are satisfied.
+See [USER_GUIDE.md](USER_GUIDE.md) for current supported syntax. Native multi-connection gate was closed by the final audit and was not needlessly repeated on live production. Automatic nonfinancial Cron delivery/cache cleanup, scheduled HTTP200, exact original-row preservation, zero active synthetic records/balances and audit-retaining cleanup passed. **Release status: COMPLETE.** Remaining limitations are accepted platform recovery exclusions and optional physical-device checks; no mandatory manual gate remains.
