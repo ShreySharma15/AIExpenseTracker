@@ -1,0 +1,43 @@
+.composer-dialog { border:1px solid var(--divider); border-radius:28px; width:min(620px,calc(100% - 32px)); max-height:90dvh; background:var(--surface); color:var(--text); padding:26px; box-shadow:0 30px 100px #04133355; animation:dialog-enter 230ms ease-out }
+.composer-dialog::backdrop { background:#04133370; backdrop-filter:blur(4px) }
+.composer-dialog>.section-heading { position:sticky; top:-26px; background:var(--surface); padding:12px 0; z-index:2 }
+.composer-fields { border:0; padding:0; display:grid; gap:16px; margin:0 }
+.composer-fields label { min-width:0 }
+.composer-fields:disabled { opacity:.78 }
+.composer-footer { display:flex; flex-wrap:wrap; gap:10px; padding-top:22px; margin-top:20px; border-top:1px solid var(--divider) }
+.composer-footer>.primary { flex:1; min-width:180px }
+.composer-fields .amount-input { font-size:38px; min-height:96px }
+.category-chips { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+.category-chips button { display:grid; gap:6px; justify-items:center; align-content:start; border:1px solid var(--divider); background:var(--surface-alt); color:var(--text); padding:10px 5px; font-size:10px; font-weight:550; min-width:0 }
+.category-chips button.chosen { border-color:var(--focus); box-shadow:0 0 0 1px var(--focus); background:var(--surface) }
+.category-chips .category-icon { width:32px; height:32px; background:transparent }
+.category-chips button>span:last-child { overflow-wrap:anywhere }
+.participant-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px 0 }
+.participant-grid label { display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere }
+.one-time-entry { display:flex; align-items:end; gap:10px }
+.one-time-entry>label { flex:1 }
+.split-preview,.allocation-list { list-style:none; padding:0; margin:0 }
+.split-preview li { display:flex; align-items:center; gap:12px; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--divider); font-size:13px }
+.split-preview li>span { flex:1; min-width:0; overflow-wrap:anywhere }
+.split-preview input { width:100px }
+.allocation-list li { margin-bottom:15px; padding:14px; border:1px solid var(--divider); border-radius:15px; background:var(--surface-alt) }
+.allocation-list small { margin:5px 0 7px }
+.validation-message { padding:12px 0; color:var(--muted); font-size:13px; margin:0 }
+.review-panel { background:var(--surface-alt); border:1px solid var(--divider); border-radius:20px; padding:20px; margin-top:24px; animation:page-enter 180ms ease-out }
+.review-panel h3 { margin-bottom:12px }
+.duplicate-evidence { padding:14px; margin:14px 0; border-radius:14px; background:var(--surface); border:1px solid var(--pay); font-size:13px; overflow-wrap:anywhere }
+.duplicate-evidence p { margin:6px 0; white-space:pre-wrap }
+.balance-preview { background:var(--surface-alt); border-radius:18px; border:1px solid var(--divider); padding:18px; margin-top:20px }
+.balance-preview>div { display:flex; align-items:center; justify-content:space-between; padding:8px 0; font-size:13px; gap:10px }
+.balance-preview small { padding-top:12px; border-top:1px solid var(--divider); margin-top:10px }
+.saved-state { text-align:center; padding:25px 0 }
+.saved-state .button-row { justify-content:center; margin-top:25px }
+.saved-state .primary { padding:11px 18px; border-radius:13px }
+.success-orb { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; margin:0 auto 20px; color:var(--receive); background:var(--receive-bg); animation:dialog-enter 220ms ease-out }
+@media(max-width:767px) {
+  .composer-dialog { position:fixed; top:auto; bottom:0; margin:0 auto; width:100%; max-width:620px; border-radius:28px 28px 0 0; padding:20px 18px calc(24px + env(safe-area-inset-bottom)); max-height:94dvh }
+  .composer-dialog>.section-heading { top:-20px; padding-top:9px }
+  .composer-footer { padding-bottom:5px }
+  .composer-footer>.primary { width:100%; flex-basis:100% }
+}
+@media(max-width:359px) { .participant-grid{grid-template-columns:1fr}.category-chips{grid-template-columns:repeat(3,minmax(0,1fr))}.split-preview input{width:78px}.composer-dialog{padding-left:14px;padding-right:14px} }

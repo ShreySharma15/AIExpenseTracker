@@ -21,8 +21,8 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 | 0 baseline/inventory | VERIFIED baseline | 37 tests; baseline lint/types/build; fetched main; read-only source metadata |
 | 1 design/assets/shell/themes | FOUNDATION VERIFIED | Actual synthetic Chromium screenshots compared with references; final secondary screens/PWA polish pending |
 | 2 home/history/details/privacy | CORE IMPLEMENTED / VERIFIED | Built HTTP + actual Chromium privacy/search/detail; full secondary/state polish remains |
-| 3 universal entry/reviews | IN PROGRESS | Local web-review SQL tests pass; five entry types/modal/allocations UI being verified |
-| 4 people/groups | PENDING | Reliable existing group links, no historical inference |
+| 3 universal entry/reviews | CORE VERIFIED / EDGE TESTS PENDING | Actual synthetic personal/duplicate/cancel/shared/lend/explicit repayment UI passed; larger pagination/rounding/native gates pending |
+| 4 people/groups | CORE IMPLEMENTED / VERIFICATION PENDING | Bounded contacts/groups, detail, balances, membership, aliases, metadata and legacy replacement compatibility |
 | 5 insights/reports/calendar | PENDING | Every chart, exact totals, dates, accessible alternatives |
 | 6 settings/catalog/parser/docs | PENDING | Stable IDs, aliases/learning, exact-category shorthand |
 | 7 PWA/motion/responsive/accessibility | PENDING | All states/themes/widths; physical device separate |
@@ -34,6 +34,7 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 - User inputs: `PHASE_2_6_IMPLEMENTATION_PLAN.md`, `stash-design-references/mobile-light.png`, `stash-design-references/desktop-light.png`.
 - Tracking: this document and `PHASE_2_6_REQUIREMENTS_MATRIX.md` created before feature implementation.
 - Phase 2.6 checkpoint: `3e15276` foundations/source audit/visual fixture (LOCAL ONLY, not pushed).
+- Verified backend checkpoint: `73cd590` owner-scoped reads/metadata/recovery compatibility (LOCAL ONLY).
 - Migration created: `202611300014_stash_reads_metadata.sql`, LOCAL disposable PGlite only. Adds bounded canonical history/report/detail/group reads plus nullable curated icon/color columns and audited idempotent metadata updates; no financial/quota/replay rewriting. Logical export schema14 accepts/restores schema13. Existing 001–013 unchanged; no production migration applied.
 - Migration015 created locally: owner-only ephemeral web reviews, authoritative stale guard, five-minute recent duplicate warning, permanent cancel/save replay safety, atomic one-time contact creation and service-only cleanup. All financial posting still calls existing canonical RPCs. NO production application.
 - Modified foundation files: package/lock, gitignore, globals/layout/login/loading/manifest/proxy/button; new `src/components/stash/{shell,preferences}.tsx`; original `public/stash-*`; `scripts/{stash-assets,stash-browser,phase26-readonly-preflight}.mjs`.
@@ -52,6 +53,13 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 - Recovery compatibility: PASS actual isolated restore of a v13 export without new metadata columns into current schema. Strict comparison permits only the new default-null icon/color fields; amounts/history remain exact. New v14 export/restore passes existing recovery tests.
 - Reporting boundary unit + expanded read/recovery tests: PASS 2/2 latest targeted run; scoped lint and TypeScript PASS.
 - Web review database tests: PASS 1/1 cancellation/replay, distinct duplicate warning, Save anyway once, no orphan one-time contact, stale rename, owner/anonymous denial, expiry and reconciliation. Native independent-session verification of these NEW paths is still PENDING.
+- Independent Stage3 interim review was explicitly authorized and performed by a fresh subagent. Five concrete findings/remediations are recorded in `PHASE_2_6_INTERIM_AUDIT.md`; source/domain fixes independently rechecked for participant order/hydration. Final all-screen review is NOT complete.
+- Browser Stage3 first attempts failed due to hidden Next Activity DOM and note accessible-name selector; fixed selectors/label and modal cleanup. NO Stage3 browser success claimed yet. Rebuild after financial-order/dependency fixes is required.
+- Current uncommitted implementation: Home/history/detail/components and Stage3 Composer/Add actions/directory API/migration015/tests; metadata read014 expanded with bounded group/contact directories. Source014 is still unapplied in production and can be refined safely in local disposable fixtures.
+- Latest targeted suite PASS 4/4: reporting boundaries, all split methods/submission order, bounded read/recovery and web cancellation/stale/auth protection. Actual schema13/v14 restore and terminal replay tests passed. TypeScript/scoped lint PASS.
+- Actual Stage3 synthetic browser PASS: immediate personal save, distinct duplicate warning→Cancel creates no second entry, shared review/confirm, loan review/confirm, explicit repayment, cancelled one-time contact leaves no contact/event. New extended pagination/Me34 rounding fixture is prepared but NOT yet run.
+- Current isolated fixture serves the built Stage3/People core on loopback3100/3101. It needs a fresh rebuild with `--phase26-fixtures` to verify the expanded edge cases and current presentation changes.
+- New People implementation: Groups/Contacts/Activity, gross/net display, bounded search/settled/archive directories, per-contact aliases/promote/archive/settle, reliable group debts/totals/charts/membership/appearance and version-preserving compatibility replacement. Full visual/browser acceptance remains pending.
 - Production dependency audit: PASS zero advisories. Full npm install reported seven moderate development advisories; full audit investigation pending (no automatic audit fix).
 - Previous Phase 2.5 evidence is historical; it does not certify new code.
 
@@ -66,8 +74,8 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 
 ## Exact next steps
 
-1. Commit verified Stage2 read/recovery backend checkpoint; Stage3 UI changes remain in progress in working tree.
-2. Complete `Composer` error recovery, settlement debt pagination, Add route/context and current lint/types; test actual synthetic UI save/split/loan/settlement/cancel/duplicates.
-3. Rebuild isolated fixture after edits; currently serves Stage2 on loopback3100/3101 (stop its process with Ctrl+C before rebuild).
-4. Continue People/groups, full Insights, settings/catalog/parser and PWA stages; do not omit remaining matrix items.
-5. Run full/native/browser/security audits and independent review, prepare owner preview and STOP before production authorization checkpoint.
+1. Record current verified UI/review/People-core checkpoint after source audit (local commit only).
+2. Rebuild fixture using `scripts/local-smoke.mjs --serve --phase26-fixtures`; run `stash-stage3-browser.mjs` for 21+ debt / out-of-page group / Me34 rounding assertions, then People browser review.
+3. Finish Stage4 group activity/settlement detail and filters, then full Stage5 Insights, Stage6 settings/catalog/parser, Stage7 PWA/motion/a11y. Many nav destinations are intentionally still PENDING; do not claim complete.
+4. Fix seven moderate transitive development advisories with compatible lockfile updates; production audit remains0.
+5. Run full/native/browser/security audits and final independent review, prepare owner preview and STOP before production authorization checkpoint.

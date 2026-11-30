@@ -36,5 +36,6 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 /** Amounts are replaced in the DOM, including accessible text; no blurred secret values. */
 export function Money({ value, className = "" }: { value: string | bigint; className?: string }) {
   const { hidden } = usePreferences();
-  return <span className={`money ${className}`} data-money="" aria-label={hidden ? "Amount hidden" : undefined}>{hidden ? "••••" : formatPaise(BigInt(value))}</span>;
+  const text=hidden?"••••":formatPaise(BigInt(value));
+  return <span className={`money ${className}`} data-money="" data-long={text.length>13?"true":undefined} aria-label={hidden ? "Amount hidden" : undefined}>{text}</span>;
 }

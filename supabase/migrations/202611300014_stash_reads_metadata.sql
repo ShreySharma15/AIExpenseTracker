@@ -95,16 +95,35 @@ begin
     'event',(select to_jsonb(e)||jsonb_build_object('amount_paise',e.amount_paise::text,'personal_paise',e.personal_paise::text,'cash_paise',e.cash_paise::text) from public.phase2_events e where owner_id=p_owner and id=p_id));
 end $$;
 
-create function public.phase26_groups(p_owner uuid,p_start date,p_end date) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function public.phase26_groups(p_owner uuid,p_start date,p_end date,p_limit integer default 20,p_offset integer default 0,p_group uuid default null,p_query text default '',p_archived boolean default false,p_settled boolean default true) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
   perform public.phase25_authorize(p_owner);
-  if p_start is null or p_end is null or not isfinite(p_start) or not isfinite(p_end) or p_start>=p_end or p_end-p_start>36600 then raise exception 'Invalid group range' using errcode='22023'; end if;
-  return coalesce((select jsonb_agg(to_jsonb(g)||jsonb_build_object(
+  if p_start is null or p_end is null or not isfinite(p_start) or not isfinite(p_end) or p_start>=p_end or p_end-p_start>36600 or p_limit is null or p_limit not between 1 and 50 or p_offset is null or p_offset not between 0 and 100000 or char_length(coalesce(p_query,''))>80 then raise exception 'Invalid group range' using errcode='22023'; end if;
+  return(with filtered as materialized(
+    select g.* from public.expense_groups g where g.owner_id=p_owner and(p_group is null or g.id=p_group)
+    and(coalesce(p_query,'')='' or position(public.phase25_normalize(p_query) in public.phase25_normalize(g.name))>0)
+    and(p_group is not null or p_archived or g.archived_at is null or exists(select 1 from public.phase2_open_obligations o join public.phase2_events e on e.owner_id=o.owner_id and e.id=o.event_id where o.owner_id=p_owner and e.group_id=g.id and o.remaining_paise::numeric>0))
+    and(p_settled or exists(select 1 from public.phase2_open_obligations o join public.phase2_events e on e.owner_id=o.owner_id and e.id=o.event_id where o.owner_id=p_owner and e.group_id=g.id and o.remaining_paise::numeric>0)))
+    select jsonb_build_object('total',(select count(*) from filtered),'items',coalesce((select jsonb_agg(to_jsonb(g)||jsonb_build_object(
     'members',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.display_name,'archived',p.archived_at is not null) order by m.position),'[]') from public.expense_group_members m join public.people p on p.owner_id=m.owner_id and p.id=m.person_id where m.owner_id=p_owner and m.group_id=g.id),
     'spending',(select coalesce(sum(e.amount_paise),0)::text from public.phase2_events e where e.owner_id=p_owner and e.group_id=g.id and e.kind='shared' and e.occurred_on>=p_start and e.occurred_on<p_end and not exists(select 1 from public.phase2_voids v where v.owner_id=p_owner and v.event_id=e.id)),
     'personal_paise',(select coalesce(sum(e.personal_paise),0)::text from public.phase2_events e where e.owner_id=p_owner and e.group_id=g.id and e.kind='shared' and e.occurred_on>=p_start and e.occurred_on<p_end and not exists(select 1 from public.phase2_voids v where v.owner_id=p_owner and v.event_id=e.id)),
-    'debts',coalesce((select jsonb_agg(to_jsonb(o)) from public.phase2_open_obligations o join public.phase2_events e on e.owner_id=o.owner_id and e.id=o.event_id where o.owner_id=p_owner and e.group_id=g.id and o.remaining_paise::numeric>0),'[]'::jsonb)
-  ) order by g.name,g.id) from public.expense_groups g where g.owner_id=p_owner),'[]'::jsonb);
+    'debts',coalesce((select jsonb_agg(to_jsonb(o)||jsonb_build_object('name',p.display_name)) from public.phase2_open_obligations o join public.phase2_events e on e.owner_id=o.owner_id and e.id=o.event_id join public.people p on p.owner_id=o.owner_id and p.id=o.person_id where o.owner_id=p_owner and e.group_id=g.id and o.remaining_paise::numeric>0),'[]'::jsonb)
+  ) order by g.name,g.id) from (select * from filtered order by name,id limit p_limit offset p_offset) g),'[]'::jsonb)));
+end $$;
+
+create function public.phase26_people(p_owner uuid,p_query text default '',p_settled boolean default true,p_archived boolean default false,p_limit integer default 20,p_offset integer default 0) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+  perform public.phase25_authorize(p_owner);
+  if char_length(coalesce(p_query,''))>80 or p_limit is null or p_limit not between 1 and 20 or p_offset is null or p_offset not between 0 and 100000 then raise exception 'Invalid contact page' using errcode='22023'; end if;
+  return(with rows as materialized(select p.*,coalesce(b.receivable_paise,'0') as receivable_paise,coalesce(b.payable_paise,'0') as payable_paise,
+    coalesce((select jsonb_agg(to_jsonb(a)) from(select id,alias from public.person_aliases where owner_id=p_owner and person_id=p.id order by alias,id) a),'[]') as aliases
+    from public.people p left join public.phase2_balances b on b.owner_id=p_owner and b.person_id=p.id where p.owner_id=p_owner
+    and(p_archived or p.archived_at is null or coalesce(b.receivable_paise,'0')::numeric>0 or coalesce(b.payable_paise,'0')::numeric>0)
+    and(p_settled or coalesce(b.receivable_paise,'0')::numeric>0 or coalesce(b.payable_paise,'0')::numeric>0)
+    and(coalesce(p_query,'')='' or position(public.phase25_normalize(p_query) in public.phase25_normalize(p.display_name))>0 or exists(select 1 from public.person_aliases a where a.owner_id=p_owner and a.person_id=p.id and position(public.phase25_normalize(p_query) in public.phase25_normalize(a.alias))>0)))
+    select jsonb_build_object('total',(select count(*) from rows),'items',coalesce((select jsonb_agg(to_jsonb(p) order by display_name,id) from(select * from rows order by display_name,id limit p_limit offset p_offset) p),'[]')));
 end $$;
 
 -- Same logical table inventory, extended nullable metadata columns; old v13
@@ -118,6 +137,6 @@ begin
       from public.phase25_updates where owner_id=p_owner),'[]'::jsonb))) from base);
 end $$;
 
-revoke all on function public.phase26_style(uuid,text,text,uuid,text,text),public.phase26_read(uuid,date,date,jsonb,integer,integer),public.phase26_detail(uuid,uuid),public.phase26_groups(uuid,date,date) from public,anon,authenticated,service_role;
-grant execute on function public.phase26_style(uuid,text,text,uuid,text,text),public.phase26_read(uuid,date,date,jsonb,integer,integer),public.phase26_detail(uuid,uuid),public.phase26_groups(uuid,date,date) to authenticated;
+revoke all on function public.phase26_style(uuid,text,text,uuid,text,text),public.phase26_read(uuid,date,date,jsonb,integer,integer),public.phase26_detail(uuid,uuid),public.phase26_groups(uuid,date,date,integer,integer,uuid,text,boolean,boolean),public.phase26_people(uuid,text,boolean,boolean,integer,integer) from public,anon,authenticated,service_role;
+grant execute on function public.phase26_style(uuid,text,text,uuid,text,text),public.phase26_read(uuid,date,date,jsonb,integer,integer),public.phase26_detail(uuid,uuid),public.phase26_groups(uuid,date,date,integer,integer,uuid,text,boolean,boolean),public.phase26_people(uuid,text,boolean,boolean,integer,integer) to authenticated;
 commit;

@@ -22,6 +22,8 @@ export async function processTelegramJobs(update?: number) {
   if(phase25Enabled()){
     const cleanup=await db.rpc("phase25_cleanup",{p_owner:process.env.APP_OWNER_USER_ID});
     if(cleanup.error){reportEvent("phase25_storage");throw new Error("Interaction cleanup unavailable");}
+    const webCleanup=await db.rpc("phase26_web_cleanup",{p_owner:process.env.APP_OWNER_USER_ID});
+    if(webCleanup.error){reportEvent("phase25_storage");throw new Error("Web review cleanup unavailable");}
   }
   let processed = 0;
   let failed = 0;

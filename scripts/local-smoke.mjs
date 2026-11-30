@@ -17,6 +17,15 @@ await value("select public.phase25_mutate($1,'smoke-seed','personal_add',$2::jso
 const custom=await value("select public.phase25_category($1,'add',null,'Hobbies') as v",[owner]);
 const shared=await value("select public.phase25_mutate($1,'smoke-shared','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:"100",description:"Synthetic smoke dinner",category:"Hobbies",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"shared smoke note"})]);
 await value("select public.phase25_category($1,'rename',$2,'Leisure') as v",[owner,custom]);
+if(process.argv.includes('--phase26-fixtures')){
+  const contacts=[];
+  for(let i=1;i<=26;i++){
+    const id='ae000000-0000-4000-8000-'+i.toString(16).padStart(12,'0');contacts.push(id);
+    await db.query('insert into public.people(id,owner_id,display_name,is_saved) values($1,$2,$3,true)',[id,owner,'Phase26Directory '+String(i).padStart(2,'0')]);
+  }
+  await value("select public.save_expense_group('ae000000-0000-4000-8000-ffffffffffff','Phase26Directory group',$1::uuid[],false) as v",[[person,contacts.at(-1)]]);
+  for(let i=0;i<21;i++)await value("select public.phase25_mutate($1,$2,'lend',$3::jsonb) as v",[owner,'phase26-debt-fixture-'+i,JSON.stringify({date:today,amount:'1',description:'Phase26Directory debt '+i,person})]);
+}
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";
 const jwtHead=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
@@ -88,12 +97,14 @@ async function run(){
   const anonymous=await fetch(app,{redirect:"manual"});assert.equal(anonymous.status,307);assert.ok(anonymous.headers.get("location").endsWith("/login"));
   assert.equal((await fetch(app+"/api/phase25/history")).status,401);
   const get=async(path="/")=>{const r=await fetch(app+path,{headers:{cookie}});assert.equal(r.status,200);assert.match(r.headers.get("Cache-Control"),/no-store/u);return r.text();};
-  stage="dashboard";const home=await get();assert.match(home,/Synthetic smoke tea/u);assert.match(home,/local note search marker/u);assert.match(home,/Rent &amp; Housing/u);
-  assert.match(await get("/?q=local+note+search+marker"),/Synthetic smoke tea/u);
-  stage="people";const people=await get("/people");assert.match(people,/Synthetic smoke person/u);assert.match(people,/shared smoke note/u);assert.match(people,/Shared ledger reconciled/u);
+  stage="dashboard";const home=await get();assert.match(home,/Synthetic smoke tea/u);assert.match(home,/local note search marker/u);assert.match(home,/Personal spending/u);
+  assert.match(await get("/transactions?q=local+note+search+marker"),/Synthetic smoke tea/u);
+  const entryPage=await get('/?add=personal');assert.match(entryPage,/Rent &amp; Housing/u);
+  stage="people";const people=await get("/people?tab=activity");assert.match(people,/People &amp; groups/u);assert.match(people,/shared smoke note/u);assert.match(people,/Shared ledger reconciled/u);
+  assert.match(await get('/people?tab=contacts'),/Synthetic smoke person/u);
   stage="history";const history=await get("/api/phase25/history?q=search+marker");assert.equal(JSON.parse(history).total,1);
   stage="export";const exported=await fetch(app+"/api/phase25/export",{headers:{cookie}});assert.equal(exported.status,200);assert.match(exported.headers.get("Content-Disposition"),/attachment/u);assert.equal((await exported.json()).snapshot.tables.expenses.length,1);
-  stage="server action";const forms=[...home.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gu)].map(m=>m[1]);const form=forms.find(f=>f.includes('name="description"')&&f.includes('name="request"'));assert.ok(form);
+  stage="server action";const forms=[...entryPage.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gu)].map(m=>m[1]);const form=forms.find(f=>f.includes('name="description"')&&f.includes('name="request"'));assert.ok(form);
   const data=new FormData();for(const m of form.matchAll(/<input\b[^>]*>/gu)){
     const tag=m[0],name=/\bname="([^"]+)"/u.exec(tag)?.[1],value=/\bvalue="([^"]*)"/u.exec(tag)?.[1]??"";
     if(/type="hidden"/u.test(tag)&&name)data.set(name,value);
@@ -101,7 +112,7 @@ async function run(){
   assert.ok([...data.keys()].some(k=>k.startsWith("$ACTION_ID_")),"Missing server action identifier");
   for(const [k,v]of Object.entries({action:"create",description:"Synthetic dashboard write",amount:"0.07",occurred_on:today,category:"Food",coverage:"",note:"dashboard note"}))data.set(k,v);
   const saved=await fetch(app,{method:"POST",headers:{cookie,Origin:app},body:data,redirect:"manual"});assert.equal(saved.status,303);assert.match(saved.headers.get("location"),/saved=1/u);
-  assert.match(await get("/?q=dashboard+note"),/Synthetic dashboard write/u);
+  assert.match(await get("/transactions?q=dashboard+note"),/Synthetic dashboard write/u);
   stage='A07 shared category replacement';
   const submitShared=async(html,categoryId)=>{
     const form=[...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gu)].map(m=>m[1]).find(f=>f.includes('name="op" value="shared"'));assert.ok(form);

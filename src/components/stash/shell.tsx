@@ -13,11 +13,11 @@ const destinations = [
   ["/export", "Export data", Download], ["/help", "Help & guide", CircleHelp],
 ] as const;
 const actions = [
-  ["Personal expense", "Something you purchased", Wallet, "/?add=personal#new-expense"],
-  ["Shared expense", "Split a bill with others", Users, "/people?add=shared#split"],
-  ["Lend money", "Someone owes you money", ArrowUpRight, "/people?add=lend#loans"],
-  ["Borrow money", "You owe someone money", ArrowDownLeft, "/people?add=borrow#loans"],
-  ["Settle up", "Record a repayment or explicit netting", Layers, "/people?add=settle#settle"],
+  ["Personal expense", "Something you purchased", Wallet, "/add?kind=personal_add"],
+  ["Shared expense", "Split a bill with others", Users, "/add?kind=shared"],
+  ["Lend money", "Someone owes you money", ArrowUpRight, "/add?kind=lend"],
+  ["Borrow money", "You owe someone money", ArrowDownLeft, "/add?kind=borrow"],
+  ["Settle up", "Record a repayment or explicit netting", Layers, "/add?kind=receive"],
 ] as const;
 
 export function Shell({ children }: { children: React.ReactNode }) {
