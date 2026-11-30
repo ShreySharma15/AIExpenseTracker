@@ -1,5 +1,3 @@
 export default function Loading() {
-  return <main className="mx-auto max-w-5xl px-4 py-7">
-    <p role="status">Loading Expense Tracker…</p>
-  </main>;
+  return <div role="status" aria-label="Loading your workspace" className="loading-grid"><div className="stack"><div className="skeleton loading-card"/><div className="skeleton loading-card"/></div><div className="skeleton" style={{minHeight:450}}/><span className="sr-only">Loading your Stash. No financial changes are being made.</span></div>;
 }

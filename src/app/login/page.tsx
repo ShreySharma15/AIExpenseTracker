@@ -1,18 +1,20 @@
 import { signIn } from "./actions";
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ failed?: string }> }) {
   const { failed } = await searchParams;
-  return <main className="mx-auto grid min-h-dvh max-w-md content-center px-5 py-12">
-    <div className="rounded-3xl bg-white p-7 shadow-sm">
-      <p className="text-sm font-semibold text-emerald-700">Personal ledger</p>
-      <h1 className="mb-6 mt-1 text-3xl font-bold">Expense Tracker</h1>
+  return <main className="login-page">
+    <div className="card login-card">
+      <div className="brand"><Image src="/stash-icon.svg" alt="" width={48} height={48} unoptimized/><span>Stash</span></div>
+      <h1>Your money, a little clearer.</h1><p className="muted">Sign in to your private expense workspace.</p>
       {failed && <p role="alert" className="mb-4 text-sm text-red-800">Sign-in failed. Check your email and password.</p>}
-      <form action={signIn} className="grid gap-4">
+      <form action={signIn}>
         <label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
         <Button type="submit">Sign in</Button>
       </form>
+      <p className="muted" style={{marginTop:24,fontSize:12}}>Owner access only · No public signup</p>
     </div>
   </main>;
 }

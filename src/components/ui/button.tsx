@@ -4,13 +4,13 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { ComponentProps } from "react";
 
-// Adapted from the shadcn/ui Radix Button recipe. Project colors keep the existing dashboard palette.
+// Adapted from the shadcn/ui Radix Button recipe, using shared semantic Stash tokens.
 const buttonVariants = cva(
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 font-semibold disabled:pointer-events-none disabled:opacity-50",
   { variants: { variant: {
-    default: "bg-emerald-950 text-white",
-    outline: "border border-emerald-800 bg-white text-emerald-950",
-    destructive: "border border-red-800 bg-white text-red-900",
+    default: "primary",
+    outline: "secondary",
+    destructive: "border border-[var(--pay)] bg-[var(--surface)] text-[var(--pay)]",
   } }, defaultVariants: { variant: "default" } },
 );
 

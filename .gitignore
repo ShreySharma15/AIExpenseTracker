@@ -24,6 +24,7 @@ test-results/
 private/
 backups/
 uploads/
+stash-design-references/
 *.dump
 
 # Editor and operating system

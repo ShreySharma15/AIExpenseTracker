@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Personal Expense Tracker", short_name: "Expenses", start_url: "/",
-    display: "standalone", background_color: "#f2f5ef", theme_color: "#052e24",
-    icons: [192, 512].map(size => ({
-      src: `/expense-icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any",
-    })),
+    name: "Stash", short_name: "Stash", start_url: "/", scope: "/",
+    display: "standalone", background_color: "#f5f7fb", theme_color: "#08336f",
+    icons: [...[192, 512].map(size => ({ src: `/stash-icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" as const })),
+      ...[192, 512].map(size => ({ src: `/stash-maskable-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "maskable" as const })),
+      { src: "/stash-monochrome.svg", sizes: "any", type: "image/svg+xml", purpose: "monochrome" }],
   };
 }
