@@ -3,15 +3,32 @@ import { z } from "zod";
 
 export const recoveryTables=["expense_categories","category_labels","category_learning","expenses","expense_revisions","telegram_corrections","people","person_aliases","expense_groups","expense_group_members","phase2_events","phase2_shares","phase2_obligations","phase2_settlements","phase2_voids","phase2_note_revisions","phase25_requests","ai_requests","phase25_updates"] as const;
 export type RecoveryTable=typeof recoveryTables[number];
-const snapshotSchema=z.object({schema_version:z.literal(13),currency:z.literal("INR"),timezone:z.literal("Asia/Kolkata"),owner_id:z.uuid(),exported_at:z.iso.datetime({offset:true}),tables:z.record(z.string(),z.array(z.record(z.string(),z.unknown()))),exclusions:z.array(z.string())}).strict();
+const schemaVersion=z.union([z.literal(13),z.literal(14)]);
+const snapshotSchema=z.object({schema_version:schemaVersion,currency:z.literal("INR"),timezone:z.literal("Asia/Kolkata"),owner_id:z.uuid(),exported_at:z.iso.datetime({offset:true}),tables:z.record(z.string(),z.array(z.record(z.string(),z.unknown()))),exclusions:z.array(z.string())}).strict();
 export type Snapshot25=z.infer<typeof snapshotSchema>;
-export type Bundle25={format:"expense-tracker-logical";version:1;manifest:{schema_version:13;counts:Record<string,number>;sha256:string};snapshot:Snapshot25};
+export type Bundle25={format:"expense-tracker-logical";version:1;manifest:{schema_version:13|14;counts:Record<string,number>;sha256:string};snapshot:Snapshot25};
 export function canonical(value:unknown):string {
   if(value===null||typeof value!=="object")return JSON.stringify(value);
   if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
   return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical((value as Record<string,unknown>)[k])).join(",")+"}";
 }
 export const sha256=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
+/** v13 archives predate nullable presentation columns. Only those absent,
+ * default-null additions may differ after an upgrade restore. */
+export function verifyRecoveredTables(snapshot:Snapshot25,actual:Record<string,Record<string,unknown>[]>){
+  for(const table of recoveryTables){
+    const expected=snapshot.tables[table],rows=actual[table];
+    if(!rows||rows.length!==expected.length)throw Error("Restored row count mismatch.");
+    const compatible=rows.map(row=>{
+      const copy={...row};
+      if(snapshot.schema_version===13&&["expense_categories","expense_groups"].includes(table))for(const key of ["style_icon","style_color"]){
+        if(!expected.some(item=>Object.hasOwn(item,key))){if(copy[key]!=null)throw Error("Unexpected recovered metadata.");delete copy[key];}
+      }
+      return copy;
+    });
+    if(canonical(compatible.map(canonical).sort())!==canonical(expected.map(canonical).sort()))throw Error("Restored snapshot mismatch.");
+  }
+}
 export function validateSnapshot(input:unknown,owner?:string):Snapshot25 {
   const s=snapshotSchema.parse(input);
   if(owner&&s.owner_id!==owner)throw Error("Snapshot owner mismatch.");
@@ -27,12 +44,12 @@ export function validateSnapshot(input:unknown,owner?:string):Snapshot25 {
 }
 export function recoveryBundle(input:unknown,owner?:string):Bundle25 {
   const snapshot=validateSnapshot(input,owner);
-  return {format:"expense-tracker-logical",version:1,manifest:{schema_version:13,counts:Object.fromEntries(recoveryTables.map(t=>[t,snapshot.tables[t].length])),sha256:sha256(canonical(snapshot))},snapshot};
+  return {format:"expense-tracker-logical",version:1,manifest:{schema_version:snapshot.schema_version,counts:Object.fromEntries(recoveryTables.map(t=>[t,snapshot.tables[t].length])),sha256:sha256(canonical(snapshot))},snapshot};
 }
 export function verifyBundle(input:unknown,owner?:string):Bundle25 {
-  const envelope=z.object({format:z.literal("expense-tracker-logical"),version:z.literal(1),manifest:z.object({schema_version:z.literal(13),counts:z.record(z.string(),z.number().int().nonnegative()),sha256:z.string().regex(/^[a-f0-9]{64}$/u)}).strict(),snapshot:z.unknown()}).strict().parse(input);
+  const envelope=z.object({format:z.literal("expense-tracker-logical"),version:z.literal(1),manifest:z.object({schema_version:schemaVersion,counts:z.record(z.string(),z.number().int().nonnegative()),sha256:z.string().regex(/^[a-f0-9]{64}$/u)}).strict(),snapshot:z.unknown()}).strict().parse(input);
   const expected=recoveryBundle(envelope.snapshot,owner);
-  if(!timingSafeEqual(Buffer.from(envelope.manifest.sha256,"hex"),Buffer.from(expected.manifest.sha256,"hex"))||canonical(envelope.manifest.counts)!==canonical(expected.manifest.counts))throw Error("Recovery checksum or row counts do not match.");
+  if(envelope.manifest.schema_version!==expected.manifest.schema_version||!timingSafeEqual(Buffer.from(envelope.manifest.sha256,"hex"),Buffer.from(expected.manifest.sha256,"hex"))||canonical(envelope.manifest.counts)!==canonical(expected.manifest.counts))throw Error("Recovery checksum or row counts do not match.");
   return expected;
 }
 export const csvScopes={personal:"expense_revisions",shared:"phase2_events",allocations:"phase2_shares",loans:"phase2_events",repayments:"phase2_events",settlements:"phase2_settlements",contacts:"people",aliases:"person_aliases",groups:"expense_groups",members:"expense_group_members",obligations:"phase2_obligations",notes:"phase2_note_revisions",categories:"expense_categories"} as const;

@@ -67,3 +67,12 @@ Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation bri
 | R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Only after separate release authorization | NOT AUTHORIZED |
 | R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | No production actions this phase | NOT AUTHORIZED |
 | R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | No acceptance document fabricated | NOT AUTHORIZED |
+
+## Incremental evidence (December 1, 2026)
+
+- B01/D01–D08: foundation checkpoint `3e15276`; full plan/reference inspection, read-only production metadata, original rendered/inspected artwork, semantic themes/shell/login/loading. Actual isolated Chromium at eight widths, modal/Escape and dark persistence passed. Secondary screens, physical Android and complete states remain pending.
+- B03/B04/H01–H03/T01–T04/X01: additive014 and `src/domain/stash.ts`, `src/server/stash.ts` implement canonical bounded unified reads, filtered whole-period category/daily/month totals, details and reliable group debts. Unit/database tests pass pagination-total reconciliation, 101-paise shares, unassigned personal debt exclusion and owner denial. Home/history UI is implemented locally with built HTTP/browser privacy/search/details evidence; final responsive/secondary/a11y polish remains pending.
+- S03: `Money` masks DOM and accessible labels, persists reload; actual browser passed Home/detail checks. Old People/forms and all future chart/preview surfaces still need privacy migration and comprehensive tests, so global requirement remains pending.
+- X02/V02: recovery format14 plus actual schema13 export restore into isolated current schema passed. Only absent nullable icon/color columns may differ; no financial/history difference permitted. New native metadata concurrency/preservation remains pending.
+- A03/A05/L03: local015 web-review tests pass idempotent Save/Cancel, duplicate warning/Save anyway, expiry/stale owner denial, no contacts on cancellation and reconciliation. Composer wiring and actual browser/native races remain pending.
+- V01: 37 baseline tests passed. New targeted read/recovery3, then read/domain2 and web1 passed; these are execution counts, not additive full-suite totals. Production dependency audit0; seven moderate transitive development advisories remain to investigate. No release artifact/full security gate claimed.

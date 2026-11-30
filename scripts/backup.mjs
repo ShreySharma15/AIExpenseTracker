@@ -3,7 +3,7 @@ import { readFile,writeFile,mkdir,stat,unlink } from "node:fs/promises";
 import { resolve,dirname,relative,isAbsolute } from "node:path";
 import { execFileSync } from "node:child_process";
 import { encryptBackup,decryptBackup } from "../src/server/exports/encryption.ts";
-import { canonical,verifyBundle,sha256 } from "../src/domain/recovery.ts";
+import { verifyBundle,sha256,verifyRecoveredTables } from "../src/domain/recovery.ts";
 import { restoreLogical } from "../src/server/exports/restore.ts";
 import { isolatedDatabase } from "../tests/helpers/isolated-db.ts";
 
@@ -36,7 +36,7 @@ async function main(){
     await restoreLogical(db,bundle);
     await db.query("select set_config('request.jwt.claim.sub',$1,false)",[bundle.snapshot.owner_id]);
     const restored=(await db.query("select public.phase25_recovery_snapshot($1) as v",[bundle.snapshot.owner_id])).rows[0].v;
-    for(const table of Object.keys(bundle.snapshot.tables))if(canonical(restored.tables[table].map(canonical).sort())!==canonical(bundle.snapshot.tables[table].map(canonical).sort()))throw Error("Restored snapshot mismatch.");
+    verifyRecoveredTables(bundle.snapshot,restored.tables);
     await db.exec("set role authenticated");
     if(!(await db.query("select public.phase2_reconcile() as ok")).rows[0].ok)throw Error("Financial reconciliation failed.");
     await db.query("select public.phase25_history($1,null,null,'',null,5) as v",[bundle.snapshot.owner_id]);
