@@ -2,6 +2,8 @@
 
 November30,2026 (Asia/Kolkata). **Status: PHASE2.5 PRODUCTION COMPLETE.** All mandatory controlled-rollout acceptance, cleanup and reconciliation checks below passed. Phase1/2 remain functional; Phase3 has not started.
 
+**Later owner-authorized clean start:** all old ledger/history was intentionally removed after separate backup/inventory/explicit approval and a guarded reset. See [clean-start completion](docs/CLEAN_START_COMPLETED.md). The earlier original-record preservation assertions below remain truthful evidence of the release at that time; they are not instructions to restore the subsequently erased ledger. Current normal application source matches the accepted release, financial state is zero, and quota/replay/schema/Auth/services are preserved.
+
 Owner accepts documented application database recovery scope and Auth/Vault/Storage/Cron/platform exclusions, confirms prior backup/key retained separately off-device, chooses controlled production rollout and authorizes the reviewed migration/deployment/test sequence subject to successful preflight. No Phase3.
 
 ## Release identity

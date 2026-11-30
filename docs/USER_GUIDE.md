@@ -2,6 +2,8 @@
 
 Reviewed November30,2026. **Phase1, Phase2 and Phase2.5 are LIVE and production acceptance passed.** Start with [section15](#15-phase-25--current-production-features) for current Telegram commands, notes, categories and limits; it supersedes older Telegram limitations in sections3–13. Earlier dashboard guidance remains useful. Phase3 has not started. Examples are instructions, not permission to alter real records. See [verified production acceptance](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md).
 
+The separately approved [clean start is complete](CLEAN_START_COMPLETED.md): your ledger/history and balances are empty, all13 default categories are available, and normal service is restored. Existing AI quota usage was preserved. You can begin recording real expenses now; no further setup or reset is needed. Earlier acceptance examples describe historical tests whose live financial records were removed by this approved clean start.
+
 ## 1. Open the app and sign in
 
 - **Dashboard:** [expensetracker-psi-bay.vercel.app](https://expensetracker-psi-bay.vercel.app/)
