@@ -49,6 +49,10 @@
 .report-filter-panel[open] > summary {
   margin-bottom: 20px;
 }
+.transaction-filter-panel>summary {min-height:44px;align-content:center;font-weight:650;cursor:pointer;}
+.transaction-filter-panel[open]>summary {margin-bottom:20px;}
+.filter-grid>label {align-self:start;}
+.filter-grid input:not([type=checkbox]),.filter-grid select {min-height:46px;height:46px;}
 .report-filter-panel .directory-search-label {
   font-size: 11px;
   font-weight: 500;
@@ -395,7 +399,8 @@
 .daily-bars.dense { gap:0; }
 .daily-bars.dense .daily-bar-column small {display:none;}
 .chart-axis {display:flex;justify-content:space-between;color:var(--muted);font-size:11px;gap:12px;}
-.daily-bars.dense .daily-bar-column,.daily-bars.dense .daily-bar-column>span {min-width:0;flex-basis:0;}
+.daily-bars.dense .daily-bar-column {min-width:0;flex-basis:0;}
+.daily-bars.dense .daily-bar-column>span {min-width:0;flex-basis:auto;flex-grow:1;}
 .daily-bars.dense .daily-bar-column:first-child small {text-align:left;white-space:nowrap;}
 .daily-bars.dense .daily-bar-column:last-child small {right:0;text-align:right;white-space:nowrap;}
 .data-list li {

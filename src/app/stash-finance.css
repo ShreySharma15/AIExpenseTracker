@@ -525,6 +525,7 @@
   margin-top: 18px;
 }
 .filter-grid {
+  align-items:start;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
   gap: 14px;
@@ -615,10 +616,10 @@
 :root {
   --chart-0: #2187c9;
   --chart-1: #1d9a7d;
-  --chart-2: #9c70cb;
-  --chart-3: #b67d19;
-  --chart-4: #d77755;
-  --chart-5: #4e65af;
+  --chart-2: #d77755;
+  --chart-3: #9c70cb;
+  --chart-4: #b67d19;
+  --chart-5: #bd5687;
 }
 @media (max-width: 1250px) {
   .home-grid {

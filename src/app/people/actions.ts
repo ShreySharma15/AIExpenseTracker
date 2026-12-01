@@ -256,6 +256,7 @@ export async function savePhase2Inline(form: FormData) {
       "alias_remove",
       "group",
       "group_archive",
+      "note",
     ].includes(String(form.get("op")))
   )
     return {
@@ -272,6 +273,6 @@ export async function savePhase2Inline(form: FormData) {
   return {
     status: "error",
     message:
-      "Could not save. Your fields are retained. Check unique names/aliases, active saved members and the connection, then retry.",
+        "Could not save. Your fields are retained. Check the current version, unique names/aliases, active saved members and connection, then retry.",
   };
 }

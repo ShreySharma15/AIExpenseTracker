@@ -17,7 +17,7 @@ try{
  await page.reload();await expect(page.locator('[data-money]').first()).toHaveText('••••');
  await page.getByRole('button',{name:'Show amounts',exact:true}).click();
  await page.goto('http://127.0.0.1:3100/transactions');await expect(page.getByRole('heading',{name:'Transactions',exact:true})).toHaveCount(2);
- await page.getByLabel('Search description, notes and people').fill('dashboard note');await expect(page.locator('.transaction-row')).toHaveCount(1);
+ await page.locator('.transaction-filter-panel>summary').click();await page.getByLabel('Search description, notes and people').fill('dashboard note');await expect(page.locator('.transaction-row')).toHaveCount(1);
  await expect(page.getByText('Synthetic dashboard write',{exact:true})).toBeVisible();
  await page.locator('.transaction-row').click();await expect(page.getByRole('heading',{name:'Transaction details'})).toBeVisible();
  await expect(page.getByText('Cash movement',{exact:true})).toBeVisible();

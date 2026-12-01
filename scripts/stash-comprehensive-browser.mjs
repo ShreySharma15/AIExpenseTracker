@@ -1,7 +1,7 @@
 // Built local synthetic preview ONLY; external requests are denied.
 import {chromium,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {writeFile,mkdir} from 'node:fs/promises';
+import {writeFile,mkdir,readFile} from 'node:fs/promises';
 const app='http://127.0.0.1:3100',out='private/phase26',browser=await chromium.launch();
 await mkdir(out+'/screenshots',{recursive:true});
 const context=await browser.newContext({viewport:{width:1440,height:1000}}),checks=[],screens=[],metrics=[],axe=[],errors=[];
@@ -13,9 +13,10 @@ async function goto(path){navigating=true;try{const r=await page.goto(app+path);
 async function shot(name){const path=out+'/screenshots/'+name+'.png';await page.screenshot({path,fullPage:true,animations:'disabled'});screens.push(path);}
 try{
  await page.goto('http://127.0.0.1:3101/session');
+ if(!process.argv.includes('--resume-flows')){
  const routes=['/','/transactions','/people','/insights','/reports','/categories','/settings','/export','/help','/telegram','/search?q=synthetic',...['personal_add','shared','lend','borrow','receive','repay','net'].map(kind=>'/add?kind='+kind)];
  for(const [theme,width]of [['light',390],['light',1440],['dark',390],['dark',1440]]){
-  await page.evaluate(theme=>{localStorage.setItem('stash-theme',theme);localStorage.setItem('stash-hide-amounts','false');},theme);
+  await page.evaluate(theme=>{localStorage.setItem('stash-theme',theme);localStorage.setItem('stash-privacy','false');},theme);
   await page.setViewportSize({width,height:width===390?844:1000});
   for(const path of routes){
    await goto(path);const label=(path.startsWith('/add')?'add-'+new URL(app+path).searchParams.get('kind'):path.split('?')[0].slice(1)||'home')+'-'+width+'-'+theme;
@@ -32,8 +33,9 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});expect(await page.locator('.card').first().evaluate(e=>getComputedStyle(e).transitionDuration)).toBe('0s');mark('Reduced motion disables transitions');
  for(const path of ['/','/insights','/people','/transactions','/reports','/categories','/settings','/export','/telegram','/help']){await goto(path);for(const width of [320,360,390,412,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Width overflow '+path+' '+width);}}
  mark('All main routes at nine widths 320–1920, landscape/tablet included');
- await page.setViewportSize({width:390,height:844});await goto('/insights?period=year&month=2026-06');expect(await page.locator('.daily-bars').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await shot('final-year-dense-mobile');mark('Year daily chart fits narrow screen');
- await goto('/insights?period=day&day=2024-02-29');await expect(page.locator('#calendar')).toContainText('February 2024');await expect(page.locator('[data-calendar-day="2024-02-29"]')).toBeEnabled();mark('Past leap-day calendar uses selected month');
+ await page.setViewportSize({width:390,height:844});await goto('/insights?period=year&month=2026-06');expect(await page.locator('.daily-bars').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);expect(await page.locator('.daily-bar-column>span').evaluateAll(nodes=>nodes.some(e=>e.getBoundingClientRect().height>1&&e.getBoundingClientRect().width>0))).toBe(true);await shot('final-year-dense-mobile');mark('Year daily chart fits narrow screen and nonzero bars remain visible');
+ }else{const prior=JSON.parse(await readFile(out+'/comprehensive-browser.json','utf8'));checks.push(...prior.checks);screens.push(...prior.screens);metrics.push(...prior.metrics);axe.push(...prior.axe);}
+ await page.setViewportSize({width:390,height:844});await goto('/insights?period=day&day=2024-02-29');await expect(page.locator('#calendar').filter({visible:true})).toContainText('February 2024');await expect(page.locator('[data-calendar-day="2024-02-29"]').filter({visible:true})).toBeEnabled();mark('Past leap-day calendar uses selected month');
  await goto('/transactions?q=Phase26Directory');const link=page.locator('.transaction-row').first();if(await link.count()){expect(await link.getAttribute('href')).toContain('q=Phase26Directory');await link.click();expect(new URL(page.url()).searchParams.get('q')).toBe('Phase26Directory');await expect(page.getByRole('heading',{name:'Transaction details'})).toBeVisible();}mark('History detail preserves search context');
  // Add an isolated prior-month personal record to exercise fetching calendar data.
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),month=today.slice(0,7),priorDate=new Date(today.slice(0,7)+'-01T00:00:00Z');priorDate.setUTCDate(0);const previous=priorDate.toISOString().slice(0,10);

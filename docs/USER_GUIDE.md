@@ -1,8 +1,10 @@
-# Expense Tracker user guide
+# ExpenseTracker / Stash user guide
+
+**December 1, 2026:** Stash Phase 2.6 is a local preview, not a production release. See [the Stash preview guide](#16-stash-phase-26--local-preview) and [release checkpoint](../PHASE_2_6_RELEASE.md). The production instructions below describe the previously accepted Phase 2.5 application until a separately approved deployment.
 
 Reviewed November30,2026. **Phase1, Phase2 and Phase2.5 are LIVE and production acceptance passed.** Start with [section15](#15-phase-25--current-production-features) for current Telegram commands, notes, categories and limits; it supersedes older Telegram limitations in sections3–13. Earlier dashboard guidance remains useful. Phase3 has not started. Examples are instructions, not permission to alter real records. See [verified production acceptance](../PHASE_2_5_PRODUCTION_ACCEPTANCE.md).
 
-The separately approved [clean start is complete](CLEAN_START_COMPLETED.md): your ledger/history and balances are empty, all13 default categories are available, and normal service is restored. Existing AI quota usage was preserved. You can begin recording real expenses now; no further setup or reset is needed. Earlier acceptance examples describe historical tests whose live financial records were removed by this approved clean start.
+The separately approved [clean start was completed](CLEAN_START_COMPLETED.md) on November 30: at that checkpoint the ledger/history and balances were empty, all13 default categories were available, and normal service was restored. Existing AI quota usage was preserved. Real usage has since resumed; do not treat that historical empty state as the current ledger or repeat the reset. Earlier acceptance examples describe historical tests removed by the approved clean start.
 
 ## 1. Open the app and sign in
 
@@ -595,3 +597,75 @@ Still unavailable: receipt/voice processing, natural-language AI reports, remind
 ## Implementation references (continued)
 
 This guide follows the actual [dashboard](../src/app/page.tsx), [personal actions](../src/app/actions.ts), [People & groups page](../src/app/people/page.tsx), [split controls](../src/app/people/split-form.tsx), [shared/debt actions](../src/app/people/actions.ts), [Telegram handler](../src/server/telegram/bot.ts), [personal parser](../src/domain/telegram-text.ts), [Phase 2 parser](../src/domain/phase2-text.ts), [Phase 2 draft logic](../src/server/telegram/phase2.ts), [Gemini handling](../src/server/ai/gemini.ts), quota/draft migrations and [offline worker](../public/sw.js). The [release record](PHASE2_RELEASE.md) distinguishes production HTTP/RPC evidence from the manual client checks above.
+
+## 16. Stash Phase 2.6 — local preview
+
+This section describes implemented local code. It becomes production guidance only after your visual review and a separately approved release. Your real website, Telegram bot and financial data have not been changed during this work.
+
+Open **http://127.0.0.1:3101/session** while the local fixture is running. It opens Stash on **http://127.0.0.1:3100/** with clearly synthetic records. Do not enter your production password. See [restart instructions and release safeguards](../PHASE_2_6_RELEASE.md).
+
+### Find your way around
+
+On a phone, the floating bar opens Home, Insights, Add (+), People and Profile. Profile is Settings. Other pages are linked in Settings and Help. On desktop, the collapsible sidebar contains every destination. The top search finds descriptions, notes, contacts and groups without AI. Use the eye button to hide/show amounts and the calendar button to open Insights’ calendar.
+
+| Page | What to do |
+|---|---|
+| Home | Change month with arrows or the month picker. Personal spending includes only your share of shared bills. Cash paid/received includes loans and repayments; it is not a bank balance or income. Use quick actions, recent rows and People/Insights links. Desktop also shows category bubbles and daily spending. Refresh after a Telegram entry; there is no live polling feed. |
+| Transactions | Set Day, Monday-based Week, Month, Year or an inclusive Custom range. Filter by type, category, person, group, status, or search descriptions/notes. Find more contacts/groups with the searchable selectors. Unassigned allocations require clearing Group. Select a row for details; your filters stay. Pagination restarts with an explanation if the ledger changes between pages. |
+| Transaction details | Read type, version, date, current/recorded category, payer/group, historical participant shares, obligations and explicit allocations. Expand revision history and source identity. Personal corrections have a before/after review. Shared financial corrections use a linked replacement; notes use version checks. Void reverses financial effect while retaining history. Reverse linked repayments before their source. |
+| Add (+) | Choose personal expense, split, lend, borrow or settlement. Amounts allow at most two decimal places, INR only. Use Today/Yesterday or a date; notes allow 500 characters. Coverage is a label, not a scheduled payment. Personal saves immediately unless a recent duplicate needs review. All shared/debt operations require Review then Confirm & save. Cancel creates no staged contact or transaction. |
+| People | Switch Groups, Contacts and Activity. Search names/aliases; show settled/archived records as needed. Owed and owe are separate gross balances; net is display only. Contact detail lists all-date open obligations separately from filtered activity. Create/manage contacts and reusable groups, aliases, saved/one-time status and curated group appearance. Archived contacts with debts remain visible and settleable. |
+| Insights | Choose date/filter scope. Switch category Bubbles/Donut/Bars, select a category or day, inspect cumulative spending, compare equal elapsed periods, browse year/month/category trends, largest personal shares and group full-bill/Me totals. Calendar weeks start Monday; arrows fetch another month. Future hatching means future date, not predicted spending. Exact lists/tables accompany charts. |
+| Reports | Review exact filtered daily/category totals and download the matching summary CSV. These summaries do not replace the complete recovery export. |
+| Categories | Keep all13 default identities, including the existing Flat rename. Add a custom category, rename/add aliases, choose a curated icon/colour, archive or inspect learning/history. Renames keep old labels. Other stays available. Forgetting a learned rule does not change old transactions. |
+| Settings / Profile | Change Light, Dark or System; preferences remain on this device. View actual accepted AI usage, reset time in IST, 15-second spacing and paused/manual fallback status. Open categories, export, Telegram guide, Help, installation guidance and Sign out. There are no billing/model controls. |
+| Export | Download the full private recovery JSON or one of the complete CSV scopes, including relevant history. Files reveal real amounts even with screen privacy enabled; downloads are not automatically encrypted. Store privately. Follow the encrypted-backup/isolated-restore instructions before relying on a recovery file. |
+| Telegram guide / Help | Search the implemented command/example catalogue and read correction, privacy, backup and installation guidance. The existing bot username/link remains in section2; no bot credential is exposed. |
+
+### Record each type
+
+- **Personal:** Add → Expense; enter `250`, `Lunch`, Food, today and optional note; Save expense. Your spending and cash paid each rise by ₹250. A distinct identical purchase within the recent duplicate window asks whether to Save anyway or Cancel; retrying the same saved request does not create a second entry.
+- **Equal split:** Add → Split expense; choose Me and two contacts, Paid by Me, amount `1`, Equal. In displayed participant order, shares are ₹0.34, ₹0.33, ₹0.33. Review the full bill, personal share, cash paid and each owner-related debt. Confirm saves once.
+- **Unequal split:** Choose Exact rupee amounts (shares must equal the bill), Percentages (must total100%) or Positive integer weights. For a ₹100 two-person bill, Exact `30`/`70`, Percent `30`/`70`, or Weights `3`/`7` each gives ₹30/₹70. Extra paise follow largest remainder, then displayed order. Me may have a zero share; total bill must be positive.
+- **Someone else pays:** Choose that participant under Paid by. Your spending is still your share; your cash paid is zero and you owe the payer your share. Stash tracks owner-related obligations, not every third party’s debts to each other.
+- **Reusable group:** People → Add group; name it and choose saved active contacts. Me is included automatically. Save, then start a group split. Membership changes affect future selection; historical shares and debts remain unchanged.
+- **One-time person:** In a split, add a One-time participant. They are created only when the reviewed transaction saves. Later promote/save them in People to reuse them in groups.
+- **Lending / borrowing:** Pick Lend or Borrow, contact, amount, date and description. Review separate balances before/after. Lending creates cash paid and a receivable; borrowing creates cash received and a payable. Neither is personal spending.
+- **Repayment:** Open a contact → Settle up. Choose Receive or Pay and enter amounts against the eligible source obligations explicitly. You can load further obligation pages. Partial amounts are supported; overpayment and stale balances are rejected. Stash records the settlement; it does not transfer money.
+- **Net:** Choose Net only when deliberately offsetting this contact’s opposite balances. Select both directions with equal total allocations. No cash moves and no spending is added. There is no automatic netting or FIFO allocation.
+
+### Corrections and input safety
+
+Open a personal detail → Edit personal expense → Edit personal expense (or Reveal editing fields with privacy on). Change fields, Review correction, inspect Before & after, then Confirm correction. Keep editing returns to the draft. Connection errors retain fields and request identity. A committed response that was lost can be retried without another revision. If another session changed the source, use the explicit Load current version control after accepting that the old draft will be replaced.
+
+For a shared bill, Review replacement expense opens the original with its loaded version. Correct the bill and review its reversal/replacement. A concurrent note or financial edit requires reloading; old fields cannot silently overwrite the current source. A loan/repayment financial correction uses a reversal and new record; notes can be corrected separately.
+
+Dirty forms ask before leaving by link, Back/Forward, closing or reloading. Cancel/Discard is deliberate. Recoverable metadata errors keep fields inline; successful metadata forms are disabled until **Reload for another change**, preventing an accidental second creation. Closing/refreshing after accepting discard loses the unsaved draft; private financial drafts are not stored in browser storage.
+
+### Manual preview checklist
+
+Use a fresh synthetic fixture for these tests. Starting/restarting the fixture never restores over production.
+
+1. Open Home at phone and desktop widths. Change month twice and return; the input and heading must agree. Toggle Dark, reload, choose System and change the OS preference; colours should follow. Toggle privacy; amount cells show `••••` and financial charts hide.
+2. Save `250` / `Preview lunch` / Food. Search `Preview lunch`, inspect detail and version1. Save the same details as a new entry; Cancel the duplicate review and check there is still one active expense. Deliberately Save anyway only if testing a second real purchase.
+3. Correct the first amount to `275` and note to `Preview correction`. Review before/after, Confirm; expect version2, one current expense and both revisions. Void it; expect zero spending from that record and retained void/revision history.
+4. Create two saved contacts `Preview Alex` and `Preview Sam`, then `Preview Flatmates` with both. Split `1` / `Preview equal` paid by Me. Expect shares34/33/33 paise and exact total100. Repeat using Exact/Percent/Weights with the supported examples above, including payer Alex. Check spending versus full bill versus cash.
+5. Add a one-time participant `Preview cancelled`, prepare a split, then Cancel. Search People and Transactions; this participant and expense must not exist.
+6. Lend Alex `100`, then Borrow Alex `40`. Expect Owes you₹100 and You owe₹40 separately; personal spending unchanged. Receive `25` explicitly against the loan: receivable₹75. Try `100` against its remaining₹75; no save. Net₹40 in each direction: receivable₹35, payable₹0, no netting cash movement. Reverse in dependency order if undoing this sequence.
+7. In Transactions, combine a custom range, person/type/category filters and note search. Open/close details and page results; filters must remain. Reports/CSV and matching chart drilldowns must reconcile to that scope. Group repayments show only their linked group allocations; unrelated loan portions remain unassigned.
+8. Calendar → Previous month → select a recorded day → View day. Expect the actual fetched month/day and matching rows, not fabricated zero amounts. Try a leap day and empty month. Read every chart’s exact-value fallback.
+9. Rename a synthetic category/add alias and curated appearance. Historical recorded labels stay visible. Try a duplicate category name; expect an inline error with your input retained. Inspect learning and forget only a synthetic rule. Other cannot be archived.
+10. Open every page via mobile Settings links and desktop sidebar. Tab through controls, test focus visibility and native modal focus/Escape. Go offline: only the public offline screen should load; no balances or financial writes are cached/queued. Reconnect; Sign out, then Back: private data must not reappear. Real installed-device appearance and production Auth still require their separate acceptance checks.
+11. Local AI is paused and no provider is called. Verify Settings explains the production policy: **Gemini3.5 Flash-Lite, Free-only, exactly10 accepted requests/day, at least15seconds apart**. At cap/spacing/provider error, manual entry remains available. Failed/cancelled accepted requests are not refunded. The quota resets at Los Angeles midnight, displayed in IST with daylight-saving changes, not IST midnight.
+
+### Telegram and limitations
+
+All Phase2.5 commands, natural-language financial formats, quoted notes/batches, current edit/note/undo controls and `/ai` confirmation remain supported; see section15 and the searchable local Telegram guide for the complete syntax. New deterministic category shorthand is `300 internet | Flat` or `250 cafe | Food`: the exact active category name/alias wins over an old learned description rule. Explicit category syntax and recognized debt/split routing remain authoritative. Ambiguous or archived category labels require selection. Ordinary messages do not invoke Gemini; only `/ai` does.
+
+Stash is INR-only and owner-only. It does not connect to banks, move money, infer income/bank balances, automatically settle debts, infer historical group membership, auto-sync in the background, or queue writes offline. Privacy masks numerical UI labels/charts; free text, input editing, Telegram and downloaded files can still reveal private details. Full logical exports exclude unsaved interaction tokens and managed Supabase platform/Auth secrets. No public reset control exists.
+
+Receipt OCR, voice/media intake, AI report tools, recurring/reminder delivery and Phase3 work are **not implemented in this release**. Deterministic charts are implemented locally in Phase2.6; they do not consume AI quota. Phase2.6 hosted migration/deployment, real Telegram taps, managed Auth, scheduled recovery and owner visual approval remain release gates, not outcomes of local browser simulations.
+
+### Clean up preview data
+
+The easiest safe cleanup is to stop/restart the isolated fixture: only its disposable synthetic database is recreated. If practicing normal ledger cleanup, reverse synthetic settlements before their source loans/shared bills, void synthetic personal expenses, then archive only zero-balance synthetic contacts/groups/categories and forget their synthetic learning. Audit/replay history remains by design. Never run the historical clean-start reset again, hard-delete real records, clear quota or restore a backup over production to tidy test data.

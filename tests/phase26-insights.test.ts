@@ -8,12 +8,25 @@ import {
   transactionFilterQuery,
 } from "../src/domain/insights.ts";
 import { readSchema, ratio, stashRange } from "../src/domain/stash.ts";
-import { spendingBuckets,categoryChartColor } from "../src/domain/insights.ts";
+import { spendingBuckets, categoryChartColor } from "../src/domain/insights.ts";
 test("Insight geometry/calendar/comparisons preserve source paise, leap dates and zero denominators", () => {
-  const catA={category_id:"26000000-0000-4000-8000-000000000001",name:"Food"},catB={category_id:"26000000-0000-4000-8000-000000000002",name:"Flat"};
-  const mapping=new Map([catA,catB].map(c=>[c.category_id,categoryChartColor(c)]));
-  for(const c of [catB,catA])assert.equal(categoryChartColor(c),mapping.get(c.category_id));
-  assert.equal(categoryChartColor({...catA,style_color:"violet"}),"var(--chart-3)");
+  const catA = {
+      category_id: "26000000-0000-4000-8000-000000000001",
+      name: "Food",
+    },
+    catB = {
+      category_id: "26000000-0000-4000-8000-000000000002",
+      name: "Flat",
+    };
+  const mapping = new Map(
+    [catA, catB].map((c) => [c.category_id, categoryChartColor(c)]),
+  );
+  for (const c of [catB, catA])
+    assert.equal(categoryChartColor(c), mapping.get(c.category_id));
+  assert.equal(
+    categoryChartColor({ ...catA, style_color: "violet" }),
+    "var(--chart-3)",
+  );
   const cells = calendarCells("2026-11");
   assert.equal(cells.length, 42);
   assert.equal(cells[0].day, "2026-10-26");

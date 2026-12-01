@@ -159,3 +159,14 @@ Gate passed: backup/approval/deployment/mandatory hosted acceptance and cleanup 
 - [ ] Verify complete production workflow and document operational cost/limits.
 
 Gate: all three phases tested, remaining limitations documented, live behavior verified. Never equate a passing build with production readiness.
+
+## Phase 2.6 — Stash local owner-review checkpoint (December 1, 2026)
+
+- [x] All major local Stash pages and core financial workflows implemented; original brand/icons, Light/Dark/System, privacy, responsive navigation, deterministic charts/reports, People/groups/catalog/settings/help/export.
+- [x] Last full suite44/44; native synthetic PostgreSQL22/22; built HTTP and core financial/People browsers passed. Comprehensive72 axe variants zero violations/16 gates and SPA8 gates passed. These scopes do not certify all final-source release checks.
+- [x] Genuine independent source and72-screen visual review performed; demonstrated mandatory findings fixed/rechecked. Audit records its own executions versus implementation-run evidence.
+- [ ] Complete remaining composite requirements and final current-source regression/default build/nonempty-artifact audit; reconcile final independent runtime/commit signoff.
+- [ ] Owner visual approval. Work paused at owner's request; local synthetic preview remains running. Matrix conservatively counts42/63 groups locally verified (67%);17 partial,4 owner/release gated.
+- [ ] Separate production authorization, fresh backup/isolated restore and014–016 upgrade/preservation, off-device archive/key confirmation, push/deploy/hosted checks. None authorized or performed.
+
+See ../PHASE_2_6_PROGRESS.md, ../PHASE_2_6_REQUIREMENTS_MATRIX.md, ../PHASE_2_6_RELEASE.md and USER_GUIDE.md section16. Production remains Phase2.5; Phase3 unstarted.

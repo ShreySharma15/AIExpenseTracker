@@ -50,7 +50,7 @@ const api=createServer(async(req,res)=>{
     if(url.pathname.startsWith("/rest/v1/rpc/")){
       const name=url.pathname.split("/").pop();if(!/^[a-z0-9_]+$/u.test(name))throw Error("Invalid RPC");
       let body="";for await(const chunk of req)body+=chunk;const args=JSON.parse(body||"{}");const keys=Object.keys(args);if(keys.some(k=>!/^p_[a-z0-9_]+$/u.test(k)))throw Error("Invalid argument");
-      const parameters=keys.map(k=>["p_value"].includes(k)||typeof args[k]==="object"&&args[k]!==null?JSON.stringify(args[k]):args[k]);
+      const parameters=keys.map(k=>k==='p_members'&&Array.isArray(args[k])?'{'+args[k].join(',')+'}':["p_value"].includes(k)||typeof args[k]==="object"&&args[k]!==null?JSON.stringify(args[k]):args[k]);
       const invocation=`public.${name}(${keys.map((k,i)=>`${k}=>$${i+1}`).join(",")})`;
       const result=["expense_summary","phase2_month"].includes(name)?(await db.query(`select * from ${invocation}`,parameters)).rows:await value(`select ${invocation} as v`,parameters);json(result);return;
     }

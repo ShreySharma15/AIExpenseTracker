@@ -13,7 +13,8 @@ import { Transactions } from "@/components/stash/transactions";
 import { Search } from "@/components/stash/search";
 import { PersonalForm } from "@/components/stash/personal-form";
 import { saveExpense } from "@/app/actions";
-import { savePhase2 } from "@/app/people/actions";
+import { savePhase2, savePhase2Inline } from "@/app/people/actions";
+import { RetainedForm } from "@/components/stash/retained-form";
 import { Button } from "@/components/ui/button";
 import { NoteField } from "@/components/note-field";
 import { shiftCalendarDay } from "@/domain/reporting";
@@ -100,7 +101,11 @@ export default async function TransactionsPage({
           transactions are skipped between pages.
         </p>
       )}
-      <form key={JSON.stringify({range,filter})} className="card transaction-filters">
+      <details className="card transaction-filter-panel"><summary>Filters · {range.label} · {filter.type} · {filter.status}{filter.q?" · "+filter.q:""}</summary>
+      <form
+        key={JSON.stringify({ range, filter })}
+        className="transaction-filters"
+      >
         <div className="filter-grid">
           <label>
             Period
@@ -221,6 +226,7 @@ export default async function TransactionsPage({
           </Link>
         </div>
       </form>
+      </details>
       <div className="history-layout">
         <section className="card">
           <header className="section-heading">
@@ -262,6 +268,7 @@ export default async function TransactionsPage({
         )}
         {detail && (
           <section
+            key={detail.entry.id}
             className="card transaction-detail"
             aria-labelledby="detail-title"
           >
@@ -306,7 +313,7 @@ export default async function TransactionsPage({
                   <dd>{detail.event.payer_name}</dd>
                 </div>
               )}
-              {detail.event?.person_name && detail.entry.kind!=="shared" && (
+              {detail.event?.person_name && detail.entry.kind !== "shared" && (
                 <div>
                   <dt>Counterparty</dt>
                   <dd>{detail.event.person_name}</dd>
@@ -389,7 +396,7 @@ export default async function TransactionsPage({
               <>
                 <details>
                   <summary>Edit note</summary>
-                  <form action={savePhase2}>
+                  <RetainedForm action={savePhase2Inline}>
                     <input type="hidden" name="op" value="note" />
                     <input type="hidden" name="id" value={detail.entry.id} />
                     <input
@@ -399,7 +406,7 @@ export default async function TransactionsPage({
                     />
                     <NoteField value={detail.entry.note} />
                     <Button type="submit">Save note</Button>
-                  </form>
+                  </RetainedForm>
                 </details>
                 {detail.entry.kind === "shared" && (
                   <Link

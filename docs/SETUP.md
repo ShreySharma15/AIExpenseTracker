@@ -229,3 +229,7 @@ After explicit production approval:
 2. Set the server-only `EXPENSE_PHASE_2_ENABLED=true` in Vercel **Production** and redeploy the approved commit. Keep the existing owner, Telegram webhook, and Gemini settings. The new Telegram flow does not call Gemini.
 3. Verify an owner-only People & Groups session and a synthetic split, loan, and repayment in production. Verify one Telegram draft saves once, a cancelled draft saves nothing, and ledger totals reconcile. Void the synthetic repayment first, then its source.
 4. To pause the rollout, unset the flag and redeploy. Keep the additive migrations and all recorded audit history.
+
+## Stash Phase 2.6 local preview — paused for owner review
+
+No production migration/deployment is authorized. Reuse the isolated preview at http://127.0.0.1:3101/session (app http://127.0.0.1:3100/), or run `node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --phase26-fixtures`. This explicitly synthetic loopback fixture blanks hosted credentials and pauses local AI. Never point preview writes at production. See [release/rollback and future014–016 instructions](../PHASE_2_6_RELEASE.md), [progress](../PHASE_2_6_PROGRESS.md) and [local user guide](USER_GUIDE.md#16-stash-phase-26--local-preview). Existing production usage, webhook, quota and services remain unchanged.

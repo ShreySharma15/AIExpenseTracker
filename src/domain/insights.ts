@@ -1,10 +1,17 @@
 import { isCalendarDate, monthRange } from "./dates.ts";
 import { shiftCalendarDay } from "./reporting.ts";
 import { changeMonth, type ReadModel } from "./stash.ts";
-export function categoryChartColor(category:{category_id:string|null;name:string;style_color?:string|null}){
- const palette=["blue","mint","peach","violet","gold","rose"],curated=palette.indexOf(category.style_color??"");
- let hash=0;for(const c of category.category_id??category.name)hash=(hash*31+c.charCodeAt(0))>>>0;
- return `var(--chart-${curated>=0?curated:hash%palette.length})`;
+export function categoryChartColor(category: {
+  category_id: string | null;
+  name: string;
+  style_color?: string | null;
+}) {
+  const palette = ["blue", "mint", "peach", "violet", "gold", "rose"],
+    curated = palette.indexOf(category.style_color ?? "");
+  let hash = 0;
+  for (const c of category.category_id ?? category.name)
+    hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return `var(--chart-${curated >= 0 ? curated : hash % palette.length})`;
 }
 export function calendarCells(month: string) {
   const [start, end] = monthRange(month),
