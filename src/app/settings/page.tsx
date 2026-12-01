@@ -88,12 +88,15 @@ export default async function Settings() {
               ? "The application policy is fixed at 10 accepted requests per day. No billing or model controls are exposed."
               : "AI is paused in this environment. The policy remains 10 per day; manual entry works without AI."}
           </p>
-          <small>
-            Quota days follow Los Angeles midnight, shown above in IST with
-            daylight-saving changes. Accepted failed or cancelled requests still
-            count. At the cap, use manual entry until reset; there is no paid
-            fallback or model switch.
-          </small>
+          <details className="policy-details">
+            <summary>Quota policy &amp; manual fallback</summary>
+            <small>
+              Quota days follow Los Angeles midnight, shown above in IST with
+              daylight-saving changes. Accepted failed or cancelled requests
+              still count. At the cap, use manual entry until reset; there is no
+              paid fallback or model switch.
+            </small>
+          </details>
         </section>
       </div>
       <div className="stack">

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ratio, type CategoryTotal, type ReadModel } from "@/domain/stash";
 import { Money, usePreferences } from "./preferences";
@@ -7,7 +7,8 @@ import { CategoryIcon } from "./category-icon";
 import { shiftCalendarDay } from "@/domain/reporting";
 import { ChartPrivacy } from "./chart-privacy";
 import { formatPaise } from "@/domain/money";
-import { spendingBuckets,categoryChartColor } from "@/domain/insights";
+import { bubbleLayout } from "@/domain/bubble-layout";
+import { spendingBuckets, categoryChartColor } from "@/domain/insights";
 
 export function CategoryChart({
   categories,
@@ -26,6 +27,17 @@ export function CategoryChart({
     [mode, setMode] = useState("bubbles"),
     [expanded, setExpanded] = useState(false);
   const { hidden } = usePreferences();
+  const scene = useRef<HTMLDivElement>(null),
+    [sceneWidth, setSceneWidth] = useState(0);
+  useEffect(() => {
+    const node = scene.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setSceneWidth(entry.contentRect.width),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hidden, mode, categories.length]);
   const sorted = [...categories].sort((a, b) =>
     BigInt(a.personal_paise) > BigInt(b.personal_paise)
       ? -1
@@ -40,22 +52,8 @@ export function CategoryChart({
         <small>Category charts appear after you record an expense.</small>
       </div>
     );
-  const visible = sorted.slice(0, 5),
-    rest = sorted.slice(5),
-    restTotal = rest.reduce((n, c) => n + BigInt(c.personal_paise), 0n);
-  const bubbles = rest.length
-    ? [
-        ...visible,
-        {
-          category_id: null,
-          name: `${rest.length} more categories`,
-          personal_paise: restTotal.toString(),
-        },
-      ]
-    : visible;
-  const largest = Math.max(
-    ...bubbles.map((c) => ratio(c.personal_paise, total, 10n ** 30n)),
-  );
+  const layout = bubbleLayout(sorted, total),
+    picked = categories.find((c) => c.category_id === selected);
   const categoryUrl = (id: string | null) =>
     "/transactions?" +
     new URLSearchParams({
@@ -82,60 +80,93 @@ export function CategoryChart({
         <ChartPrivacy />
       ) : (
         mode === "bubbles" && (
-          <div
-            className="glass-bubbles"
-            aria-label={
-              hidden
-                ? "Spending chart hidden"
-                : "Category spending; bubble area represents personal spending"
-            }
-          >
-            {bubbles.map((category, index) => {
-              const diameter =
-                Math.sqrt(
-                  ratio(category.personal_paise, total, 10n ** 30n) / largest,
-                ) * 188;
-              return (
-                <button
-                  key={category.category_id ?? "more"}
-                  className={`bubble-target bubble-${index} ${selected !== null && selected === category.category_id ? "bubble-selected" : ""}`}
-                  aria-pressed={
-                    selected !== null && selected === category.category_id
-                  }
-                  style={{
-                    width: `${Math.max(44, diameter)}px`,
-                    height: `${Math.max(44, diameter)}px`,
-                  }}
-                  onClick={() => {
-                    if (category.category_id) select(category.category_id);
-                    else setExpanded(true);
-                  }}
-                  aria-label={
-                    hidden
-                      ? `${category.name}, amount hidden`
-                      : `${category.name}, ${(ratio(category.personal_paise, total) * 100).toFixed(1)} percent`
-                  }
-                >
-                  <span
-                    className="glass-bubble"
-                    style={{ width: diameter, height: diameter }}
+          <div className="bubble-scene">
+            <div
+              ref={scene}
+              className="glass-bubbles organic-bubbles"
+              style={{ aspectRatio: `${layout.width}/${layout.height}` }}
+              aria-label="Category spending; bubble area represents personal spending"
+            >
+              {layout.circles.map(({ category, x, y, r }, index) => {
+                const interactive = (sceneWidth * r * 2) / layout.width >= 44,
+                  Tag = interactive ? "button" : "span";
+                return (
+                  <Tag
+                    type={interactive ? "button" : undefined}
+                    key={category.category_id ?? category.name}
+                    className={`bubble-target ${category.category_id === selected ? "bubble-selected" : ""}`}
+                    style={{
+                      left: `${((x - r) / layout.width) * 100}%`,
+                      top: `${((y - r) / layout.height) * 100}%`,
+                      width: `${((r * 2) / layout.width) * 100}%`,
+                      height: `${((r * 2) / layout.height) * 100}%`,
+                    }}
+                    aria-pressed={
+                      interactive
+                        ? category.category_id === selected
+                        : undefined
+                    }
+                    aria-hidden={interactive ? undefined : true}
+                    title={`${category.name} · ${formatPaise(BigInt(category.personal_paise))}`}
+                    aria-label={`${category.name}, ${(ratio(category.personal_paise, total) * 100).toFixed(1)} percent`}
+                    onClick={
+                      interactive
+                        ? () => {
+                            select(category.category_id);
+                            setExpanded(true);
+                          }
+                        : undefined
+                    }
                   >
-                    <span className="bubble-content">
-                      {diameter > 70 && (
-                        <>
-                          <span>{category.name}</span>
+                    <span className={`glass-bubble glass-tone-${index % 3}`}>
+                      <span
+                        className="bubble-content"
+                        data-size={
+                          r > 66 ? "large" : r > 43 ? "medium" : "small"
+                        }
+                      >
+                        {r > 35 && (
+                          <CategoryIcon
+                            name={category.builtin_key ?? category.name}
+                            icon={category.style_icon}
+                          />
+                        )}
+                        {r > 54 && (
+                          <span className="bubble-name">{category.name}</span>
+                        )}
+                        {r > 35 && (
                           <strong>
-                            {hidden
-                              ? "••••"
-                              : `${(ratio(category.personal_paise, total) * 100).toFixed(1)}%`}
+                            {(
+                              ratio(category.personal_paise, total) * 100
+                            ).toFixed(1)}
+                            %
                           </strong>
-                        </>
-                      )}
+                        )}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
+                  </Tag>
+                );
+              })}
+            </div>
+            <small className="bubble-hint">
+              Largest categories shown · tap to explore · exact breakdown below
+            </small>
+            {picked && (
+              <div className="bubble-tooltip" role="status">
+                <CategoryIcon
+                  name={picked.builtin_key ?? picked.name}
+                  icon={picked.style_icon}
+                  color={picked.style_color}
+                />
+                <span>
+                  <strong>{picked.name}</strong>
+                  <Money value={picked.personal_paise} />
+                </span>
+                <Link href={categoryUrl(picked.category_id)}>
+                  View transactions →
+                </Link>
+              </div>
+            )}
           </div>
         )
       )}
@@ -225,7 +256,7 @@ export function CategoryChart({
           ),
         )}
       </ul>
-      {selected && (
+      {picked && !hidden && (
         <Link
           className="text-link"
           aria-live="polite"
@@ -300,7 +331,9 @@ export function DailyChart({
             />
             {(i === 0 ||
               i === points.length - 1 ||
-              (points.length <= 45 && i % 7 === 0)) && (
+              (points.length <= 45 &&
+                i % 7 === 0 &&
+                points.length - i > 3)) && (
               <small>{d.unit === "day" ? d.day.slice(8) : d.day}</small>
             )}
           </button>

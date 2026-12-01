@@ -8,14 +8,18 @@ import { resolve } from "node:path";
 import { isolatedDatabase } from "../tests/helpers/isolated-db.ts";
 const owner="ad000000-0000-4000-8000-000000000001",person="ad000000-0000-4000-8000-000000000002";
 const app="http://127.0.0.1:3100",backend="http://127.0.0.1:3101";
+const visual=process.argv.includes("--visual-fixtures");
 const db=await isolatedDatabase([owner]);
 const value=async(sql,args=[]) =>(await db.query(sql,args)).rows[0]?.v;
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
-await db.query("insert into public.people(id,owner_id,display_name) values($1,$2,'Synthetic smoke person')",[person,owner]);
 const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+let visualData,custom,shared;
+if(visual){const {seedVisualFixture}=await import("./stash-visual-fixture.mjs");const seedToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());visualData=await seedVisualFixture(db,owner,seedToday);await mkdir("private/phase26",{recursive:true});await writeFile("private/phase26/visual-fixture.json",JSON.stringify(visualData,null,2));}else{
+await db.query("insert into public.people(id,owner_id,display_name) values($1,$2,'Synthetic smoke person')",[person,owner]);
+
 await value("select public.phase25_mutate($1,'smoke-seed','personal_add',$2::jsonb) as v",[owner,JSON.stringify({items:[{occurred_on:today,paise:"5",description:"Synthetic smoke tea",category:"Food",note:"local note search marker"}]})]);
-const custom=await value("select public.phase25_category($1,'add',null,'Hobbies') as v",[owner]);
-const shared=await value("select public.phase25_mutate($1,'smoke-shared','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:"100",description:"Synthetic smoke dinner",category:"Hobbies",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"shared smoke note"})]);
+custom=await value("select public.phase25_category($1,'add',null,'Hobbies') as v",[owner]);
+shared=await value("select public.phase25_mutate($1,'smoke-shared','shared',$2::jsonb) as v",[owner,JSON.stringify({date:today,amount:"100",description:"Synthetic smoke dinner",category:"Hobbies",payer:null,method:"equal",shares:[{person_id:null},{person_id:person}],note:"shared smoke note"})]);
 await value("select public.phase25_category($1,'rename',$2,'Leisure') as v",[owner,custom]);
 if(process.argv.includes('--phase26-fixtures')){
   const housing=await value("select id as v from public.expense_categories where owner_id=$1 and builtin_key='Rent & Housing'",[owner]);
@@ -30,6 +34,7 @@ if(process.argv.includes('--phase26-fixtures')){
   await value("select public.save_expense_group('ae000000-0000-4000-8000-ffffffffffff','Phase26Directory group',$1::uuid[],false) as v",[[person,contacts.at(-1)]]);
   for(let i=0;i<21;i++)await value("select public.phase25_mutate($1,$2,'lend',$3::jsonb) as v",[owner,'phase26-debt-fixture-'+i,JSON.stringify({date:today,amount:'1',description:'Phase26Directory debt '+i,person})]);
 }
+}
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";
 const jwtHead=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
@@ -39,16 +44,20 @@ const token=signed+"."+sign("RSA-SHA256",Buffer.from(signed),privateKey).toStrin
 const user={id:owner,aud:"authenticated",role:"authenticated",email:"synthetic@example.invalid",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:new Date().toISOString()};
 const cookie="sb-127-auth-token=base64-"+Buffer.from(JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_in:86400,expires_at:claims.exp,user})).toString("base64url");
 const tables=new Set(["active_expenses","expense_revisions","people","person_aliases","expense_groups","expense_group_members","phase2_balances","phase2_open_obligations","phase2_history","phase2_person_activity","phase2_shares","phase2_settlement_details","phase2_events"]);
+let fixtureReadDelay=0;
 const api=createServer(async(req,res)=>{
   const url=new URL(req.url,backend);const json=(body,status=200,extra={})=>{res.writeHead(status,{"Content-Type":"application/json",...extra});res.end(JSON.stringify(body));};
-  if(url.pathname==="/session"){res.writeHead(302,{"Set-Cookie":cookie+"; Path=/; HttpOnly; SameSite=Lax",Location:app});res.end();return;}
+  if(url.pathname==="/session"){res.writeHead(302,{"Set-Cookie":cookie+"; Path=/; HttpOnly; SameSite=Lax",Location:app+(visualData?"?month="+visualData.month:"")});res.end();return;}
   if(url.pathname==="/auth/v1/.well-known/jwks.json"){json({keys:[{...publicKey.export({format:"jwk"}),kid,alg:"RS256",use:"sig"}]});return;}
   if(req.headers.authorization!=="Bearer "+token){json({message:"Synthetic authentication required"},401);return;}
+  // Local fixture-only fault/latency control, never part of the Next application.
+  if(url.pathname==='/fixture-read-delay'&&req.method==='POST'){const ms=Number(url.searchParams.get('ms'));if(!Number.isInteger(ms)||ms<0||ms>3000){json({},400);return;}fixtureReadDelay=ms;json({configured:true});return;}
   if(url.pathname==="/auth/v1/user"){json(user);return;}
   if(url.pathname==="/auth/v1/logout"){json({});return;}
   try{
     if(url.pathname.startsWith("/rest/v1/rpc/")){
       const name=url.pathname.split("/").pop();if(!/^[a-z0-9_]+$/u.test(name))throw Error("Invalid RPC");
+      if(name==='phase26_read'&&fixtureReadDelay)await new Promise(resolve=>setTimeout(resolve,fixtureReadDelay));
       let body="";for await(const chunk of req)body+=chunk;const args=JSON.parse(body||"{}");const keys=Object.keys(args);if(keys.some(k=>!/^p_[a-z0-9_]+$/u.test(k)))throw Error("Invalid argument");
       const parameters=keys.map(k=>k==='p_members'&&Array.isArray(args[k])?'{'+args[k].join(',')+'}':["p_value"].includes(k)||typeof args[k]==="object"&&args[k]!==null?JSON.stringify(args[k]):args[k]);
       const invocation=`public.${name}(${keys.map((k,i)=>`${k}=>$${i+1}`).join(",")})`;
@@ -118,6 +127,7 @@ async function run(){
   const anonymous=await fetch(app,{redirect:"manual"});assert.equal(anonymous.status,307);assert.ok(anonymous.headers.get("location").endsWith("/login"));
   assert.equal((await fetch(app+"/api/phase25/history")).status,401);
   const get=async(path="/")=>{const r=await fetch(app+path,{headers:{cookie}});assert.equal(r.status,200);assert.match(r.headers.get("Cache-Control"),/no-store/u);return r.text();};
+  if(visual){const home=await get('/?month='+visualData.month);assert.match(home,/Monthly flat share|Coffee and breakfast/u);assert.match(await get('/people'),/Flatmates/u);console.log('Visual preview ready: realistic isolated data only, no technical regression records. '+app+'/?month='+visualData.month);if(!process.argv.includes('--serve'))await stop();return;}
   stage="dashboard";const home=await get();assert.match(home,/Synthetic smoke tea/u);assert.match(home,/local note search marker/u);assert.match(home,/Personal spending/u);
   assert.match(await get("/transactions?q=local+note+search+marker"),/Synthetic smoke tea/u);
   const entryPage=await get('/?add=personal');assert.match(entryPage,process.argv.includes('--phase26-fixtures')?/Flat/u:/Rent &amp; Housing/u);

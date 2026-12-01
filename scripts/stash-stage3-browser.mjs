@@ -5,7 +5,7 @@ await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?
 const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto('http://127.0.0.1:3101/session');
- const personal=async()=>{await page.goto(app+'/add?kind=personal_add');await page.getByLabel('Amount (₹)',{exact:true}).filter({visible:true}).fill('0.11');await page.getByLabel('Description',{exact:true}).filter({visible:true}).fill('Phase26Browser personal');await page.getByLabel('Note (optional)',{exact:true}).filter({visible:true}).fill('synthetic browser confirmation');};
+ const personal=async()=>{await page.goto(app+'/add?kind=personal_add');await page.getByLabel('Amount (₹)',{exact:true}).filter({visible:true}).fill('0.11');await page.getByLabel('Description',{exact:true}).filter({visible:true}).fill('Phase26Browser personal');await page.locator('.optional-note>summary').filter({visible:true}).click();await page.getByLabel('Note (optional)',{exact:true}).filter({visible:true}).fill('synthetic browser confirmation');};
  await personal();await page.getByRole('button',{name:'Save expense',exact:true}).click();await expect(page.getByRole('heading',{name:'Saved to your Stash'})).toBeVisible();
  await personal();await page.getByRole('button',{name:'Save expense',exact:true}).click();await expect(page.getByRole('heading',{name:'Possible recent duplicate'})).toBeVisible();await page.getByRole('button',{name:'Cancel draft',exact:true}).click();await expect(page.getByText('This draft is closed and cannot be saved.')).toBeVisible();
  let history=await context.request.get(app+'/api/phase25/history?q=Phase26Browser+personal');expect((await history.json()).total).toBe(1);

@@ -18,6 +18,7 @@ import { Transactions } from "@/components/stash/transactions";
 import { CategoryChart, DailyChart } from "@/components/stash/charts";
 import { PersonalForm } from "@/components/stash/personal-form";
 import { CategoryIcon } from "@/components/stash/category-icon";
+import { Avatar } from "@/components/stash/avatar";
 
 export const dynamic = "force-dynamic";
 export default async function Home({
@@ -47,6 +48,11 @@ export default async function Home({
             className="spending-hero"
             aria-label="Monthly financial summary"
           >
+            <div className="hero-waves" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
             <MonthPicker month={range.month} />
             <div className="hero-finances">
               <div>
@@ -85,7 +91,7 @@ export default async function Home({
               </div>
             </div>
             <p className="hero-footnote">
-              Your spending includes only your share of shared bills.
+              Personal spending includes your share of shared bills.
             </p>
           </section>
           <div className="quick-actions">
@@ -122,7 +128,7 @@ export default async function Home({
               </Link>
             </header>
             <Transactions
-              entries={data.entries.slice(0, 8)}
+              entries={data.entries.slice(0, 6)}
               today={range.today}
               daily={data.daily}
               compact
@@ -204,7 +210,7 @@ export default async function Home({
                   {balances.items.map((p) => (
                     <li key={p.person_id}>
                       <Link href={`/people?person=${p.person_id}`}>
-                        <span className="avatar">{p.display_name[0]}</span>
+                        <Avatar name={p.display_name} />
                         <span>
                           {p.display_name}
                           <small>

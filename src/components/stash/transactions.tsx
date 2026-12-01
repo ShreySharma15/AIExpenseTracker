@@ -62,7 +62,7 @@ export function Transactions({
                       ...(row.voided ? { status: "all" } : {}),
                     })
                   }
-                  className="transaction-row"
+                  className={`transaction-row transaction-kind-${row.kind}`}
                 >
                   {row.category ? (
                     <CategoryIcon

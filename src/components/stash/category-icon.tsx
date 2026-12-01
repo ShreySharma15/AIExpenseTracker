@@ -45,6 +45,22 @@ const defaults: Record<string, keyof typeof icons> = {
   "Personal Care": "sparkles",
   Travel: "plane",
 };
+const tones: Record<string, string> = {
+  utensils: "mint",
+  basket: "mint",
+  car: "gold",
+  zap: "gold",
+  bag: "rose",
+  heart: "rose",
+  house: "blue",
+  film: "violet",
+  repeat: "violet",
+  education: "blue",
+  sparkles: "rose",
+  plane: "peach",
+  users: "violet",
+  other: "blue",
+};
 export const iconChoices = Object.keys(icons);
 export const colorChoices = [
   "blue",
@@ -67,7 +83,7 @@ export function CategoryIcon({
     icons[icon as keyof typeof icons] ?? icons[defaults[name] ?? "other"];
   return (
     <span
-      className={`category-icon tone-${colorChoices.includes(color as (typeof colorChoices)[number]) ? color : "blue"}`}
+      className={`category-icon tone-${colorChoices.includes(color as (typeof colorChoices)[number]) ? color : (tones[icon ?? defaults[name] ?? "other"] ?? "blue")}`}
     >
       <Icon size={21} aria-hidden="true" />
     </span>

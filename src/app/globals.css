@@ -4,6 +4,7 @@
 @import "./stash-people.css";
 @import "./stash-insights.css";
 @import "./stash-settings.css";
+@import "./stash-polish.css";
 :root {
   color-scheme: light;
   --midnight: #041333;

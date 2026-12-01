@@ -108,6 +108,7 @@ export function Composer({
     [date, setDate] = useState(original?.date ?? today),
     [note, setNote] = useState(original?.note ?? ""),
     [coverage, setCoverage] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
   const originalCategory = context.categories.find(
     (c) => c.id === original?.category_id && !c.archived,
   );
@@ -657,7 +658,14 @@ export function Composer({
                 >
                   {context.categories
                     .filter((c) => !c.archived)
-                    .slice(0, 8)
+                    .filter(
+                      (c) =>
+                        !categorySearch ||
+                        normalizeLabel(c.name).includes(
+                          normalizeLabel(categorySearch),
+                        ),
+                    )
+                    .slice(0, categorySearch ? 20 : 8)
                     .map((c) => (
                       <button
                         type="button"
@@ -674,6 +682,16 @@ export function Composer({
                       </button>
                     ))}
                 </div>
+                <label className="category-find">
+                  Find a category
+                  <input
+                    type="search"
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    maxLength={80}
+                    placeholder="Search all active categories"
+                  />
+                </label>
               </>
             )}
             {kind !== "personal_add" && (
@@ -1008,18 +1026,24 @@ export function Composer({
                 Yesterday
               </button>
             </div>
-            <label>
-              Note (optional)
-              <textarea
-                name="note"
-                aria-label="Note (optional)"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={3}
-                aria-describedby="note-count"
-              />
-              <small id="note-count">{[...note].length}/500 characters</small>
-            </label>
+            <details
+              className="optional-note"
+              open={Boolean(note) || review || undefined}
+            >
+              <summary>Note {note ? "· added" : "(optional)"}</summary>
+              <label>
+                Note (optional)
+                <textarea
+                  name="note"
+                  aria-label="Note (optional)"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={3}
+                  aria-describedby="note-count"
+                />
+                <small id="note-count">{[...note].length}/500 characters</small>
+              </label>
+            </details>
             {kind === "personal_add" && (
               <label>
                 Coverage (optional label)

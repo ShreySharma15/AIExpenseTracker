@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/stash/avatar";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -406,7 +407,7 @@ export default async function PeoplePage({
         <section className="card contact-detail">
           <header className="section-heading">
             <div className="identity">
-              <span className="avatar">{selected.display_name[0]}</span>
+              <Avatar name={selected.display_name} />
               <div>
                 <h2>{selected.display_name}</h2>
                 <small>
@@ -692,7 +693,7 @@ export default async function PeoplePage({
               className="card directory-card"
               href={"/people?person=" + p.id}
             >
-              <span className="avatar">{p.display_name[0]}</span>
+              <Avatar name={p.display_name} />
               <div>
                 <h3>{p.display_name}</h3>
                 <small>
