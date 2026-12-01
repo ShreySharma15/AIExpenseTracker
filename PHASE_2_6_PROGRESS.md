@@ -1,4 +1,60 @@
-# Stash — Phase 2.6 progress
+# Stash - Phase 2.6 progress
+
+Updated December 1, 2026 (Asia/Kolkata). **Local refinement and available verification finished for owner review; no production release authorized.** Use the matrix for strict requirement status, not old incremental paragraphs below.
+
+## Current implementation and safety
+
+- Branch: codex/phase-2-6. Previous owner checkpoint e8c2bda; visual-system checkpoint60438b0; verified source/scripts checkpoint c714c2a. Final documentation checkpoint follows; use git log -3 for exact identities. No push/merge to production main.
+- **57/63 groups verified locally (90% rounded), two partial device/assistive-technology groups, four owner/release gates.** Stages0-6 complete locally. Stage7 browser/UI/accessibility complete within tested scope, physical installation/screen-reader checks pending. Stage8 local regression/native/security/independent review complete. Stage9 owner approval and production release pending, not authorized.
+- Home, transactions/details/history, universal financial forms, contacts/groups/detail/aliases, exact splits/debts/repayments/explicit netting, Insights/all chart modes/calendar, Reports, catalog/learning, search, Settings/quota/privacy/theme, Export, Help/Telegram guide are implemented.
+- Refined layered blue hero with nonoverlapping financial hierarchy; semantic quick actions/category colours, compact date rows, initials/group identity, centred desktop dialogs, sticky mobile actions, category search and optional notes; progressive quota policy; original icons/wordmark/maskable artwork. Organic proportional glass bubbles replace rigid stacks, with tiny-category ranked fallback, accessible selection/drilldown, privacy removal and reduced motion.
+- Final defect fixed: error-boundary Try again now performs a fresh document read rather than replaying a failed server payload. Actual fault-cleared retry preserves month query and calendar hash. Normal Home balances stay legible through responsive card/cell stacking; rare long/max/negative Money wraps inside constrained cards; no accounting changes.
+- No major feature/page is missing. No bank connection, receipt/voice, notification reading, automated AI reports/reminders or Phase3 added. Concept imagery/fictional balances/photos are not shipped as data. Final visual approval is still the owner's decision.
+- Production data/account/Auth/RLS/schema/deployment/webhook/scheduler untouched. Existing real daily usage must be preserved; NEVER repeat historical clean-start reset. Gemini remains explicit-only gemini-3.5-flash-lite, Free-only10/day,15-second spacing and LA reset shown in IST. Preview uses synthetic credentials and AI cap0; no provider calls.
+
+## Verification evidence
+
+| Check | Result / evidence |
+|---|---|
+| Full current regression |45/45 PASS after the functional retry fix; later changes were scoped presentation/tests/docs only; private/phase26/final-current-tests.log. No skips. |
+| Lint / typecheck / default build |PASS; default-build-final.log. Default build was completed before restoring isolated synthetic preview. |
+| Native PostgreSQL17 |22/22 PASS; private/native-drills/mx4b8cfz/evidence.json. Fresh synthetic DBs, encryption/restore,010-016 preservation, independent transaction/row waits/replay/quota/reconciliation. No restored real DB used for tests. |
+| Actual current mobile/desktop Light/Dark |80 route/theme axe scans plus filled amount screenshots; final timestamps/result in refined/evidence.json. Thirteen widths320-1920,200%text/reflow, sticky actions in keyboard-sized viewport, System/OS/reduced motion,44px chart targets/privacy/drilldown. Final refreshed80-variant capture PASS, zero axe violations and no runtime errors. |
+| Actual error/read states |3/3 PASS; refined/state-evidence.json. Partial balances unavailable rather than zero; cleared-fault retry keeps month/hash; single and zero-category periods. No financial writes. |
+| Financial UI edges |4 scoped checks PASS, financial-edge-browser.json: four101-paise split methods, non-owner payer, separate debts/explicit netting/partial repayment/overpay rejection/max amount/long text. Replacement3/3 PASS: before/after/source void/stale concurrent edit/explicit category choice. Resumed selector cases are recorded, not claimed as uninterrupted runs. |
+| Existing broader browser |Comprehensive72axe/16gates; Stage3/4; SPA8 PASS incl lost-response exactly-once correction, record switching, discard/focus, auth/logout/expiry. These scopes are retained; not labelled fresh hosted tests. |
+| PWA |4/4 browser checks PASS: real timed route skeleton, manifest/assets, actual waiting-worker activation/reload with source restored, public-only offline cache/no private writes. Physical install/splash pending. |
+| Independent review |No unresolved demonstrated mandatory source/material visual findings in inspected scope. Reviewer personally ran targeted/1000 geometry distributions/24 currency reflow plus final182 theme/width/value cases/security audit; other test evidence inspected, not independently rerun. Final read-only retry source recheck passed. |
+| Dependency/security |npm audit0; compatible dev cross-spawn7.1.2. Source/history/configured-secret/personal-email/nonempty23-client-bundle audit PASS; Final staged source/history audit PASS:213 tracked files and23 real client bundles, configured-secret/personal-email/ignore checks clean; final documentation receives the same audit before commit. Heuristics do not prove absence of all secrets. |
+| Performance |Local390px4xCPU/150ms/1.6Mbps: HomeLCP1460ms,CLS0.00111; Insights1284ms,0. Not Lighthouse or physical phone. |
+
+Earlier locator/hidden Next Activity/native-required validation assumptions, fixture seed mistakes, sandbox EPERM, the retry failure and failed reflow attempts are preserved as history and are not labelled successful runs. No unresolved demonstrated application bug remains after the verified retry fix; owner/device and release gates remain.
+
+## Files, fixtures, migrations and preview
+
+Presentation: src/app/stash-polish.css, components/stash/{charts,avatar,composer,category-icon,preferences}, domain/bubble-layout.ts and existing route compositions. Recovery fix: src/app/error.tsx. Verification: scripts/stash-{polish,pwa-state,financial-edge,replacement,state}-browser.mjs, stash-mobile-measure.mjs, stash-review-gallery.mjs and scripts/local-smoke.mjs. Documentation: plan/progress/matrix/independent audit/release, docs/{SETUP,CHECKLIST,USER_GUIDE}. Review gallery and test data stay private/Git-ignored.
+
+014 (owner reads/appearance/recovery14),015 (private reviews/cancel identities/atomic personal correction),016 (catalog/Other protection) created in prior implementation and verified ONLY locally.001-013 unchanged; no new polish migration. Logical format14 restores13; ephemeral reviews excluded, permanent replay/quota retained. Old binaries accepting13 may need compatible recovery/export code on rollback; see release document.
+
+Open **http://127.0.0.1:3101/session** (then app127.0.0.1:3100). Both loopback only. Current fixture contains ordinary synthetic people/groups/varied-date spending and debts, last completed month2026-11; no technical regression rows. The separate --phase26-fixtures mode is for financial write tests only. Local session lasts24h; restart resets disposable local data.
+
+```powershell
+node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --visual-fixtures
+```
+
+Wait for Visual preview ready. New source requires a rebuild; --skip-build only reuses an unchanged marked synthetic build. Never preview with hosted credentials or expose ports. Screenshot gallery: private/phase26/refined/index.html, gallery-manifest.json; actual short recording: recordings/glass-privacy-theme.webm; artwork copied from actual public assets. Main screens have their capture-run timestamp; supplementary PWA/state/performance evidence has separate timestamps. No concept image is presented as implementation.
+
+## Exact next steps and blockers
+
+1. **Owner visual review**: open session and local gallery; review every primary/secondary route in Light/Dark, artwork/bubble layout and actual recording. Collect refinement feedback before major further changes. No engineering decision blocks the local preview.
+2. **Manual device/AT checks**: follow release document. Physical Android installation/standalone/splash/rotation/keyboard/back and real Narrator/NVDA/TalkBack operation are unverified; axe/accessibility snapshots are not equivalents. These two strict composite rows remain partial.
+3. Scope any later edits, rerun affected tests and obtain independent recheck. Source/screen audit currently has no mandatory unresolved finding. Keep local commits clean; never infer production permission.
+4. **Separate release approval required**: current production/main/schema/free-project drift checks; fresh encrypted SSL backup/isolated restore and014-016 upgrade with original fingerprints; secure archive/key separate off-device confirmation; authorized non-forced push/migration/deployment; actual hosted dashboard/Telegram/scheduler/quota/export smoke and safe synthetic cleanup. Preserve real records/quota/replay. No production acceptance document until this occurs.
+5. Phase3 remains unstarted.
+
+## Historical checkpoints (superseded by current status above)
+
+### Previous checkpoint record
 
 Updated December 1, 2026 (Asia/Kolkata). **PAUSED AT OWNER REVIEW CHECKPOINT. Local preview remains running. No production release authorized.**
 
@@ -11,6 +67,8 @@ First refinement checkpoint: new deterministic tangent-packed organic bubble lay
 Refinement verification: full current regression45/45 PASS without sandbox file-read interference (earlier run had EPERM reading unchanged zod locale; affected Telegram2/2 separately passed). Native22/22 PASS, fresh synthetic evidence mx4b8cfz. Independent2/2 targeted +1000 deterministic geometry distributions PASS and visual fixture reconciliation. Actual first screenshots inspected; remediated pale amount entry, end-date label collision, medium bubble contrast and sub44px targets (decorative proportional circles plus44px ranked drilldowns). Post-fix screenshots refreshed under private/phase26/polish. Expanded80-variant axe run initially found one avatar4.48:1 contrast; corrected to semantic text token. Form navigation test needed deliberate beforeunload acceptance after typing; script fixed. No production action/provider call. Need fresh current build/complete scans, financial edge/PWA/default artifact gates and final independent capture recheck before checkpoint.
 
 Second visual checkpoint:80 current route/theme axe variants PASS (zero violations), but full responsive gate found320px People tab min-content width and independent visual review found desktop hero cash overlap. Both corrected; a fresh build is running. Actual short chart/privacy/theme WebM saved. Critical dev cross-spawn advisory GHSA-ghv9-86vm-4v8m verified against maintainer/GitHub advisory; compatible npm audit fix --ignore-scripts updated7.0.6→7.1.2, zero vulnerabilities afterward. No force/major upgrade. New test scripts cover real visual80/zoom/recordings, financial four-method/netting/overpay UI, and authenticated fixture latency/PWA real update. Final-source/browser/asset audit still pending; no release-ready claim yet.
+
+Runtime checkpoint: refined evidence06:44:19 PASS80axe/nine widths/200%text/keyboard viewport/organic chart privacy, no runtime errors. Actual PWA4/4 gates PASS including real route skeleton and confirmed waiting-worker activation, source restored. Actual technical UI four split methods/101paise/non-owner payer, both loan directions, explicit netting, partial repayment/overpay rejection and max9999999999.99/long description500-note PASS. Shared replacement3/3 PASS: before-after/void lineage, concurrent note stale/no write, archived category native-required choice. Stage3/4 and SPA8 regressions PASS after refinement. A medium12/13-character money reflow gap was independently found; all money now wraps within constrained cards; independent isolated24 value/viewport cases PASS. This is presentation only. Default build and23-bundle audit PASS before that final CSS fix; rerunning default/current artifact gate next, then restore clean visual fixture/screenshots. Technical/visual fixtures remained separate. Final full45/45 regression, native22/22, zero dependency audit retained; last lint/types checks passed (test-only unused variable removed). No production actions.
 
 ## Current state and safety
 
@@ -59,7 +117,7 @@ Created014 Stash reads/appearance/recovery14,015 private web reviews/cancel tomb
 
 Reuse running fixture session36792, app127.0.0.1:3100 and synthetic auth127.0.0.1:3101. Open `http://127.0.0.1:3101/session`, then November2026 Home for richer sample charts. Synthetic session expires24hours after startup; restarts recreate disposable data. Owner review data (Alex/Sam/Riya, Flatmates, purchases/loan/borrow/partial repayment) was seeded only through loopback canonical RPCs and reconciled. No production records copied. Existing low-value edge fixtures remain identifiable.
 
-- Gallery/screenshots: `private/phase26/owner-review/index.html` and manifest; all actual built screens. Loading examples explicitly render the actual Loading source in isolation, not a proven timed route transition. Other screenshots are actual live preview routes.
+- Historical gallery/screenshots: `private/phase26/owner-review/index.html` and manifest; all actual built screens. Loading examples explicitly render the actual Loading source in isolation, not a proven timed route transition. Other screenshots are actual live preview routes.
 - Existing full matrix/screens: `private/phase26/screenshots/final-*`.
 - Source: `src/app`, `src/components/stash`, `src/domain/{stash,insights,web-entry,command-guide}.ts`, `src/server/stash*`,public Stash artwork/SW, new migrations and tests.
 - Docs: requirements matrix, independent/interim audits, `PHASE_2_6_RELEASE.md`, `docs/USER_GUIDE.md` local section16. Reference boards and all private evidence remain ignored.
@@ -71,3 +129,17 @@ Reuse running fixture session36792, app127.0.0.1:3100 and synthetic auth127.0.0.
 3. Run final current-source full tests, lint, types, default production build, dependency audit and staged source/history/nonempty public client artifact audit. Default build requires stopping preview; restore the synthetic preview afterward. No test may connect to production or call Gemini.
 4. Reconcile final matrix/docs and request independent final-commit/runtime-evidence recheck. Commit reviewed local checkpoints, clean tree; no push.
 5. After separate release approval only: current-production read-only drift/free binding check; fresh encrypted backup and isolated restored-copy upgrade/preservation; owner separate off-device archive/key confirmation; explicit non-forced push/014–016/deploy/hosted-smoke/cleanup authorization. Never restore over production or reset real ledger/quota. Do not create production acceptance until actually tested.
+
+Final state verification found a genuine recovery defect: error-boundary reset reused a failed server payload after the isolated read fault cleared. Changed Try again to reload the current read-only URL, preserving filters and requesting a fresh server response. Final default build, lint/types/full suite and actual state/screenshot reruns are in progress; this fix is not yet called verified. No production action.
+
+Final retry fix VERIFIED on rebuilt synthetic preview: cleared fault + Try again reload passes while preserving explicit month query and calendar hash; actual partial fetch, single-category and zero-spending states PASS3/3. Final default build PASS; lint/type/full suite PASS45/45. Final80 route/theme screenshots/axe refresh is running. Independent retry source review found no mandatory issue.
+
+Final visual recheck caught normal Home balance decimals wrapping after broad rare-value reflow. Scoped container-relative sizing now targets only Home balance summaries while keeping maximum-value wrapping. Added actual normal-value one-line browser assertions; independent reviewer identified the same issue. Rebuilt screenshots and currency recheck pending; do not close this finding yet.
+
+Intermediate-width follow-up reproduced the old two-card side grid squeezing People at1024-1250 and a font-floor issue at1280. Scoped side grid now uses one card per row, balance cells auto-stack when narrow while retaining16px minimum financial text. Candidate styles passed12 actual-page width checks before rebuild; this injected-style result is not called built evidence. Added permanent intermediate-width/ordinary-decimal assertions. Final build/captures pending again.
+
+Final rebuilt checkpoint:80 route/theme axe scans PASS with zero violations/no runtime errors; all13 widths including1024/1100/1200/1250/1280/1366 pass ordinary one-line balance assertions, additional intermediate desktop captures saved. Final actual state3/3 and default build PASS. Independent source/isolated layouts PASS182; final built visual evidence sent for independent closure. Gallery regenerated from actual final captures; no further app source changes planned. Final staged audit already passed213files/23client bundles and will rerun after documentation reconciliation.
+
+Final main capture timestamp (UTC): 2026-12-01T11:37:01.555Z. Actual main capture contains91 images (80 route/theme variants, four filled amounts and seven interaction/intermediate states); combined gallery98 actual screenshots plus8 shipped artwork assets and one named short interaction recording. Final lint PASS. Running preview remains loopback-only on3100/3101.
+
+Independent final closure received: reviewer directly reopened final Home1024/1280/1366Dark and1440Light/Dark, confirmed readable complete balances and read the final13-width/80axe/state3 artifacts. No unresolved demonstrated mandatory source/material visual finding remains in the reviewed source snapshot, now saved as c714c2a. Own182 isolated renders and inspected implementation runs are distinguished in audit. Only owner/device/AT/production gates remain. This completed local checkpoint contains no further application edits.

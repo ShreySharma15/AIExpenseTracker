@@ -160,13 +160,16 @@ Gate passed: backup/approval/deployment/mandatory hosted acceptance and cleanup 
 
 Gate: all three phases tested, remaining limitations documented, live behavior verified. Never equate a passing build with production readiness.
 
-## Phase 2.6 — Stash local owner-review checkpoint (December 1, 2026)
+## Phase 2.6 - refined local review checkpoint (December 1, 2026)
 
-- [x] All major local Stash pages and core financial workflows implemented; original brand/icons, Light/Dark/System, privacy, responsive navigation, deterministic charts/reports, People/groups/catalog/settings/help/export.
-- [x] Last full suite44/44; native synthetic PostgreSQL22/22; built HTTP and core financial/People browsers passed. Comprehensive72 axe variants zero violations/16 gates and SPA8 gates passed. These scopes do not certify all final-source release checks.
-- [x] Genuine independent source and72-screen visual review performed; demonstrated mandatory findings fixed/rechecked. Audit records its own executions versus implementation-run evidence.
-- [ ] Complete remaining composite requirements and final current-source regression/default build/nonempty-artifact audit; reconcile final independent runtime/commit signoff.
-- [ ] Owner visual approval. Work paused at owner's request; local synthetic preview remains running. Matrix conservatively counts42/63 groups locally verified (67%);17 partial,4 owner/release gated.
-- [ ] Separate production authorization, fresh backup/isolated restore and014–016 upgrade/preservation, off-device archive/key confirmation, push/deploy/hosted checks. None authorized or performed.
+- [x] All primary and secondary Stash screens implemented locally; original brand/assets, Light/Dark/System/privacy, organic proportional glass bubbles, compact dashboard/history, People/groups and financial forms, catalog/learning/settings/export/help.
+- [x] Actual four-method splits/non-owner payer/explicit netting/partial repayment/overpay rejection/replacement/archived category/stale source browser cases; long/max money reflow. Canonical integer-paise financial behavior preserved.
+- [x] Current regression45/45; native synthetic PostgreSQL22/22; lint/types/default production build; dependency audit0. Final current-source route/theme screenshots and80axe variants refreshed; zero violations and no runtime errors.
+- [x] Actual loading/offline/partial/error/retry/zero/single states. Fixed real Try again recovery to request fresh server data while preserving filters. PWA manifest/actual worker update/public-only offline tests pass. Browser9width/200%text/reduced-motion/privacy and prior logout/expiry/SPA8 tests pass.
+- [x] Genuine independent source/visual review and scoped retry recheck; no unresolved demonstrated mandatory finding in reviewed scope. Source/history/personal-email/configured-secret/real client-artifact audit passes; private evidence ignored.
+- [x] Reproducible separate visual versus technical fixtures; actual screen gallery/artwork/short interaction recording and release/rollback/manual steps documented.
+- [ ] Physical installation/standalone/splash/rotation/keyboard check (W01); actual Narrator/NVDA/TalkBack check (W02). Not proven by Chromium emulation/axe.
+- [ ] Owner visual acceptance (R03). Strict matrix57/63 fully local groups=90% rounded;2 partial,4 owner/release gates. This is not90% production acceptance.
+- [ ] Separate production authorization, fresh backup/isolated restore and014-016 preservation, off-device archive/key confirmation, push/deploy/hosted acceptance. None authorized/performed; Phase3 unstarted.
 
-See ../PHASE_2_6_PROGRESS.md, ../PHASE_2_6_REQUIREMENTS_MATRIX.md, ../PHASE_2_6_RELEASE.md and USER_GUIDE.md section16. Production remains Phase2.5; Phase3 unstarted.
+See ../PHASE_2_6_PROGRESS.md, ../PHASE_2_6_REQUIREMENTS_MATRIX.md, ../PHASE_2_6_INDEPENDENT_AUDIT.md, ../PHASE_2_6_RELEASE.md and USER_GUIDE.md section16. Historical Phase1/2/2.5 completion above is unchanged.

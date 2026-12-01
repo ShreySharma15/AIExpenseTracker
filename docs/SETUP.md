@@ -230,6 +230,16 @@ After explicit production approval:
 3. Verify an owner-only People & Groups session and a synthetic split, loan, and repayment in production. Verify one Telegram draft saves once, a cancelled draft saves nothing, and ledger totals reconcile. Void the synthetic repayment first, then its source.
 4. To pause the rollout, unset the flag and redeploy. Keep the additive migrations and all recorded audit history.
 
-## Stash Phase 2.6 local preview — paused for owner review
+## Stash Phase 2.6 local preview - refined owner review
 
-No production migration/deployment is authorized. Reuse the isolated preview at http://127.0.0.1:3101/session (app http://127.0.0.1:3100/), or run `node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --phase26-fixtures`. This explicitly synthetic loopback fixture blanks hosted credentials and pauses local AI. Never point preview writes at production. See [release/rollback and future014–016 instructions](../PHASE_2_6_RELEASE.md), [progress](../PHASE_2_6_PROGRESS.md) and [local user guide](USER_GUIDE.md#16-stash-phase-26--local-preview). Existing production usage, webhook, quota and services remain unchanged.
+No production migration/deployment is authorized. Open http://127.0.0.1:3101/session (app http://127.0.0.1:3100/), or start the disposable synthetic preview:
+
+```powershell
+node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --visual-fixtures
+```
+
+Wait for **Visual preview ready**. This mode uses ordinary synthetic people/groups/varied-date records and pauses local AI; it blanks hosted credentials and binds only to loopback. Do not expose ports. The separate --phase26-fixtures mode is for technical regression/write tests, never the owner visual gallery. New source requires rebuild. Browser sessions expire24h after fixture startup. Restarting clears only disposable data.
+
+Current evidence: regression45/45, native22/22, lint/types/default build, dependency0, source/history/nonempty client audit, actual80 route/theme axe variants and state/PWA/financial/replacement/SPA checks. Full exact scopes/timestamps are recorded in progress/matrix and private/phase26/refined/evidence.json. Gallery: private/phase26/refined/index.html; short actual interaction recording under recordings/glass-privacy-theme.webm. Private artifacts remain ignored.
+
+Owner approval, real device install/splash and actual screen-reader checks remain open. See [release and manual device steps](../PHASE_2_6_RELEASE.md), [progress](../PHASE_2_6_PROGRESS.md) and [local user guide](USER_GUIDE.md#16-stash-phase-26--local-preview). Production records/Auth/webhook/scheduler/Gemini model10/day15seconds and all services remain unchanged. Local014-016 migrations require a separately approved fresh production backup/recovery/preservation/release procedure. Never repeat historical clean-start reset or restore over production. Phase3 unstarted.

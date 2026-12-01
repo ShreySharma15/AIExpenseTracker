@@ -600,6 +600,10 @@ This guide follows the actual [dashboard](../src/app/page.tsx), [personal action
 
 ## 16. Stash Phase 2.6 — local preview
 
+The December 1 refinement adds organic proportional glass circles, semantic category colours, two-letter contact initials, centred desktop entry dialogs and sticky form actions. Tiny circles remain visual only when they would be smaller than a44px touch target; use the full-size ranked category links below them. The chart shows the largest categories, with the exact complete breakdown retained. Search all active categories from the entry form; optional notes expand when needed. Light/Dark/System and privacy affect the same data, never the stored calculations.
+
+For the dedicated realistic preview, start the existing local fixture with `--visual-fixtures` instead of `--phase26-fixtures`. Visual data and technical regression records are seeded into separate disposable database instances. The visual session opens the last completed month automatically so that varied-date charts remain meaningful even on the first day of a new month. Reopening/restarting this fixture discards only local synthetic records.
+
 This section describes implemented local code. It becomes production guidance only after your visual review and a separately approved release. Your real website, Telegram bot and financial data have not been changed during this work.
 
 Open **http://127.0.0.1:3101/session** while the local fixture is running. It opens Stash on **http://127.0.0.1:3100/** with clearly synthetic records. Do not enter your production password. See [restart instructions and release safeguards](../PHASE_2_6_RELEASE.md).

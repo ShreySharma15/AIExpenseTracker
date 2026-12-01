@@ -1,6 +1,6 @@
 # Stash — Phase 2.6 implementation plan
 
-**Status:** Owner-approved scope and visual direction; implementation not started.  
+**Status:** Owner-approved specification; local implementation and refinement completed to review checkpoint. Owner/device and production gates remain open; see the requirements matrix and progress document.
 **Baseline:** Live Phase 2.5, including subsequent clean-start and real usage.  
 **Purpose:** Master implementation and acceptance specification for Codex. This document does not authorize production changes.
 

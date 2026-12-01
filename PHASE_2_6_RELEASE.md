@@ -9,10 +9,12 @@ Use `http://127.0.0.1:3101/session` while the isolated preview is running; it op
 To restart from the repository in PowerShell:
 
 ```powershell
-node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --phase26-fixtures
+node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --visual-fixtures
 ```
 
-Wait for “Local HTTP smoke passed”, then open the session URL. Restarting discards this fixture, recreates only synthetic records and rebuilds the app. The script explicitly blanks hosted environment values; Gemini is paused locally with cap 0, with the unchanged 10/day policy explained in Settings. Do not use `npm run dev` with production credentials to create preview records.
+Wait for “Visual preview ready”, then open the session URL. Restarting discards this fixture, recreates only synthetic records and rebuilds the app. The script explicitly blanks hosted environment values; Gemini is paused locally with cap 0, with the unchanged 10/day policy explained in Settings. Do not use `npm run dev` with production credentials to create preview records.
+
+For the refined visual fixture the ready message is **“Visual preview ready”**. It contains ordinary synthetic contacts, groups and varied-date expenses, never technical regression names. `--phase26-fixtures` is reserved for the separate disposable regression environment and its write tests. Both modes keep hosted credentials blank and bind only to loopback. New source always requires a rebuild; `--skip-build` is only for restarting the already marked same-source synthetic build, never for a default/production-credential build.
 
 Sanitized screenshots and machine evidence are ignored under `private/phase26/`; native recovery/concurrency evidence is under `private/native-drills/`. Supplied reference boards are local and ignored because they include personal imagery. Do not add these inputs, private exports, backups, logs or keys to Git.
 
@@ -61,3 +63,21 @@ Retain additive schema and every legitimate new record. Redeploy a reviewed comp
 Recovery format 14 accepts old format 13 in the new code. An older deployed app that accepts only format 13 may not generate/validate the new logical export after migration014. A rollback must therefore retain the new compatible recovery/export code or use the reviewed current local backup tooling, and explicitly verify exports. Do not claim full old-binary compatibility for the logical-export path. Financial source tables and existing Telegram financial RPCs remain compatible.
 
 Current source/audit/evidence status is maintained in `PHASE_2_6_PROGRESS.md`, `PHASE_2_6_REQUIREMENTS_MATRIX.md` and `PHASE_2_6_INDEPENDENT_AUDIT.md`. Any pending or failed gate remains a release blocker.
+
+## Refined visual comparison and review artifacts
+
+The implementation follows the reference blue gradient/layered hero, flowing-S identity, compact mobile navigation and desktop sidebar, semantic action icons, financial hierarchy and circular glass depth. It uses deterministic proportional tangent packing instead of rigid stacks. Tiny circles keep correct area but use a ranked accessible drilldown; exact amounts/percentages always come from canonical reports. There are no dark rectangular label plates. Dark/System are original consistent adaptations of the approved Light direction.
+
+Intentional differences: real expense/share/cash/debt semantics replace fictional bank balances; original initials replace reference photos; no unsupported notifications/banking/premium controls. Full data tables/ranked fallbacks, category searches and collapsible policy/recovery details remain where accessibility/security requires them. The compositions of secondary screens and the original Stash artwork still need owner visual acceptance; source review is not aesthetic approval.
+
+Actual built gallery: private/phase26/refined/index.html and gallery-manifest.json; every major mobile/desktop Light/Dark route, filled amounts and supplementary actual loading/error/partial/offline/privacy/empty/zero/single states. The gallery shows copied shipped icon/wordmark assets and a short actual glass/privacy/theme recording, not generated concepts. Different supplemental evidence has its own timestamp. Regenerate the local index with node scripts/stash-review-gallery.mjs after successful capture. Screenshot inputs/recordings/evidence are ignored, not public repository content.
+
+## Remaining manual device and assistive-technology steps
+
+1. Review the desktop preview through http://127.0.0.1:3101/session. In a supported browser, inspect Install Stash and the installed standalone window: icon/maskable crop, name, splash, start URL, Light/Dark/System and offline public-only message. Never install a production build as evidence of these unshipped changes.
+2. For a physical Android test without exposing loopback to the LAN, use an already authorized USB-debugging connection and available Android platform tools. Run adb reverse tcp:3100 tcp:3100 and adb reverse tcp:3101 tcp:3101, then visit http://127.0.0.1:3101/session in phone Chrome. Both mappings target only the disposable synthetic fixture. If unavailable, keep the physical check pending; do not change hosted configuration or purchase a service.
+3. On the phone, install/add Stash where supported; launch standalone and verify icon/splash, floating navigation safe area, rotation, keyboard-open amount/note editing, reachable sticky Save/Cancel and Back/discard. Use synthetic data only. Check offline blocks writes and shows no cached financial history. Remove USB mappings afterward with adb reverse --remove tcp:3100 and adb reverse --remove tcp:3101. These steps have not been executed by the automated Chromium suites.
+4. On Windows, start built-in Narrator with Windows+Ctrl+Enter (or use an already installed NVDA). With synthetic preview, traverse skip link/navigation/headings, open Add, inspect field names/errors, Tab/Shift+Tab/Escape focus/trap/return, then Insights selection/ranked drilldown and Hide amounts. Values must be masked in accessible output. Verify equivalent behavior with TalkBack if testing Android. Stop Narrator with the same shortcut. Record actual results; axe and ariaSnapshot are not actual screen-reader use.
+5. Send owner visual feedback and the device/assistive results before further major changes. Physical checks plus owner acceptance remain gates; no production action follows automatically.
+
+Local source/verification checkpoint: c714c2a on codex/phase-2-6, preceded by visual-system60438b0. Final independent review closed the ordinary-balance finding after actual intermediate desktop screenshots and182 independent isolated theme/width/value cases. The owner/device/AT/production gates above remain open. No production changes or push occurred.
