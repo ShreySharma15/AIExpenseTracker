@@ -36,7 +36,8 @@ export function AppearanceControls() {
         <button
           className="icon-button"
           aria-label={hidden ? "Show amounts" : "Hide amounts"}
-          aria-pressed={hidden}
+          role="switch"
+          aria-checked={hidden}
           onClick={() => setHidden(!hidden)}
         >
           {hidden ? <EyeOff /> : <Eye />}

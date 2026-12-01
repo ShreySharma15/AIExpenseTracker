@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -16,7 +17,6 @@ import { Money } from "@/components/stash/preferences";
 import { MonthPicker } from "@/components/stash/month-picker";
 import { Transactions } from "@/components/stash/transactions";
 import { CategoryChart, DailyChart } from "@/components/stash/charts";
-import { PersonalForm } from "@/components/stash/personal-form";
 import { CategoryIcon } from "@/components/stash/category-icon";
 import { Avatar } from "@/components/stash/avatar";
 
@@ -27,8 +27,8 @@ export default async function Home({
   searchParams: Promise<Query>;
 }) {
   const query = await searchParams;
-  const { data, prior, range, balances, context, groups } =
-    await stashData(query);
+  if (query.add === "personal") redirect("/add?kind=personal_add");
+  const { data, prior, range, balances, groups } = await stashData(query);
   return (
     <main>
       {(query.saved || query.invalid || query.failed || query.stale) && (
@@ -276,21 +276,6 @@ export default async function Home({
           </section>
         </div>
       </div>
-      {query.add === "personal" && (
-        <section id="new-expense" className="card personal-entry">
-          <header className="section-heading">
-            <h2>New expense</h2>
-            <Link href="/" className="text-link">
-              Cancel
-            </Link>
-          </header>
-          <PersonalForm
-            month={range.month}
-            today={range.today}
-            categories={context.categories}
-          />
-        </section>
-      )}
     </main>
   );
 }

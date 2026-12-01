@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { X, Plus, Check, ArrowLeft } from "lucide-react";
 import { submitStash } from "@/app/add/actions";
 import { allocateShares, splitValue, type SplitMethod } from "@/domain/splits";
-import { parsePaise } from "@/domain/money";
+import { parsePaise, decimalPaise } from "@/domain/money";
 import { shiftCalendarDay } from "@/domain/reporting";
 import {
   inferCategory,
@@ -14,7 +14,9 @@ import {
 } from "@/domain/categories";
 import type { WebKind, WebState } from "@/domain/web-entry";
 import { Money, usePreferences } from "./preferences";
+import { MobileDetails } from "./mobile-details";
 import { CategoryIcon } from "./category-icon";
+import { entryReadiness, type EntryField } from "@/domain/entry-readiness";
 import { useDiscardGuard } from "./use-discard-guard";
 
 export type ComposerPerson = {
@@ -93,6 +95,12 @@ export function Composer({
     [request, setRequest] = useState(initialRequest),
     [state, setState] = useState<WebState>({ status: "editing" }),
     [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<EntryField, boolean>>>(
+    {},
+  );
+  const debtRequest = useRef(0),
+    directoryRequest = useRef(0),
+    amountExplicit = useRef(false);
   const groups = initialGroups.map((g) =>
     g.id === state.dependencies?.group?.id
       ? {
@@ -183,7 +191,20 @@ export function Composer({
       state.status === "pending" ||
       (state.status === "error" && Boolean(state.token));
   const dirty = Boolean(
-    amount || description || note || newPeople.length || review,
+    amount ||
+    description ||
+    note ||
+    coverage ||
+    newName ||
+    newPeople.length ||
+    review ||
+    Object.values(allocations).some((v) => v.trim()) ||
+    person !== initialPerson ||
+    kind !== initialKind ||
+    date !== today ||
+    categoryChosen ||
+    group !== initialGroup ||
+    chosen.length > 1,
   );
   useDiscardGuard(
     dirty && state.status !== "saved" && state.status !== "cancelled",
@@ -223,12 +244,12 @@ export function Composer({
       parsed = parsePaise(amount);
       if (kind === "shared") {
         if (
-          chosen.length < 2 ||
+          chosen.length < 2 || chosen.length>20 ||
           !chosen.includes("self") ||
           !chosen.includes(payer)
         )
           throw Error(
-            "Include Me and a payer among at least two participants.",
+            "Choose 2 to 20 participants, including Me and the payer.",
           );
         if (selected.length !== chosen.length)
           throw Error(
@@ -259,15 +280,33 @@ export function Composer({
       }
     } else {
       const selectedDebts = debts.filter((d) => allocations[d.id]?.trim());
+      if (selectedDebts.length > 20)
+        throw Error(
+          "Choose up to 20 debts per transaction. Record another payment for the rest.",
+        );
       if (!person || !selectedDebts.length)
-        throw Error("Choose a person and enter explicit allocations.");
+        throw Error(
+          person
+            ? "Enter how much to apply to the debts below."
+            : "Choose a contact to see outstanding amounts.",
+        );
       for (const debt of selectedDebts) {
         const n = parsePaise(allocations[debt.id]);
         if (n > BigInt(debt.remaining_paise))
-          throw Error("An allocation exceeds the outstanding debt.");
+          throw Error(
+            "A payment is larger than the remaining amount on a selected debt. Reduce that allocation or refresh outstanding amounts.",
+          );
         if (debt.direction === "receivable") receiveTotal += n;
         else payTotal += n;
       }
+      if (
+        kind !== "net" &&
+        amount.trim() &&
+        parsePaise(amount) !== (kind === "receive" ? receiveTotal : payTotal)
+      )
+        throw Error(
+          "The amounts applied to debts must add up to the payment amount.",
+        );
       if (
         (kind === "receive" && payTotal > 0n) ||
         (kind === "repay" && receiveTotal > 0n)
@@ -287,9 +326,85 @@ export function Composer({
       kind === "net" ||
       d.direction === (kind === "receive" ? "receivable" : "payable"),
   );
+  const readiness = entryReadiness({
+    kind,
+    amount,
+    description,
+    date,
+    category: Boolean(
+      context.categories.find((c) => c.id === category && !c.archived),
+    ),
+    person: Boolean(personRow),
+    note,
+    coverage,
+    financialWarning: warning,
+    loading: directoryBusy,
+    dependencyError: settlement ? directoryError : undefined,
+  });
+  const fieldError = (field: EntryField) =>
+    touched[field] && readiness.fields[field] ? (
+      <small id={"error-" + field} className="field-error">
+        {readiness.fields[field]}
+      </small>
+    ) : null;
+  const terminal = ["cancelled", "expired", "stale", "closed"].includes(
+    state.status,
+  );
+  const selectedAllocations = debts.filter((d) => allocations[d.id]?.trim());
+  function changeAllocation(id: string, value: string) {
+    const next = { ...allocations, [id]: value };
+    setAllocations(next);
+    if (kind !== "net" && (!amountExplicit.current || eligible.length === 1)) {
+      try {
+        const total = eligible.reduce(
+          (n, d) => n + (next[d.id]?.trim() ? parsePaise(next[d.id]) : 0n),
+          0n,
+        );
+        setAmount(total ? decimalPaise(total) : "");
+      } catch {
+        /* Keep entered allocation visible for inline correction. */
+      }
+    }
+  }
+  function changeAmount(value: string) {
+    setAmount(value);
+    amountExplicit.current = true;
+    if (settlement && kind !== "net" && eligible.length === 1)
+      setAllocations({ [eligible[0].id]: value });
+  }
+  function fullSettlement() {
+    if (
+      directoryBusy ||
+      kind === "net" ||
+      debtTotal > debts.length ||
+      eligible.length > 20
+    )
+      return;
+    setAllocations(
+      Object.fromEntries(
+        eligible.map((d) => [d.id, decimalPaise(d.remaining_paise)]),
+      ),
+    );
+    setAmount(
+      decimalPaise(
+        eligible.reduce((n, d) => n + BigInt(d.remaining_paise), 0n),
+      ),
+    );
+    amountExplicit.current = true;
+  }
+  useEffect(() => {
+    if (review || state.status === "saved") {
+      modal.current?.scrollTo({ top: 0 });
+      modal.current
+        ?.querySelector<HTMLElement>(
+          review ? "#review-title" : ".saved-state h3",
+        )
+        ?.focus({ preventScroll: true });
+    }
+  }, [review, state.status]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (!review && !readiness.ready)) return;
     const native = event.nativeEvent as SubmitEvent,
       form = new FormData(
         event.currentTarget,
@@ -370,6 +485,7 @@ export function Composer({
         return;
       }
     }
+    if (settlement && person) await selectPerson(person, true);
     setState({ status: "editing", dependencies: state.dependencies });
     setRequest(crypto.randomUUID());
   }
@@ -388,6 +504,7 @@ export function Composer({
     }
   }
   async function loadDirectory(query: string, offset = 0) {
+    const sequence = ++directoryRequest.current;
     setDirectoryBusy(true);
     setDirectoryError("");
     try {
@@ -403,23 +520,36 @@ export function Composer({
       );
       if (!r.ok) throw Error();
       const result = await r.json();
+      if (sequence !== directoryRequest.current) return;
       setPeople((old) => [
         ...new Map([...old, ...result.items].map((p) => [p.id, p])).values(),
       ]);
       setDirectoryOffset(offset + 20);
       setDirectoryMore(result.total > offset + 20);
     } catch {
+      if (sequence !== directoryRequest.current) return;
       setDirectoryError(
         "Contacts unavailable. Retry the search; no data was changed.",
       );
     } finally {
-      setDirectoryBusy(false);
+      if (sequence === directoryRequest.current) setDirectoryBusy(false);
     }
   }
-  async function selectPerson(id: string) {
+  async function selectPerson(id: string, preserve = false) {
     setPerson(id);
-    setAllocations({});
+    if (settlement && !preserve) {
+      setAllocations({});
+      setAmount("");
+      amountExplicit.current = false;
+    }
     if (!settlement) return;
+    const sequence = ++debtRequest.current;
+    setDebts([]);
+    setDebtTotal(0);
+    if (!id) {
+      setDirectoryBusy(false);
+      return;
+    }
     setDirectoryBusy(true);
     setDirectoryError("");
     try {
@@ -430,18 +560,25 @@ export function Composer({
       );
       if (!r.ok) throw Error();
       const result = await r.json();
+      if (sequence !== debtRequest.current) return;
       setDebts(result.items);
+      if (result.balance)
+        setPeople((old) =>
+          old.map((p) => (p.id === id ? { ...p, ...result.balance } : p)),
+        );
       setDebtTotal(result.total);
     } catch {
+      if (sequence !== debtRequest.current) return;
       setDebts([]);
       setDirectoryError(
         "Outstanding debts unavailable. Retry before recording a payment.",
       );
     } finally {
-      setDirectoryBusy(false);
+      if (sequence === debtRequest.current) setDirectoryBusy(false);
     }
   }
   async function moreDebts() {
+    const sequence=debtRequest.current;
     setDirectoryBusy(true);
     try {
       const r = await fetch(
@@ -455,16 +592,18 @@ export function Composer({
       );
       if (!r.ok) throw Error();
       const result = await r.json();
+      if(sequence!==debtRequest.current)return;
       setDebts((old) => [
         ...new Map([...old, ...result.items].map((d) => [d.id, d])).values(),
       ]);
       setDebtTotal(result.total);
     } catch {
+      if(sequence!==debtRequest.current)return;
       setDirectoryError(
         "Could not load additional obligations. Existing allocations are retained.",
       );
     } finally {
-      setDirectoryBusy(false);
+      if(sequence===debtRequest.current)setDirectoryBusy(false);
     }
   }
   function addOneTime() {
@@ -487,6 +626,9 @@ export function Composer({
     <dialog
       ref={modal}
       className="composer-dialog"
+      data-step={
+        state.status === "saved" ? "saved" : review ? "review" : "entry"
+      }
       aria-labelledby="composer-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -518,8 +660,21 @@ export function Composer({
           <span className="success-orb">
             <Check size={30} />
           </span>
-          <h3>Saved to your Stash</h3>
-          <p>Your ledger confirmed this transaction.</p>
+          <h3 tabIndex={-1}>Saved to your Stash</h3>
+          <p>
+            <Money
+              value={
+                settlement
+                  ? kind === "repay"
+                    ? payTotal
+                    : receiveTotal
+                  : parsed
+              }
+            />
+            <br />
+            {description}
+          </p>
+          <small>Your ledger confirmed this transaction.</small>
           <div className="button-row">
             <Link
               className="primary"
@@ -528,13 +683,47 @@ export function Composer({
             >
               View transaction
             </Link>
+            <Link
+              className="secondary"
+              href={`/transactions?month=${date.slice(0, 7)}&detail=${state.result?.id ?? state.result?.ids?.[0] ?? ""}&undo=1#void-transaction`}
+              onClick={() => modal.current?.close()}
+            >
+              Undo
+            </Link>
             <button className="secondary" onClick={() => void close()}>
               Done
             </button>
           </div>
         </section>
       ) : (
-        <form onSubmit={submit}>
+        <form
+          onSubmit={submit}
+          onBlurCapture={(event) => {
+            const target = event.target;
+            if (!(
+              target instanceof HTMLInputElement ||
+              target instanceof HTMLSelectElement ||
+              target instanceof HTMLTextAreaElement
+            ))
+              return;
+            const key = target.name?.startsWith("allocation_")
+              ? "allocations"
+              : target.name === "category_id"
+                ? "category"
+                : target.name;
+            if (key) setTouched((old) => ({ ...old, [key]: true }));
+          }}
+        >
+          <input
+            type="hidden"
+            name="duplicate_ids"
+            value={JSON.stringify(state.duplicates?.map((d) => d.id) ?? [])}
+          />
+          {!review && (
+            <p className="form-guidance">
+              Required fields are shown below. Notes and coverage are optional.
+            </p>
+          )}
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="request" value={request} />
           {state.token && (
@@ -591,7 +780,7 @@ export function Composer({
           )}
           <fieldset disabled={busy || review} className="composer-fields">
             <legend className="sr-only">Transaction inputs</legend>
-            {!settlement && (
+            {kind !== "net" && (
               <label>
                 Amount (₹)
                 <input
@@ -599,11 +788,20 @@ export function Composer({
                   inputMode="decimal"
                   className="amount-input"
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={(e) => changeAmount(e.target.value)}
                   placeholder="0.00"
                   pattern="[0-9]{1,10}(\.[0-9]{1,2})?"
                   required
+                  aria-invalid={Boolean(
+                    touched.amount && readiness.fields.amount,
+                  )}
+                  aria-describedby={
+                    touched.amount && readiness.fields.amount
+                      ? "error-amount"
+                      : undefined
+                  }
                 />
+                {fieldError("amount")}
               </label>
             )}
             <label>
@@ -618,6 +816,14 @@ export function Composer({
                     if (suggestion) setCategory(suggestion.id);
                   }
                 }}
+                aria-invalid={Boolean(
+                  touched.description && readiness.fields.description,
+                )}
+                aria-describedby={
+                  touched.description && readiness.fields.description
+                    ? "error-description"
+                    : undefined
+                }
                 maxLength={200}
                 placeholder={
                   settlement ? "e.g. Lunch repayment" : "e.g. Lunch, groceries"
@@ -625,6 +831,7 @@ export function Composer({
                 required
               />
             </label>
+            {fieldError("description")}
             {(kind === "personal_add" || kind === "shared") && (
               <>
                 <label>
@@ -651,47 +858,51 @@ export function Composer({
                         </option>
                       ))}
                   </select>
+                  {fieldError("category")}
                 </label>
-                <div
-                  className="category-chips"
-                  aria-label="Quick category choice"
-                >
-                  {context.categories
-                    .filter((c) => !c.archived)
-                    .filter(
-                      (c) =>
-                        !categorySearch ||
-                        normalizeLabel(c.name).includes(
-                          normalizeLabel(categorySearch),
-                        ),
-                    )
-                    .slice(0, categorySearch ? 20 : 8)
-                    .map((c) => (
-                      <button
-                        type="button"
-                        key={c.id}
-                        className={category === c.id ? "chosen" : ""}
-                        aria-pressed={category === c.id}
-                        onClick={() => {
-                          setCategory(c.id);
-                          setCategoryChosen(true);
-                        }}
-                      >
-                        <CategoryIcon name={c.name} />
-                        <span>{c.name}</span>
-                      </button>
-                    ))}
-                </div>
-                <label className="category-find">
-                  Find a category
-                  <input
-                    type="search"
-                    value={categorySearch}
-                    onChange={(e) => setCategorySearch(e.target.value)}
-                    maxLength={80}
-                    placeholder="Search all active categories"
-                  />
-                </label>
+                <details className="category-picker">
+                  <summary>Browse or search categories</summary>
+                  <div
+                    className="category-chips"
+                    aria-label="Quick category choice"
+                  >
+                    {context.categories
+                      .filter((c) => !c.archived)
+                      .filter(
+                        (c) =>
+                          !categorySearch ||
+                          normalizeLabel(c.name).includes(
+                            normalizeLabel(categorySearch),
+                          ),
+                      )
+                      .slice(0, categorySearch ? 20 : 8)
+                      .map((c) => (
+                        <button
+                          type="button"
+                          key={c.id}
+                          className={category === c.id ? "chosen" : ""}
+                          aria-pressed={category === c.id}
+                          onClick={() => {
+                            setCategory(c.id);
+                            setCategoryChosen(true);
+                          }}
+                        >
+                          <CategoryIcon name={c.name} />
+                          <span>{c.name}</span>
+                        </button>
+                      ))}
+                  </div>
+                  <label className="category-find">
+                    Find a category
+                    <input
+                      type="search"
+                      value={categorySearch}
+                      onChange={(e) => setCategorySearch(e.target.value)}
+                      maxLength={80}
+                      placeholder="Search all active categories"
+                    />
+                  </label>
+                </details>
               </>
             )}
             {kind !== "personal_add" && (
@@ -783,64 +994,71 @@ export function Composer({
                     Refresh selected group participants
                   </button>
                 )}
-                <fieldset>
-                  <legend>Participants · include Me and the payer</legend>
-                  <div className="participant-grid">
-                    {participants
-                      .filter(
-                        (p) =>
-                          p.id === "self" ||
-                          newPeople.some((n) => n.id === p.id) ||
-                          !people.find((c) => c.id === p.id)?.archived_at ||
-                          chosen.includes(p.id),
-                      )
-                      .map((p) => (
-                        <label key={p.id}>
-                          <input
-                            type="checkbox"
-                            value={p.id}
-                            checked={chosen.includes(p.id)}
-                            disabled={p.id === "self"}
-                            onChange={(e) =>
-                              setChosen(
-                                e.target.checked
-                                  ? [...chosen, p.id]
-                                  : chosen.filter((id) => id !== p.id),
-                              )
-                            }
-                          />
-                          {p.name}
-                        </label>
-                      ))}
+                <MobileDetails
+                  title={`Participants · ${chosen.length} selected`}
+                >
+                  <fieldset>
+                    <legend>Participants · include Me and the payer</legend>
+                    <div className="participant-grid">
+                      {participants
+                        .filter(
+                          (p) =>
+                            p.id === "self" ||
+                            newPeople.some((n) => n.id === p.id) ||
+                            !people.find((c) => c.id === p.id)?.archived_at ||
+                            chosen.includes(p.id),
+                        )
+                        .map((p) => (
+                          <label key={p.id}>
+                            <input
+                              type="checkbox"
+                              value={p.id}
+                              checked={chosen.includes(p.id)}
+                              disabled={p.id === "self"}
+                              onChange={(e) =>
+                                setChosen(
+                                  e.target.checked
+                                    ? [...chosen, p.id]
+                                    : chosen.filter((id) => id !== p.id),
+                                )
+                              }
+                            />
+                            {p.name}
+                          </label>
+                        ))}
+                    </div>
+                    {chosen.map((id) => (
+                      <input
+                        key={id}
+                        type="hidden"
+                        name="participant"
+                        value={id}
+                      />
+                    ))}
+                  </fieldset>
+                </MobileDetails>
+                <details className="optional-participant">
+                  <summary>Add a one-time participant (optional)</summary>
+                  <div className="one-time-entry">
+                    <label>
+                      One-time participant
+                      <input
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        maxLength={80}
+                        placeholder="Name — created only after Save"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="secondary"
+                      aria-label="Add one-time participant"
+                      onClick={addOneTime}
+                    >
+                      <Plus size={19} />
+                    </button>
                   </div>
-                  {chosen.map((id) => (
-                    <input
-                      key={id}
-                      type="hidden"
-                      name="participant"
-                      value={id}
-                    />
-                  ))}
-                </fieldset>
-                <div className="one-time-entry">
-                  <label>
-                    One-time participant
-                    <input
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      maxLength={80}
-                      placeholder="Name — created only after Save"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="secondary"
-                    aria-label="Add one-time participant"
-                    onClick={addOneTime}
-                  >
-                    <Plus size={19} />
-                  </button>
-                </div>
+                </details>
                 <label>
                   Paid by
                   <select
@@ -928,6 +1146,7 @@ export function Composer({
                       </option>
                     ))}
                 </select>
+                {fieldError("person")}
               </label>
             )}
             {settlement && (
@@ -941,23 +1160,74 @@ export function Composer({
                       onClick={() => {
                         setKind(k);
                         setAllocations({});
+                        setAmount("");
+                        amountExplicit.current = false;
                       }}
                     >
                       {k === "receive"
-                        ? "Receive"
+                        ? "They pay me"
                         : k === "repay"
-                          ? "Pay"
-                          : "Net"}
+                          ? "I pay them"
+                          : "Net balances"}
                     </button>
                   ))}
                 </div>
                 <p className="muted">
-                  Enter each debt allocation explicitly. The tracker does not
-                  move money or choose debts for you.
+                  {kind === "net"
+                    ? "Choose equal amounts from both directions. No money moves."
+                    : eligible.length === 1
+                      ? "One debt: your payment is applied to it below."
+                      : "Choose how much of this payment applies to each debt below. Nothing is allocated automatically."}
                 </p>
-                {!eligible.length && (
+                {personRow && (
+                  <div className="settlement-summary">
+                    <strong>
+                      {kind === "net"
+                        ? "Balances available to net"
+                        : kind === "receive"
+                          ? "They owe you"
+                          : "You owe them"}
+                    </strong>
+                    <Money
+                      value={
+                        kind === "net"
+                          ? receivable < payable
+                            ? receivable
+                            : payable
+                          : kind === "receive"
+                            ? receivable
+                            : payable
+                      }
+                    />
+                    {kind !== "net" && eligible.length > 0 && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={fullSettlement}
+                        disabled={
+                          directoryBusy ||
+                          debtTotal > debts.length ||
+                          eligible.length > 20
+                        }
+                      >
+                        Use full outstanding
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={directoryBusy}
+                      onClick={() => void selectPerson(person, true)}
+                    >
+                      Refresh outstanding amounts
+                    </button>
+                  </div>
+                )}
+                {!eligible.length && !directoryBusy && (
                   <p className="empty">
-                    No eligible open obligations for this person/direction.
+                    {person
+                      ? "Nothing is outstanding in this direction. Try another direction or contact."
+                      : "Choose a contact to see their outstanding debts."}
                   </p>
                 )}
                 <ul className="allocation-list">
@@ -976,10 +1246,15 @@ export function Composer({
                           name={"allocation_" + d.id}
                           value={allocations[d.id] ?? ""}
                           onChange={(e) =>
-                            setAllocations({
-                              ...allocations,
-                              [d.id]: e.target.value,
-                            })
+                            changeAllocation(d.id, e.target.value)
+                          }
+                          aria-invalid={Boolean(
+                            touched.allocations && readiness.fields.allocations,
+                          )}
+                          aria-describedby={
+                            touched.allocations && readiness.fields.allocations
+                              ? "error-allocations"
+                              : undefined
                           }
                           inputMode="decimal"
                           placeholder="Allocate rupees (leave blank to skip)"
@@ -988,6 +1263,7 @@ export function Composer({
                     </li>
                   ))}
                 </ul>
+                {fieldError("allocations")}
                 {debtTotal > debts.length && (
                   <button
                     type="button"
@@ -1009,6 +1285,7 @@ export function Composer({
                 onChange={(e) => setDate(e.target.value)}
                 required
               />
+              {fieldError("date")}
             </label>
             <div className="button-row">
               <button
@@ -1041,30 +1318,30 @@ export function Composer({
                   rows={3}
                   aria-describedby="note-count"
                 />
+                {fieldError("note")}
                 <small id="note-count">{[...note].length}/500 characters</small>
               </label>
             </details>
             {kind === "personal_add" && (
-              <label>
-                Coverage (optional label)
-                <input
-                  name="coverage"
-                  value={coverage}
-                  onChange={(e) => setCoverage(e.target.value)}
-                  maxLength={120}
-                  placeholder="Does not schedule recurring payments"
-                />
-              </label>
+              <details className="optional-coverage">
+                <summary>Coverage (optional)</summary>
+                <label>
+                  Coverage (optional label)
+                  <input
+                    name="coverage"
+                    value={coverage}
+                    onChange={(e) => setCoverage(e.target.value)}
+                    maxLength={120}
+                    placeholder="Does not schedule recurring payments"
+                  />
+                  {fieldError("coverage")}
+                </label>
+              </details>
             )}
           </fieldset>
-          {!review && warning && (
-            <p className="validation-message" role="status">
-              {warning}
-            </p>
-          )}
           {review && (
             <section className="review-panel" aria-labelledby="review-title">
-              <h3 id="review-title">
+              <h3 id="review-title" tabIndex={-1}>
                 {state.duplicates?.length
                   ? "Possible recent duplicate"
                   : "Review before saving"}
@@ -1084,6 +1361,96 @@ export function Composer({
                   <p>Incoming note: {note || "(empty)"}</p>
                 </div>
               ))}
+              <dl className="detail-values review-basics">
+                <div>
+                  <dt>
+                    {kind === "shared"
+                      ? "Total bill"
+                      : kind === "net"
+                        ? "Amount netted each way"
+                        : "Amount"}
+                  </dt>
+                  <dd>
+                    <Money
+                      value={
+                        settlement
+                          ? kind === "repay"
+                            ? payTotal
+                            : receiveTotal
+                          : parsed
+                      }
+                    />
+                  </dd>
+                </div>
+                {(kind === "personal_add" || kind === "shared") && (
+                  <div>
+                    <dt>Category</dt>
+                    <dd>
+                      {context.categories.find((c) => c.id === category)?.name}
+                    </dd>
+                  </div>
+                )}
+                {personRow && (
+                  <div>
+                    <dt>Contact</dt>
+                    <dd>{personRow.display_name}</dd>
+                  </div>
+                )}
+                {kind === "shared" && (
+                  <>
+                    <div>
+                      <dt>Paid by</dt>
+                      <dd>{selected.find((p) => p.id === payer)?.name}</dd>
+                    </div>
+                    <div>
+                      <dt>Split</dt>
+                      <dd>
+                        {
+                          {
+                            equal: "Equal",
+                            exact: "Exact amounts",
+                            percent: "Percentages",
+                            weights: "Weights",
+                          }[method]
+                        }
+                      </dd>
+                    </div>
+                  </>
+                )}
+                <div>
+                  <dt>Transaction</dt>
+                  <dd>{titles[kind]}</dd>
+                </div>
+              </dl>
+              {note && <p className="review-note">Note: {note}</p>}
+              {coverage && kind === "personal_add" && (
+                <p>Coverage: {coverage}</p>
+              )}
+              {settlement && (
+                <ul className="review-allocations">
+                  {selectedAllocations.map((d) => (
+                    <li key={d.id}>
+                      <strong>{d.description}</strong>
+                      <span>
+                        {d.direction === "receivable"
+                          ? "They owe you"
+                          : "You owe them"}{" "}
+                        · remaining <Money value={d.remaining_paise} />
+                      </span>
+                      <span>
+                        Apply <Money value={parsePaise(allocations[d.id])} /> →
+                        left{" "}
+                        <Money
+                          value={
+                            BigInt(d.remaining_paise) -
+                            parsePaise(allocations[d.id])
+                          }
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <dl className="detail-values">
                 <div>
                   <dt>Personal spending</dt>
@@ -1247,6 +1614,16 @@ export function Composer({
               </section>
             )}
           <div className="composer-footer">
+            {!review && (
+              <p id="review-readiness" className="readiness-hint" role="status">
+                {busy
+                  ? "Checking your details…"
+                  : terminal
+                    ? "This review is closed. Start a fresh review above."
+                    : readiness.summary ||
+                      "Ready to review. Nothing is saved until you confirm."}
+              </p>
+            )}
             {review ? (
               <>
                 <button
@@ -1260,7 +1637,7 @@ export function Composer({
                     ? "Saving…"
                     : state.duplicates?.length
                       ? "Save anyway"
-                      : "Confirm & save"}
+                      : "Confirm transaction"}
                 </button>
                 <button
                   type="button"
@@ -1269,7 +1646,7 @@ export function Composer({
                   onClick={() => void editDraft()}
                 >
                   <ArrowLeft size={17} />
-                  Edit draft
+                  Edit details
                 </button>
                 <button
                   type="submit"
@@ -1287,20 +1664,10 @@ export function Composer({
                 type="submit"
                 name="intent"
                 value="prepare"
-                disabled={
-                  busy ||
-                  Boolean(warning) ||
-                  [...note].length > 500 ||
-                  ["cancelled", "expired", "stale", "closed"].includes(
-                    state.status,
-                  )
-                }
+                disabled={busy || !readiness.ready || terminal}
+                aria-describedby="review-readiness"
               >
-                {busy
-                  ? "Checking…"
-                  : kind === "personal_add"
-                    ? "Save expense"
-                    : "Review transaction"}
+                {busy ? "Checking…" : "Review transaction"}
               </button>
             )}
           </div>

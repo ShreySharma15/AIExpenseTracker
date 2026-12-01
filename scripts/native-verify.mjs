@@ -71,7 +71,7 @@ try{
   execFileSync(join(bin,'pg_restore.exe'),['-w',...args(target),'--no-owner','--exit-on-error','--single-transaction','--use-list',toc,dump],{env,windowsHide:true,stdio:'pipe'});
   assert.deepEqual(await fingerprints(target),before);record('native synthetic public archive encryption/decryption/restore and exact original fingerprints');
   for(const file of migrations.filter(f=>f>='202611290010'))await sql(target,await readFile('supabase/migrations/'+file,'utf8'));
-  assert.deepEqual(await fingerprints(target),before);await reconcile(owner);record('010–016 native upgrade preserves original financial fields and quota counters');
+  assert.deepEqual(await fingerprints(target),before);await reconcile(owner);record('010–017 native upgrade preserves original financial fields and quota counters');
   }
   const date='2026-11-29';
   await sql(target,await readFile('supabase/ops/verify-phase25.sql','utf8'));
@@ -117,6 +117,16 @@ try{
   const correctionArgs={p_id:correctionId,p_version:1,p_patch:correctionPatch},correctionResults=await Promise.all([webRpc(correctionOwner,'phase26_personal_edit',correctionArgs),webRpc(correctionOwner,'phase26_personal_edit',correctionArgs)]);
   assert.ok(correctionResults.every(r=>r.status==='saved'));assert.deepEqual(correctionResults[0],correctionResults[1]);assert.equal(await scalar(`select current_version from public.expenses where id=${q(correctionId)}`),2);record('Stash concurrent personal correction and lost-response replay create one revision');
   const staleCorrection=await webRpc(correctionOwner,'phase26_personal_edit',{...correctionArgs,p_version:1,p_patch:{...correctionPatch,note:'Changed request'}}).then(()=>false,error=>error.state==='22023');assert.equal(staleCorrection,true);await reconcile(correctionOwner.owner);record('Stash reused personal correction identity rejects changed patch');
+  const purchase=await fresh();await webRpc(purchase,'phase25_context',{});const purchaseCategory=await scalar(`select id from public.expense_categories where owner_id=${q(purchase.owner)} and name='Food'`),purchasePayload={items:[{occurred_on:date,paise:'25000',description:'Native mobile confirmation race',category:'Food',category_id:purchaseCategory}]};
+  const preparedPurchases=await Promise.all(['a','b'].map(k=>webPrepare(purchase,'purchase-'+k,'personal_add',purchasePayload)));
+  assert.ok(preparedPurchases.every(p=>p.status==='pending'));assert.equal(await count('expenses',purchase.owner),0);
+  const purchaseConfirm=(token,ids=[])=>webRpc(purchase,'phase26_web_confirm',{p_token:token,p_cancel:false,p_duplicate_ids:ids});
+  const purchaseResults=await Promise.all(preparedPurchases.map(p=>purchaseConfirm(p.token)));
+  assert.deepEqual(purchaseResults.map(p=>p.status).sort(),['pending','saved']);assert.equal(await count('expenses',purchase.owner),1);
+  const duplicatePurchase=purchaseResults.find(p=>p.status==='pending');assert.equal((await purchaseConfirm(duplicatePurchase.token)).status,'pending');
+  const acknowledged=duplicatePurchase.duplicates.map(d=>d.id),finalPurchase=await purchaseConfirm(duplicatePurchase.token,acknowledged);
+  assert.equal(finalPurchase.status,'saved');assert.deepEqual(await purchaseConfirm(duplicatePurchase.token,acknowledged),finalPurchase);assert.equal(await count('expenses',purchase.owner),2);await reconcile(purchase.owner);
+  record('Mobile personal review has zero early posts; independent concurrent confirmations recheck duplicates and lost-warning retries require explicit current acknowledgement');
   const webDenied=await Promise.allSettled([sql(target,'set role anon;select public.phase26_web_prepare(null,\'no\',\'lend\',\'{}\');'),sql(target,'set role authenticated;select * from public.phase26_web_reviews;')]);assert.ok(webDenied.every(r=>r.status==='rejected'));assert.equal(await count('ai_requests',web.owner),0);await reconcile(web.owner);record('Stash private review table and anonymous RPC denied; deterministic reviews consume zero AI');
   const denied=await Promise.allSettled([sql(target,'set role anon;select * from public.expenses;'),sql(target,'set role authenticated;select * from public.phase25_actions;')]);assert.ok(denied.every(r=>r.status==='rejected'));await reconcile(j.owner);record('actual non-superuser roles retain anonymous/private-state denial and reconciliation');
   if(restoredStamp){assert.deepEqual(await fingerprints(target,baselineOwners),baselineRows);record('restored original financial data and quota rows unchanged after every synthetic race');}

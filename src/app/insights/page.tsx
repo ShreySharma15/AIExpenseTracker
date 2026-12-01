@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { MobileDetails } from "@/components/stash/mobile-details";
 import { stashData } from "@/server/stash";
 import { stashFilterOptions } from "@/server/stash-filter-options";
 import { readSchema, type Query, ratio } from "@/domain/stash";
@@ -191,204 +192,224 @@ export default async function Insights({
             transactionParams={transactionParams}
           />
         </section>
-        <section className="card" id="calendar">
-          <h2>Calendar</h2>
-          <Calendar
-            data={data}
-            month={range.month}
-            today={range.today}
-            filters={filters}
-            reportPeriod={range.period}
-          />
-        </section>
-        <section className="card">
-          <h2>Daily spending</h2>
-          <DailyChart data={data} filters={filters} />
-        </section>
-        <section className="card">
-          <h2>Cumulative spending</h2>
-          <Cumulative data={data} filters={filters} />
-        </section>
-        <section className="card">
-          <h2>Comparable periods</h2>
-          <p className="muted">
-            {windows.partial
-              ? "Recorded through today versus the same elapsed days of the previous period."
-              : "Complete selected period versus the previous equal calendar period."}
-          </p>
-          {currentComparison && previousComparison ? (
-            <>
-              <div className="comparison-bars">
-                <div>
-                  <span>Current</span>
-                  <strong>
-                    <Money value={currentComparison.personal_paise} />
-                  </strong>
-                  <i
-                    style={{
-                      width: `${ratio(currentComparison.personal_paise, BigInt(currentComparison.personal_paise) > BigInt(previousComparison.personal_paise) ? currentComparison.personal_paise : previousComparison.personal_paise) * 100}%`,
-                    }}
-                  />
-                </div>
-                <div>
-                  <span>Previous</span>
-                  <strong>
-                    <Money value={previousComparison.personal_paise} />
-                  </strong>
-                  <i
-                    style={{
-                      width: `${ratio(previousComparison.personal_paise, BigInt(currentComparison.personal_paise) > BigInt(previousComparison.personal_paise) ? currentComparison.personal_paise : previousComparison.personal_paise) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <p>
-                {delta ? (
-                  <FinancialText>{`Change: ${delta}`}</FinancialText>
-                ) : (
-                  "No earlier spending to calculate a percentage change."
-                )}
-              </p>
-              <small>
-                {windows.start}–{windows.end} and {windows.previousStart}–
-                {windows.previousEnd} (end dates exclusive)
-              </small>
-            </>
-          ) : (
-            <p role="alert">
-              Comparison unavailable. Other charts remain valid.
+        <MobileDetails title="Calendar" anchor="calendar">
+          <section className="card" id="calendar">
+            <h2>Calendar</h2>
+            <Calendar
+              data={data}
+              month={range.month}
+              today={range.today}
+              filters={filters}
+              reportPeriod={range.period}
+            />
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Daily spending">
+          <section className="card">
+            <h2>Daily spending</h2>
+            <DailyChart data={data} filters={filters} />
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Cumulative spending">
+          <section className="card">
+            <h2>Cumulative spending</h2>
+            <Cumulative data={data} filters={filters} />
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Comparable periods">
+          <section className="card">
+            <h2>Comparable periods</h2>
+            <p className="muted">
+              {windows.partial
+                ? "Recorded through today versus the same elapsed days of the previous period."
+                : "Complete selected period versus the previous equal calendar period."}
             </p>
-          )}
-        </section>
-        <section className="card">
-          <h2>Cash paid vs received</h2>
-          <p className="muted">
-            Includes loans and repayments. Netting adds no cash or spending.
-          </p>
-          <div className="cash-comparison">
-            <div>
-              <span>Paid</span>
-              <strong>
-                <Money value={data.paid_paise} />
-              </strong>
+            {currentComparison && previousComparison ? (
+              <>
+                <div className="comparison-bars">
+                  <div>
+                    <span>Current</span>
+                    <strong>
+                      <Money value={currentComparison.personal_paise} />
+                    </strong>
+                    <i
+                      style={{
+                        width: `${ratio(currentComparison.personal_paise, BigInt(currentComparison.personal_paise) > BigInt(previousComparison.personal_paise) ? currentComparison.personal_paise : previousComparison.personal_paise) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <span>Previous</span>
+                    <strong>
+                      <Money value={previousComparison.personal_paise} />
+                    </strong>
+                    <i
+                      style={{
+                        width: `${ratio(previousComparison.personal_paise, BigInt(currentComparison.personal_paise) > BigInt(previousComparison.personal_paise) ? currentComparison.personal_paise : previousComparison.personal_paise) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <p>
+                  {delta ? (
+                    <FinancialText>{`Change: ${delta}`}</FinancialText>
+                  ) : (
+                    "No earlier spending to calculate a percentage change."
+                  )}
+                </p>
+                <small>
+                  {windows.start}–{windows.end} and {windows.previousStart}–
+                  {windows.previousEnd} (end dates exclusive)
+                </small>
+              </>
+            ) : (
+              <p role="alert">
+                Comparison unavailable. Other charts remain valid.
+              </p>
+            )}
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Cash paid vs received">
+          <section className="card">
+            <h2>Cash paid vs received</h2>
+            <p className="muted">
+              Includes loans and repayments. Netting adds no cash or spending.
+            </p>
+            <div className="cash-comparison">
+              <div>
+                <span>Paid</span>
+                <strong>
+                  <Money value={data.paid_paise} />
+                </strong>
+              </div>
+              <div>
+                <span>Received</span>
+                <strong>
+                  <Money value={data.received_paise} />
+                </strong>
+              </div>
             </div>
-            <div>
-              <span>Received</span>
-              <strong>
-                <Money value={data.received_paise} />
-              </strong>
-            </div>
-          </div>
-        </section>
-        <section className="card">
-          <h2>{year} monthly overview</h2>
-          {annual ? (
-            <Annual data={annual} year={year} filters={filters} />
-          ) : (
-            <p role="alert">Annual chart unavailable.</p>
-          )}
-        </section>
-        <section className="card">
-          <h2>{year} category trends</h2>
-          {annual ? (
-            <Trends data={annual} />
-          ) : (
-            <p role="alert">Category trends unavailable.</p>
-          )}
-        </section>
-        <section className="card">
-          <h2>Largest personal shares</h2>
-          {data.largest.length ? (
-            <ol className="largest-list">
-              {data.largest.map((row) => (
-                <li key={row.id}>
-                  <Link
-                    href={`/transactions?month=${row.occurred_on.slice(0, 7)}&detail=${row.id}`}
-                  >
-                    {row.description}
-                    <small>{row.occurred_on}</small>
-                  </Link>
-                  <strong>
-                    <Money value={row.personal_paise} />
-                  </strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="empty">No spending in this range.</p>
-          )}
-        </section>
-        <section className="card">
-          <h2>Group spending &amp; your share</h2>
-          <p className="muted">
-            Linked shared bills in {range.label}. No unrelated personal debts
-            are attributed to groups.
-          </p>
-          {groupResult.error ? (
-            <p role="alert">Group analytics unavailable.</p>
-          ) : (
-            <ul className="data-list">
-              {groupResult.data.items.map(
-                (g: {
-                  id: string;
-                  name: string;
-                  spending: string;
-                  personal_paise: string;
-                }) => (
-                  <li key={g.id}>
-                    <Link href={`/people?group=${g.id}&month=${range.month}`}>
-                      {g.name}
+          </section>
+        </MobileDetails>
+        <MobileDetails title={`${year} monthly overview`}>
+          <section className="card">
+            <h2>{year} monthly overview</h2>
+            {annual ? (
+              <Annual data={annual} year={year} filters={filters} />
+            ) : (
+              <p role="alert">Annual chart unavailable.</p>
+            )}
+          </section>
+        </MobileDetails>
+        <MobileDetails title={`${year} category trends`}>
+          <section className="card">
+            <h2>{year} category trends</h2>
+            {annual ? (
+              <Trends data={annual} />
+            ) : (
+              <p role="alert">Category trends unavailable.</p>
+            )}
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Largest personal shares">
+          <section className="card">
+            <h2>Largest personal shares</h2>
+            {data.largest.length ? (
+              <ol className="largest-list">
+                {data.largest.map((row) => (
+                  <li key={row.id}>
+                    <Link
+                      href={`/transactions?month=${row.occurred_on.slice(0, 7)}&detail=${row.id}`}
+                    >
+                      {row.description}
+                      <small>{row.occurred_on}</small>
                     </Link>
-                    <span>
-                      <small>Full bills</small>
-                      <Money value={g.spending} />
-                    </span>
-                    <span>
-                      <small>Your share</small>
-                      <Money value={g.personal_paise} />
-                    </span>
+                    <strong>
+                      <Money value={row.personal_paise} />
+                    </strong>
                   </li>
-                ),
-              )}
-            </ul>
-          )}
-          {!groupResult.error && !groupResult.data.items.length && (
-            <p className="empty">No shared group bills match these filters.</p>
-          )}
-          {!groupResult.error && (
-            <nav className="pagination" aria-label="Group report pages">
-              {groupPage > 0 && (
-                <Link
-                  href={
-                    "/insights?" +
-                    new URLSearchParams({
-                      ...transactionParams,
-                      group_page: String(groupPage - 1),
-                    })
-                  }
-                >
-                  ← Previous groups
-                </Link>
-              )}
-              {groupResult.data.total > (groupPage + 1) * 20 && (
-                <Link
-                  href={
-                    "/insights?" +
-                    new URLSearchParams({
-                      ...transactionParams,
-                      group_page: String(groupPage + 1),
-                    })
-                  }
-                >
-                  Next groups →
-                </Link>
-              )}
-            </nav>
-          )}
-          <Link href="/people" className="text-link">
-            All groups →
-          </Link>
-        </section>
+                ))}
+              </ol>
+            ) : (
+              <p className="empty">No spending in this range.</p>
+            )}
+          </section>
+        </MobileDetails>
+        <MobileDetails title="Group spending &amp; your share">
+          <section className="card">
+            <h2>Group spending &amp; your share</h2>
+            <p className="muted">
+              Linked shared bills in {range.label}. No unrelated personal debts
+              are attributed to groups.
+            </p>
+            {groupResult.error ? (
+              <p role="alert">Group analytics unavailable.</p>
+            ) : (
+              <ul className="data-list">
+                {groupResult.data.items.map(
+                  (g: {
+                    id: string;
+                    name: string;
+                    spending: string;
+                    personal_paise: string;
+                  }) => (
+                    <li key={g.id}>
+                      <Link href={`/people?group=${g.id}&month=${range.month}`}>
+                        {g.name}
+                      </Link>
+                      <span>
+                        <small>Full bills</small>
+                        <Money value={g.spending} />
+                      </span>
+                      <span>
+                        <small>Your share</small>
+                        <Money value={g.personal_paise} />
+                      </span>
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+            {!groupResult.error && !groupResult.data.items.length && (
+              <p className="empty">
+                No shared group bills match these filters.
+              </p>
+            )}
+            {!groupResult.error && (
+              <nav className="pagination" aria-label="Group report pages">
+                {groupPage > 0 && (
+                  <Link
+                    href={
+                      "/insights?" +
+                      new URLSearchParams({
+                        ...transactionParams,
+                        group_page: String(groupPage - 1),
+                      })
+                    }
+                  >
+                    ← Previous groups
+                  </Link>
+                )}
+                {groupResult.data.total > (groupPage + 1) * 20 && (
+                  <Link
+                    href={
+                      "/insights?" +
+                      new URLSearchParams({
+                        ...transactionParams,
+                        group_page: String(groupPage + 1),
+                      })
+                    }
+                  >
+                    Next groups →
+                  </Link>
+                )}
+              </nav>
+            )}
+            <Link href="/people" className="text-link">
+              All groups →
+            </Link>
+          </section>
+        </MobileDetails>
       </div>
       <section className="card report-footer">
         <p>

@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { usePreferences } from "./preferences";
+import { DialogViewport } from "./dialog-viewport";
 import { useDiscardGuard } from "./use-discard-guard";
 
 const destinations = [
@@ -152,6 +153,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const title = destinations.find(([url]) => url === pathname)?.[1] ?? "Stash";
   return (
     <div className={`stash-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      <DialogViewport />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

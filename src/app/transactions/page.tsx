@@ -419,7 +419,7 @@ export default async function TransactionsPage({
               </>
             )}
             {!detail.entry.voided && (
-              <details>
+              <details id="void-transaction" open={query.undo==="1"}>
                 <summary className="pay">Void this transaction</summary>
                 <p>
                   This reverses its financial effect and keeps the history.

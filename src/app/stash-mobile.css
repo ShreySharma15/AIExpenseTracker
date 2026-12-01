@@ -1,0 +1,514 @@
+/* Owner-requested mobile usability pass. Desktop compositions stay unchanged. */
+.settings-desktop {
+  display: contents;
+}
+.settings-mobile {
+  display: none;
+}
+.mobile-details {
+  display: contents;
+}
+.mobile-details > summary {
+  display: none;
+}
+.composer-dialog[data-step="review"] .composer-fields {
+  display: none;
+}
+.readiness-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.field-error {
+  display: block;
+  color: var(--pay);
+  font-size: 13px;
+  font-weight: 500;
+}
+.form-guidance {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+.settlement-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 0;
+}
+.settlement-summary > .money {
+  margin-left: auto;
+  font-weight: 750;
+}
+.settlement-summary > button {
+  min-height: 44px;
+}
+.review-allocations {
+  list-style: none;
+  padding: 0;
+}
+.review-allocations li {
+  display: grid;
+  gap: 5px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.review-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.category-picker > summary,
+.optional-coverage > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.optional-coverage[open] > label {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  :root[data-stash-scroll-lock] body {
+    position: fixed;
+    top: var(--stash-page-offset, 0px);
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  :root[data-stash-modal] .stash-shell .mobile-nav {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .stash-shell .page-content {
+    padding: 0 12px calc(104px + env(safe-area-inset-bottom));
+  }
+  .stash-shell .topbar {
+    padding: 16px 14px;
+    gap: 9px;
+  }
+  .stash-shell .card {
+    padding: 16px;
+    border-radius: 18px;
+    box-shadow: 0 3px 13px #16386c08;
+  }
+  .stash-shell main.stack,
+  .stash-shell .stack,
+  .stash-shell .settings-layout {
+    gap: 14px;
+  }
+  .stash-shell .section-heading {
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .stash-shell h2 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .stash-shell .card h3 {
+    font-size: 16px;
+  }
+  .stash-shell .home-grid,
+  .stash-shell .home-main {
+    gap: 14px;
+  }
+  .stash-shell .spending-hero {
+    padding: 18px;
+    border-radius: 21px;
+  }
+  .stash-shell .hero-count {
+    margin-top: 8px;
+  }
+  .stash-shell .hero-footnote {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .stash-shell .quick-actions {
+    gap: 6px;
+  }
+  .stash-shell .quick-actions a {
+    padding: 10px 3px;
+    min-height: 72px;
+  }
+  .stash-shell .transaction-day {
+    margin-bottom: 10px;
+  }
+  .stash-shell .transaction-row {
+    gap: 9px;
+    padding: 11px 0;
+    min-height: 64px;
+  }
+  .stash-shell .transaction-row .category-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+  .stash-shell .transaction-copy strong {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .stash-shell .transaction-amount strong {
+    font-size: 14px;
+  }
+  .stash-shell .day-heading {
+    padding: 9px 0;
+  }
+  .stash-shell .metric-grid {
+    gap: 10px;
+  }
+  .stash-shell .metric-grid > div {
+    padding: 14px;
+    min-height: 0;
+  }
+  .stash-shell .metric-grid .amount-large {
+    font-size: 25px;
+  }
+  .stash-shell .transaction-detail {
+    padding: 16px;
+  }
+  .stash-shell .detail-values > div {
+    padding: 10px 0;
+  }
+  .stash-shell .people-hero {
+    padding: 17px;
+  }
+  .stash-shell .people-hero p {
+    font-size: 13px;
+  }
+  .stash-shell .directory-grid {
+    gap: 10px;
+  }
+  .stash-shell .directory-card {
+    padding: 14px;
+  }
+  .stash-shell .directory-card .avatar {
+    width: 40px;
+    height: 40px;
+  }
+  .stash-shell .insights-grid {
+    gap: 14px;
+  }
+  .stash-shell .insights-heading > p {
+    font-size: 13px;
+  }
+  .stash-shell .mobile-details {
+    display: block;
+    min-width: 0;
+    border: 1px solid var(--divider);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .stash-shell .mobile-details > summary {
+    display: list-item;
+    min-height: 48px;
+    padding: 15px 16px;
+    cursor: pointer;
+    font-weight: 650;
+    font-size: 15px;
+  }
+  .stash-shell .mobile-details > .card {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0 0 16px 16px;
+  }
+  .stash-shell .mobile-details > summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 15px;
+  }
+  .stash-shell .mobile-nav {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    min-height: 64px;
+    border-radius: 23px;
+  }
+  .stash-shell dialog.add-dialog,
+  .stash-shell dialog.composer-dialog {
+    position: fixed;
+    inset: auto 0 var(--stash-keyboard-offset, 0px);
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    max-height: min(94dvh, calc(var(--stash-visible-height, 100dvh) - 8px));
+    border-radius: 23px 23px 0 0;
+    border-bottom: 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 70px 0 120px;
+  }
+  .stash-shell dialog.add-dialog {
+    height: auto;
+  }
+  .stash-shell dialog.composer-dialog {
+    height: min(94dvh, calc(var(--stash-visible-height, 100dvh) - 8px));
+  }
+  .stash-shell dialog.composer-dialog[data-step="saved"] {
+    height: auto;
+  }
+  .stash-shell dialog.add-dialog > .section-heading,
+  .stash-shell dialog.composer-dialog > .section-heading {
+    margin: 0 0 10px;
+    padding: 0 0 10px;
+    top: -16px;
+    background: var(--surface);
+    z-index: 4;
+  }
+  .stash-shell .add-dialog > .muted {
+    display: none;
+  }
+  .stash-shell .action-options {
+    gap: 0;
+  }
+  .stash-shell .action-option {
+    min-height: 62px;
+    padding: 10px 0;
+    gap: 12px;
+    border: 0;
+    border-bottom: 1px solid var(--divider);
+    border-radius: 0;
+    background: transparent;
+  }
+  .stash-shell .action-option:last-child {
+    border-bottom: 0;
+  }
+  .stash-shell .action-option .category-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .stash-shell .action-option strong {
+    font-size: 15px;
+  }
+  .stash-shell .action-option small {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .stash-shell .composer-dialog .amount-input {
+    min-height: 66px;
+    padding: 11px 13px;
+    font-size: 34px;
+    border-radius: 14px;
+  }
+  .stash-shell .composer-dialog .composer-fields {
+    gap: 12px;
+  }
+  .stash-shell .composer-dialog input,
+  .stash-shell .composer-dialog select,
+  .stash-shell .composer-dialog textarea {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .stash-shell .composer-dialog input.amount-input {
+    font-size: 34px;
+  }
+  .stash-shell .composer-dialog input[type="checkbox"] {
+    min-height: 20px;
+    width: 20px;
+  }
+  .stash-shell .composer-dialog .composer-footer {
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
+    gap: 8px;
+    border-top: 1px solid var(--divider);
+    background: var(--surface);
+    z-index: 3;
+  }
+  .stash-shell .composer-dialog .composer-footer button {
+    min-height: 46px;
+  }
+  .stash-shell .composer-dialog .composer-footer .readiness-hint {
+    font-size: 13px;
+  }
+  .stash-shell .composer-dialog .category-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .stash-shell .composer-dialog .category-chips button {
+    min-height: 60px;
+    padding: 7px;
+  }
+  .stash-shell .composer-dialog .balance-preview {
+    padding: 12px;
+    margin: 12px 0;
+    border: 0;
+  }
+  .stash-shell .composer-dialog .review-panel {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .stash-shell .composer-dialog .allocation-list li {
+    padding: 12px 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .stash-shell .composer-dialog .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .stash-shell .composer-dialog .segmented button {
+    font-size: 13px;
+    padding: 8px 4px;
+    min-height: 46px;
+  }
+  .stash-shell .saved-state {
+    padding: 16px 0;
+  }
+  .stash-shell .saved-state .success-orb {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 13px;
+  }
+  .stash-shell .saved-state .button-row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .stash-shell .settings-desktop {
+    display: none;
+  }
+  .stash-shell .settings-mobile {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .stash-shell .settings-mobile .profile-hero {
+    padding: 16px;
+    min-height: 0;
+    gap: 12px;
+    border-radius: 18px;
+  }
+  .stash-shell .settings-mobile .profile-avatar {
+    width: 42px;
+    height: 42px;
+    font-size: 23px;
+  }
+  .stash-shell .settings-mobile .profile-hero h2 {
+    font-size: 19px;
+    margin-bottom: 4px;
+  }
+  .stash-shell .settings-mobile .profile-hero p {
+    margin: 0;
+  }
+  .stash-shell .settings-mobile .appearance-options {
+    gap: 7px;
+  }
+  .stash-shell .settings-mobile .appearance-options button {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 6px;
+    min-height: 46px;
+  }
+  .stash-shell .settings-mobile .appearance-options svg {
+    width: 18px;
+  }
+  .stash-shell .settings-mobile .privacy-setting {
+    padding: 12px 0;
+    gap: 9px;
+  }
+  .stash-shell .settings-mobile .settings-links a {
+    padding: 12px 0;
+    min-height: 50px;
+  }
+  .stash-shell .settings-mobile .settings-links small {
+    display: none;
+  }
+  .stash-shell .settings-mobile .settings-links .category-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .stash-shell .settings-mobile .settings-links h2 {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .stash-shell .settings-mobile .settings-links {
+    border-radius: 16px;
+  }
+  .stash-shell .settings-mobile .quota-total strong {
+    font-size: 24px;
+  }
+  .stash-shell .settings-mobile .quota-total {
+    margin: 8px 0;
+  }
+  .stash-shell .settings-mobile .policy-details {
+    margin-top: 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  .stash-shell main:has(.transaction-detail) > .transaction-filter-panel,
+  .stash-shell
+    .history-layout:has(.transaction-detail)
+    > .card:not(.transaction-detail) {
+    display: none;
+  }
+  .stash-shell main:has(.contact-detail, .group-detail) > .people-hero,
+  .stash-shell main:has(.contact-detail, .group-detail) > .people-toolbar,
+  .stash-shell
+    main:has(.contact-detail, .group-detail)
+    > .reconciliation[role="status"] {
+    display: none;
+  }
+  .stash-shell .mobile-details > .card > h2:first-child {
+    display: none;
+  }
+  .stash-shell .composer-dialog .mobile-details {
+    border: 0;
+    border-top: 1px solid var(--divider);
+    border-bottom: 1px solid var(--divider);
+    border-radius: 0;
+  }
+  .stash-shell .composer-dialog .mobile-details > summary {
+    padding: 12px 0;
+  }
+  .stash-shell .composer-dialog .participant-grid {
+    max-height: 280px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .stash-shell .optional-participant > summary {
+    min-height: 44px;
+    padding: 12px 0;
+    cursor: pointer;
+  }
+  .stash-shell .export-scopes {
+    gap: 8px;
+  }
+  .stash-shell .export-scopes a {
+    min-height: 46px;
+    padding: 10px;
+  }
+  .stash-shell .category-grid {
+    gap: 10px;
+  }
+  .stash-shell .category-grid > .card {
+    padding: 13px;
+  }
+  .stash-shell .category-grid summary {
+    min-height: 44px;
+    padding: 12px 0;
+  }
+  .stash-shell .report-table th,
+  .stash-shell .report-table td {
+    padding: 10px 8px;
+  }
+  .stash-shell .help-card p,
+  .stash-shell .telegram-help p {
+    line-height: 1.55;
+  }
+}
+
+@media(max-width:767px){
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"]{width:52px;min-width:52px;height:44px;border:0;background:transparent;position:relative;}
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"] svg{display:none;}
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"]:before{content:"";position:absolute;inset:8px 0;border-radius:30px;background:var(--muted);opacity:.7;}
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"][aria-checked="true"]:before{background:var(--focus);opacity:1;}
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"]:after{content:"";position:absolute;top:12px;left:4px;width:20px;height:20px;background:white;border-radius:50%;}
+ .stash-shell .settings-mobile .privacy-setting button[role="switch"][aria-checked="true"]:after{left:28px;}
+ .stash-shell .settings-mobile .settings-links > a > strong{flex:1;}
+}

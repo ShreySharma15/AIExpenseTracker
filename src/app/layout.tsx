@@ -1,8 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { PwaRegistration } from "./pwa-registration";
 import "./globals.css";
 import { PreferencesProvider } from "@/components/stash/preferences";
 import { Shell } from "@/components/stash/shell";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   title: {

@@ -23,11 +23,12 @@ test("Stash web reviews save once, warn for distinct recent purchases, cancel pe
       kind,
       JSON.stringify(payload),
     ]);
-  const finish = (token: string, cancel = false) =>
-    value("select public.phase26_web_finish($1,$2,$3) as v", [
+  const finish = (token: string, cancel = false, ids: string[] = []) =>
+    value("select public.phase26_web_confirm($1,$2,$3,$4) as v", [
       owner,
       token,
       cancel,
+      JSON.stringify(ids),
     ]);
   try {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
@@ -56,10 +57,23 @@ test("Stash web reviews save once, warn for distinct recent purchases, cancel pe
         },
       ],
     };
+    const initial = await prepare("tea", "personal_add", payload);
+    assert.equal(initial.status, "pending");
     assert.equal(
-      (await prepare("tea", "personal_add", payload)).status,
-      "saved",
+      (await prepare("tea", "personal_add", payload)).token,
+      initial.token,
     );
+    assert.equal(
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int n from public.expenses where owner_id=$1",
+          [owner],
+        )
+      ).rows[0].n,
+      0,
+      "Review must not create an expense",
+    );
+    assert.equal((await finish(initial.token)).status, "saved");
     assert.equal(
       (await prepare("tea", "personal_add", payload)).status,
       "saved",
@@ -70,8 +84,26 @@ test("Stash web reviews save once, warn for distinct recent purchases, cancel pe
     assert.equal((await finish(duplicate.token, true)).status, "cancelled");
     assert.equal((await finish(duplicate.token)).status, "cancelled");
     const allowed = await prepare("third-tea", "personal_add", payload);
-    assert.equal((await finish(allowed.token)).status, "saved");
-    assert.equal((await finish(allowed.token)).status, "saved");
+    assert.equal(
+      (
+        await finish(
+          allowed.token,
+          false,
+          (allowed.duplicates as { id: string }[]).map((d) => d.id),
+        )
+      ).status,
+      "saved",
+    );
+    assert.equal(
+      (
+        await finish(
+          allowed.token,
+          false,
+          (allowed.duplicates as { id: string }[]).map((d) => d.id),
+        )
+      ).status,
+      "saved",
+    );
     const fresh = crypto.randomUUID(),
       split = {
         date: "2026-11-30",

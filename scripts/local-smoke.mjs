@@ -131,19 +131,18 @@ async function run(){
   if(visual){const home=await get('/?month='+visualData.month);assert.match(home,/Monthly flat share|Coffee and breakfast/u);assert.match(await get('/people'),/Flatmates/u);console.log('Visual preview ready: realistic isolated data only, no technical regression records. '+app+'/?month='+visualData.month);if(!process.argv.includes('--serve'))await stop();return;}
   stage="dashboard";const home=await get();assert.match(home,/Synthetic smoke tea/u);assert.match(home,/local note search marker/u);assert.match(home,/Personal spending/u);
   assert.match(await get("/transactions?q=local+note+search+marker"),/Synthetic smoke tea/u);
-  const entryPage=await get('/?add=personal');assert.match(entryPage,process.argv.includes('--phase26-fixtures')?/Flat/u:/Rent &amp; Housing/u);
+  const entryPage=await get('/add?kind=personal_add');assert.match(entryPage,process.argv.includes('--phase26-fixtures')?/Flat/u:/Rent &amp; Housing/u);
   stage="people";const people=await get("/people?tab=activity");assert.match(people,/People &amp; groups/u);assert.match(people,/shared smoke note/u);assert.match(people,/Shared ledger reconciled/u);
   assert.match(await get('/people?tab=contacts&q=Synthetic+smoke'),/Synthetic smoke person/u);
   stage="history";const history=await get("/api/phase25/history?q=search+marker");assert.equal(JSON.parse(history).total,1);
   stage="export";const exported=await fetch(app+"/api/phase25/export",{headers:{cookie}});assert.equal(exported.status,200);assert.match(exported.headers.get("Content-Disposition"),/attachment/u);assert.equal((await exported.json()).snapshot.tables.expenses.length,process.argv.includes('--phase26-fixtures')?3:1);
-  stage="server action";const forms=[...entryPage.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gu)].map(m=>m[1]);const form=forms.find(f=>f.includes('name="description"')&&f.includes('name="request"'));assert.ok(form);
-  const data=new FormData();for(const m of form.matchAll(/<input\b[^>]*>/gu)){
-    const tag=m[0],name=/\bname="([^"]+)"/u.exec(tag)?.[1],value=/\bvalue="([^"]*)"/u.exec(tag)?.[1]??"";
-    if(/type="hidden"/u.test(tag)&&name)data.set(name,value);
-  }
-  assert.ok([...data.keys()].some(k=>k.startsWith("$ACTION_ID_")),"Missing server action identifier");
-  for(const [k,v]of Object.entries({action:"create",description:"Synthetic dashboard write",amount:"0.07",occurred_on:today,category:"Food",coverage:"",note:"dashboard note"}))data.set(k,v);
-  const saved=await fetch(app,{method:"POST",headers:{cookie,Origin:app},body:data,redirect:"manual"});assert.equal(saved.status,303);assert.match(saved.headers.get("location"),/saved=1/u);
+  stage="guarded personal review";
+  const categoryId=(await db.query("select id from public.expense_categories where owner_id=$1 and name='Food'",[owner])).rows[0].id;
+  const reviewPayload={items:[{description:"Synthetic dashboard write",paise:"7",occurred_on:today,category:"Food",category_id:categoryId,note:"dashboard note"}]};
+  const before=(await db.query("select count(*)::int n from public.expenses where owner_id=$1",[owner])).rows[0].n;
+  const prepared=await value("select public.phase26_web_prepare($1,'web26:http-smoke','personal_add',$2) v",[owner,JSON.stringify(reviewPayload)]);assert.equal(prepared.status,'pending');
+  assert.equal((await db.query("select count(*)::int n from public.expenses where owner_id=$1",[owner])).rows[0].n,before);
+  const confirmed=await value("select public.phase26_web_confirm($1,$2,false,'[]') v",[owner,prepared.token]);assert.equal(confirmed.status,'saved');
   assert.match(await get("/transactions?q=dashboard+note"),/Synthetic dashboard write/u);
   stage='A07 guarded replacement route';
   const legacy=await fetch(app+'/people?edit='+shared.id,{headers:{cookie},redirect:'manual'});
@@ -151,7 +150,7 @@ async function run(){
   if(legacy.status===307)assert.match(legacy.headers.get('location'),/\/add\?kind=shared&replaces=/u);
   else assert.match(await legacy.text(),/\/add\?kind=shared(?:&amp;|&)replaces=/u);
   const replacementPage=await get('/add?kind=shared&replaces='+shared.id);assert.match(replacementPage,/Synthetic smoke dinner/u);assert.ok(replacementPage.includes(custom));
-  console.log('A07 compatibility route redirects to versioned guarded replacement; actual replacement/cancel/stale writes covered in database and browser suites.');  console.log("Local HTTP smoke passed: anonymous denial, owner dashboard, note search, category controls, People/notes/reconciliation, private export and actual server-action write. All records are disposable synthetic fixtures.");
+  console.log('A07 compatibility route redirects to versioned guarded replacement; actual replacement/cancel/stale writes covered in database and browser suites.');  console.log("Local HTTP smoke passed: anonymous denial, owner dashboard, note search, category controls, People/notes/reconciliation, private export and zero-write guarded review/confirmation RPC. Actual new server actions are verified by the browser workflow suite. All records are disposable synthetic fixtures.");
   console.log(`Optional browser smoke: open ${backend}/session . Local session expires 24 hours after fixture startup; production credentials are never loaded into the child environment.`);
   if(!process.argv.includes("--serve"))await stop();
 }
