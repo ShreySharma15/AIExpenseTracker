@@ -44,7 +44,7 @@ test("opaque choice flows persist one active state, immutable choices and replay
     assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key])).status,'replay');
     assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,'b'.repeat(64)])).status,'conflict');
     const snapshot=await value<{schema_version:number;tables:Record<string,unknown[]>}>("select public.phase25_recovery_snapshot($1) as value",[owner]);
-    assert.equal(snapshot.schema_version,13);assert.equal(snapshot.tables.phase25_updates.length,1);assert.equal(JSON.stringify(snapshot).includes('private-token-marker'),false);
+    assert.equal(snapshot.schema_version,14);assert.equal(snapshot.tables.phase25_updates.length,1);assert.equal(JSON.stringify(snapshot).includes('private-token-marker'),false);
     await db.exec("reset role");await db.query("update public.phase25_updates set expires_at=clock_timestamp()-interval '1 second' where owner_id=$1",[owner]);await service();
     assert.equal((await value<Reply>("select public.phase25_cached_update($1,'update-1',$2) as value",[owner,key])).status,'handled');
     const item={occurred_on:'2026-11-29',paise:'5',description:'Tea',category:'Food'};

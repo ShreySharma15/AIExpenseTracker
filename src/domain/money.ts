@@ -13,3 +13,5 @@ export function formatPaise(paise: bigint): string {
   return (paise < 0n ? "−" : "") + "₹" + (amount / 100n).toLocaleString("en-IN")
     + "." + (amount % 100n).toString().padStart(2, "0");
 }
+
+export function decimalPaise(value:string|bigint){const n=BigInt(value),absolute=n<0n?-n:n;return (n<0n?"-":"")+(absolute/100n)+"."+(absolute%100n).toString().padStart(2,"0");}

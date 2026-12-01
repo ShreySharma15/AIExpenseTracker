@@ -1,6 +1,6 @@
 import { isCalendarDate, localDate } from "./dates.ts";
 import { parsePaise } from "./money.ts";
-import { categoryMatches, defaultCategoryContext, inferCategory, resemblesCategory, type CategoryContext } from "./categories.ts";
+import { categoryMatches, defaultCategoryContext, inferCategory, resemblesCategory, normalizeLabel, type CategoryContext } from "./categories.ts";
 import { extractNote, splitOutsideQuotes } from "./notes.ts";
 import { assertINRClause } from "./currency.ts";
 
@@ -39,11 +39,12 @@ function parseOne(financial: string, date: string, context: CategoryContext, not
     if (comma >= 0) {
       const suffix = clause.slice(comma + 1).trim(), matches = categoryMatches(suffix, context);
       if (matches.length === 1) { explicit = suffix; clause = clause.slice(0, comma).trim(); }
-      else if (matches.length > 1 || resemblesCategory(suffix, context)) throw new Clarification("Clarify the category after the comma.");
+      else if (matches.length > 1 || resemblesCategory(suffix, context)||context.categories.some(c=>c.archived&&[c.name,...c.aliases].some(label=>normalizeLabel(label)===normalizeLabel(suffix)))) throw new Clarification("Clarify the category after the comma; choose an active category.");
     }
   }
   if (!clause || [...clause].length > 200 || clause.includes('"')) throw new Error("Enter a description of at most 200 characters.");
   if (/\b\d+(?:[.,-]\d+)*\b/u.test(clause)) throw new Clarification("There is more than one possible amount or date. Use a complete separate entry for each purchase.");
+  if(!explicit){const exact=categoryMatches(clause,context);if(exact.length>1)throw new Clarification("This description matches more than one category. Choose one explicitly.");if(exact.length===1)explicit=clause;}
   const matches = explicit ? categoryMatches(explicit, context) : [];
   if (explicit && matches.length !== 1) throw new Clarification("Choose one active category name or alias.");
   const category = explicit ? matches[0] : inferCategory(clause, context);

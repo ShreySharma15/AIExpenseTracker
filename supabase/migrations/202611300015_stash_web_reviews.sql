@@ -83,13 +83,17 @@ begin
     end if;
   end if;
   guard:=public.phase26_web_guard(p_owner,p_action,p_payload);
-  if p_payload ? 'expected' and (
+  if (p_payload->>'replaces' is not null and (
+    guard->'replacement'->>'voided' is distinct from 'false'
+    or guard->'replacement'->>'id' is distinct from p_payload->'expected'->'replacement'->>'id'
+    or guard->'replacement'->>'version' is distinct from p_payload->'expected'->'replacement'->>'version'))
+  or (p_payload ? 'expected' and (
     exists(select 1 from jsonb_array_elements(p_payload->'expected'->'people') expected where not exists(
       select 1 from public.people p where p.owner_id=p_owner and p.id=(expected->>'id')::uuid and p.display_name=expected->>'name' and(p.archived_at is not null)=(expected->>'archived')::boolean))
     or(p_payload->'expected'->'group'<>'null'::jsonb and (
       guard->'group'->>'name' is distinct from p_payload->'expected'->'group'->>'name'
       or coalesce((select jsonb_agg(m->'id' order by ord) from jsonb_array_elements(guard->'group'->'members') with ordinality x(m,ord)),'[]') is distinct from p_payload->'expected'->'group'->'members'))
-  ) then
+  )) then
     insert into public.phase25_requests(owner_id,source_key,action,payload,result) values(p_owner,p_source,'closed','{}','{"status":"stale"}') on conflict do nothing;
     return jsonb_build_object('status','stale','dependencies',guard,'balances',guard->'balances');
   end if;
@@ -163,4 +167,23 @@ end $$;
 revoke all on function public.phase26_web_guard(uuid,text,jsonb),public.phase26_web_prepare(uuid,text,text,jsonb),public.phase26_web_finish(uuid,uuid,boolean),public.phase26_web_status(uuid,uuid),public.phase26_web_cleanup(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.phase26_web_prepare(uuid,text,text,jsonb),public.phase26_web_finish(uuid,uuid,boolean),public.phase26_web_status(uuid,uuid) to authenticated;
 grant execute on function public.phase26_web_cleanup(uuid) to service_role;
+-- Atomic, version-bound correction including recovery of a committed lost response.
+create function public.phase26_personal_edit(p_owner uuid,p_id uuid,p_version integer,p_patch jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare prior public.phase25_requests%rowtype; source text:='web25:edit:'||p_id::text||':'||p_version::text; original public.expense_revisions%rowtype; saved jsonb;
+begin
+ perform public.phase25_authorize(p_owner);
+ perform pg_advisory_xact_lock(hashtextextended('phase25:'||p_owner::text,0));
+ select * into prior from public.phase25_requests where owner_id=p_owner and source_key=source;
+ if found then
+  if prior.action<>'personal_edit' or prior.payload->'patch' is distinct from p_patch or prior.payload->>'id' is distinct from p_id::text or prior.payload->>'version' is distinct from p_version::text then raise exception 'Correction request changed' using errcode='22023';end if;
+  return jsonb_build_object('status','saved','result',prior.result);
+ end if;
+ select r.* into original from public.expenses e join public.expense_revisions r on r.expense_id=e.id and r.version=e.current_version where e.owner_id=p_owner and e.id=p_id for update of e;
+ if not found or original.version<>p_version or original.action='void' then return '{"status":"stale"}'::jsonb;end if;
+ saved:=public.phase25_mutate(p_owner,source,'personal_edit',jsonb_build_object('id',p_id,'version',p_version,'patch',p_patch,'learn',original.category_id is distinct from (p_patch->>'category_id')::uuid));
+ return jsonb_build_object('status','saved','result',saved);
+end $$;
+revoke all on function public.phase26_personal_edit(uuid,uuid,integer,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.phase26_personal_edit(uuid,uuid,integer,jsonb) to authenticated;
 commit;

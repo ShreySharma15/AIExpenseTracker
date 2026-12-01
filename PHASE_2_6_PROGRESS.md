@@ -23,9 +23,9 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 | 2 home/history/details/privacy | CORE IMPLEMENTED / VERIFIED | Built HTTP + actual Chromium privacy/search/detail; full secondary/state polish remains |
 | 3 universal entry/reviews | CORE VERIFIED / EDGE TESTS PENDING | Actual synthetic personal/duplicate/cancel/shared/lend/explicit repayment UI passed; larger pagination/rounding/native gates pending |
 | 4 people/groups | CORE IMPLEMENTED / VERIFICATION PENDING | Bounded contacts/groups, detail, balances, membership, aliases, metadata and legacy replacement compatibility |
-| 5 insights/reports/calendar | PENDING | Every chart, exact totals, dates, accessible alternatives |
-| 6 settings/catalog/parser/docs | PENDING | Stable IDs, aliases/learning, exact-category shorthand |
-| 7 PWA/motion/responsive/accessibility | PENDING | All states/themes/widths; physical device separate |
+| 5 insights/reports/calendar | IMPLEMENTED / BROWSER PENDING | Deterministic charts/reports/calendar/filter CSV; targeted dates/geometry/read tests pass |
+| 6 settings/catalog/parser/docs | IMPLEMENTED / VERIFICATION PENDING | Settings/catalog/help/export/parser implemented; final guides still pending |
+| 7 PWA/motion/responsive/accessibility | IN PROGRESS | New offline/update/install/session/logout protections; axe/browser/polish gates pending |
 | 8 regression/security/recovery/review | PENDING | Native synthetic DB, HTTP/browser, audits, independent review |
 | 9 owner preview / production | APPROVAL CHECKPOINT | No production actions authorized |
 
@@ -73,6 +73,32 @@ Stage 0 baseline established; Stage 1 foundation implemented and visually inspec
 - `update_running_summary` tool is unavailable; durable repository progress is maintained here.
 
 ## Exact next steps
+
+### Latest working checkpoint (supersedes older next-step text below)
+
+Independent final source pass: all demonstrated financial/security issues remediated; independent5/5 targeted suites and direct mixed80=group50+unassigned30 / stale replacement reproductions passed. Last source requirement (stable category chart colours) fixed using category IDs/curated metadata, with a rank-reversal unit regression. Owner visual approval and hosted release remain unverified/unapproved. Current-source follow-up verification and logical checkpoint commit are underway; final SPA guard/record-switch/metadata/lost-response browser tests must pass before local verification is marked complete.
+
+Current continuation evidence: native PG17 PASS20/20 (fresh synthetic databases; `private/native-drills/mx48zsv6/evidence.json`), full44/44 tests and lint/types PASS before the latest retained-form refinements. Built synthetic HTTP and Stage3+Stage4 browsers PASS including group member26, debt pagination and Me34/33/33. Comprehensive browser captured44 route/theme variants and passed nine widths, OS System theme, reduced motion, history search context, yearly density and past leap-day calendar. Two axe findings (calendar link contrast and report-table keyboard scroll) fixed; fresh scan pending. More audit fixes: shared navigation guard handles multiple dirty forms and forward/back direction; version-bound personal edit RPC now recovers committed lost responses before stale checks (targeted web suite PASS1/1); metadata failures retain input inline and saved forms require explicit reload before a new action; record-keyed detail/composer controls prevent SPA state reuse across records. New personal RPC native regression added; final native22 run pending. Existing preview94308 is stale vs these last refinements. No production action, paid service or provider call.
+
+December 1 continuation: all current work remains LOCAL ONLY. Independent comprehensive source/requirements review completed and reported concrete mandatory gaps; final acceptance awaits fresh evidence/recheck. Fixed mixed group/unassigned settlement allocation, leap-year prior periods, zero-month cumulative carry, selected day/custom calendar month, dense chart geometry/bucketing, detail payer/contact/group names, full searchable history filters, context-preserving detail links, version-bound replacement Prepare, retained/reviewed personal corrections and explicit shared-obligation review. Added focused read/web/date/geometry regressions (latest targeted3/3 PASS); original44-test final rerun pending. Legacy shared edit link now redirects to the guarded Composer, and its unsafe direct replacement action is refused. Added ledger-change fingerprint/reset for stable history pagination; native independent-session and browser gates pending. New generic discard guards cover client links/back and metadata drafts; browser regression pending. Current fixture session78236 is STALE and must be stopped/rebuilt. New native tests will reuse ONLY fresh synthetic databases, never restored production data. Agent remains available for final recheck without paid credits.
+
+- Last local commit `1328799`; later stages are uncommitted. No push/deploy/production writes.
+- Core Home/Transactions/People and universal Composer are implemented. Extended actual browser passed with26 contacts/21 extra debts and exact persisted Me34/33/33. Independent interim auditor rechecked owner/group/cancel recovery/stale fixes; final comprehensive review is still pending.
+- Stage4 browser reached large-group management/privacy. Alias saving exposed an incomplete local fixture: PostgREST metadata writes were missing. Fixture now implements only real-RLS contact/alias POST/PATCH/DELETE; fresh rebuild/retest required.
+- Stage5 implemented: category bubbles/donut/ranks, daily/cumulative/annual/category trends, calendar/comparisons/cash/largest/average/group analytics, Reports and private filtered CSV. Group filtering now accounts only for linked settlement allocations and excludes voided cash. New filtered group report RPC prevents unrelated filters being ignored. Browser/axe verification pending.
+- Stage6 implemented: profile/theme/privacy/real quota/reset countdown, categories/stable Flat/curated metadata/learning, export/recovery/help/searchable Telegram guide, global search. Parser Food/Flat/alias shorthand tests plus old parser/routing regressions PASS9/9.
+- New migration016 protects Other against future archive and adds owner catalog read. Existing records are not rewritten. New migrations014–016 remain LOCAL ONLY. Logical recovery schema14 still uses the original19-table inventory; ephemeral web reviews excluded but terminal request identities are retained immediately.
+- Stage7 in progress: PWA original assets, public branded offline shell, install/update controls, session-expiry check, logout cookie clearing/hard navigation and bfcache conceal/reload implemented. Need comprehensive current-source browser/a11y/native/security checks.
+- Compatible npm audit fix (no force) and local axe/formatter tooling installed; npm reports0 vulnerabilities across all dependencies.
+- Latest tests: isolated read/financial/date/geometry2 PASS; parser/routing9 PASS; earlier read/web/restore4 PASS. Current full-source lint/types had one native-download-anchor lint error; fixed via explicit download attributes. Fresh full checks pending.
+
+1. Finish current source type/lint errors and deterministic report drill-down/filter/empty-state details. Format new source for review.
+2. Stop running isolated fixture (last successful session35263, loopback3100/3101), rebuild `scripts/local-smoke.mjs --serve --phase26-fixtures`; it blanks all real environment keys. Run Stage2/3/4 browser scripts against a FRESH fixture (fixed synthetic names are not repeatable without rebuilding DB).
+3. Add full all-route Light/Dark/System, responsive, axe, PWA/offline/session/logout, financial edge/browser tests; inspect sanitized screenshots against both local references.
+4. Run wholly synthetic native PG17 recovery/concurrency tests for changed paths; never use existing restored real databases.
+5. Run full regression/lint/types/default build, dependency + source/history/nonempty bundle audits; fix and rerun affected checks.
+6. Update matrix, USER_GUIDE, SETUP, PHASE_2_6_RELEASE, audit handoff and evidence. Request final fresh comprehensive audit from available `phase26_independent_audit` subagent; resolve mandatory findings.
+7. Commit logical verified checkpoints, leave clean working tree and working synthetic preview for owner. STOP before production approval; Phase3 remains unstarted.
 
 1. Record current verified UI/review/People-core checkpoint after source audit (local commit only).
 2. Rebuild fixture using `scripts/local-smoke.mjs --serve --phase26-fixtures`; run `stash-stage3-browser.mjs` for 21+ debt / out-of-page group / Me34 rounding assertions, then People browser review.

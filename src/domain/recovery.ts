@@ -54,7 +54,7 @@ export function verifyBundle(input:unknown,owner?:string):Bundle25 {
 }
 export const csvScopes={personal:"expense_revisions",shared:"phase2_events",allocations:"phase2_shares",loans:"phase2_events",repayments:"phase2_events",settlements:"phase2_settlements",contacts:"people",aliases:"person_aliases",groups:"expense_groups",members:"expense_group_members",obligations:"phase2_obligations",notes:"phase2_note_revisions",categories:"expense_categories"} as const;
 export type CsvScope=keyof typeof csvScopes;
-function csvCell(value:unknown,numeric=false){
+export function csvCell(value:unknown,numeric=false){
   let text=value==null?"":typeof value==="object"?canonical(value):String(value);
   if(!numeric&&(/^[\s\u0000-\u001f]*[=+@-]/u.test(text)||/^[\t\r\n]/u.test(text)))text="'"+text;
   return '"'+text.replaceAll('"','""')+'"';

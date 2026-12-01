@@ -45,6 +45,9 @@ export function resemblesCategory(label: string, context: CategoryContext) {
 
 export function inferCategory(description: string, context: CategoryContext) {
   const text = normalizeLabel(description);
+  const exact=categoryMatches(description,context);
+  if(exact.length===1)return exact[0];
+  if(exact.length>1)return undefined;
   const learned = context.categories.find(c => !c.archived && c.id === context.learned?.[text]);
   if (learned) return learned;
   const tokens = " " + text.replace(/[^\p{L}\p{N}]+/gu, " ") + " ";

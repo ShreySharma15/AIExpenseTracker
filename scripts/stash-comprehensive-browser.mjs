@@ -1,0 +1,55 @@
+// Built local synthetic preview ONLY; external requests are denied.
+import {chromium,expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {writeFile,mkdir} from 'node:fs/promises';
+const app='http://127.0.0.1:3100',out='private/phase26',browser=await chromium.launch();
+await mkdir(out+'/screenshots',{recursive:true});
+const context=await browser.newContext({viewport:{width:1440,height:1000}}),checks=[],screens=[],metrics=[],axe=[],errors=[];
+await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+let navigating=false;
+const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.type()==='beforeunload'&&navigating?d.accept():d.dismiss());
+const mark=s=>{checks.push(s);console.log('PASS '+s);};
+async function goto(path){navigating=true;try{const r=await page.goto(app+path);expect(r.status()).toBe(200);await expect(path.startsWith('/add')?page.getByRole('dialog'):page.locator('main').filter({visible:true}).first()).toBeVisible();await page.waitForTimeout(120);}finally{navigating=false;}}
+async function shot(name){const path=out+'/screenshots/'+name+'.png';await page.screenshot({path,fullPage:true,animations:'disabled'});screens.push(path);}
+try{
+ await page.goto('http://127.0.0.1:3101/session');
+ const routes=['/','/transactions','/people','/insights','/reports','/categories','/settings','/export','/help','/telegram','/search?q=synthetic',...['personal_add','shared','lend','borrow','receive','repay','net'].map(kind=>'/add?kind='+kind)];
+ for(const [theme,width]of [['light',390],['light',1440],['dark',390],['dark',1440]]){
+  await page.evaluate(theme=>{localStorage.setItem('stash-theme',theme);localStorage.setItem('stash-hide-amounts','false');},theme);
+  await page.setViewportSize({width,height:width===390?844:1000});
+  for(const path of routes){
+   await goto(path);const label=(path.startsWith('/add')?'add-'+new URL(app+path).searchParams.get('kind'):path.split('?')[0].slice(1)||'home')+'-'+width+'-'+theme;
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Horizontal overflow '+label);
+   await shot('final-'+label);
+   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+   axe.push({page:label,violations:result.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target)}))});
+   if(result.violations.length)console.log('AXE '+label+' '+result.violations.map(v=>v.id).join(','));
+   metrics.push({page:label,...await page.evaluate(()=>({navigationMs:Math.round(performance.getEntriesByType('navigation')[0].duration),domContentLoadedMs:Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd),resourceBytes:performance.getEntriesByType('resource').reduce((n,r)=>n+(r.transferSize||0),0)}))});
+  }
+ }
+ mark('Every primary/secondary route rendered and captured in mobile/desktop Light/Dark');
+ await page.setViewportSize({width:390,height:844});await goto('/settings');await page.getByRole('button',{name:'System',exact:true}).click();await page.emulateMedia({colorScheme:'dark'});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.emulateMedia({colorScheme:'light'});await expect(page.locator('html')).toHaveAttribute('data-theme','light');await page.reload();expect(await page.evaluate(()=>localStorage.getItem('stash-theme'))).toBe('system');mark('System follows OS changes and persists reload');
+ await page.emulateMedia({reducedMotion:'reduce'});expect(await page.locator('.card').first().evaluate(e=>getComputedStyle(e).transitionDuration)).toBe('0s');mark('Reduced motion disables transitions');
+ for(const path of ['/','/insights','/people','/transactions','/reports','/categories','/settings','/export','/telegram','/help']){await goto(path);for(const width of [320,360,390,412,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Width overflow '+path+' '+width);}}
+ mark('All main routes at nine widths 320–1920, landscape/tablet included');
+ await page.setViewportSize({width:390,height:844});await goto('/insights?period=year&month=2026-06');expect(await page.locator('.daily-bars').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await shot('final-year-dense-mobile');mark('Year daily chart fits narrow screen');
+ await goto('/insights?period=day&day=2024-02-29');await expect(page.locator('#calendar')).toContainText('February 2024');await expect(page.locator('[data-calendar-day="2024-02-29"]')).toBeEnabled();mark('Past leap-day calendar uses selected month');
+ await goto('/transactions?q=Phase26Directory');const link=page.locator('.transaction-row').first();if(await link.count()){expect(await link.getAttribute('href')).toContain('q=Phase26Directory');await link.click();expect(new URL(page.url()).searchParams.get('q')).toBe('Phase26Directory');await expect(page.getByRole('heading',{name:'Transaction details'})).toBeVisible();}mark('History detail preserves search context');
+ // Add an isolated prior-month personal record to exercise fetching calendar data.
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),month=today.slice(0,7),priorDate=new Date(today.slice(0,7)+'-01T00:00:00Z');priorDate.setUTCDate(0);const previous=priorDate.toISOString().slice(0,10);
+ await goto('/add?kind=personal_add');await page.getByLabel('Amount (₹)',{exact:true}).filter({visible:true}).fill('7.13');await page.getByLabel('Description',{exact:true}).filter({visible:true}).fill('Phase26Review previous-month calendar');await page.getByLabel('Date',{exact:true}).filter({visible:true}).fill(previous);await page.getByRole('button',{name:'Save expense',exact:true}).click();await expect(page.getByRole('heading',{name:'Saved to your Stash'})).toBeVisible();
+ await goto('/insights?month='+month);await page.getByRole('button',{name:'Previous calendar month'}).click();await expect(page).toHaveURL(new RegExp('month='+previous.slice(0,7)));await expect(page.locator(`[data-calendar-day="${previous}"]`)).toHaveAttribute('aria-label',/7\.13/);mark('Calendar month navigation fetches actual prior spending');
+ await goto('/transactions?q=Phase26Review+previous-month&period=custom&from=2020-01-01&to='+today);await page.locator('.transaction-row').first().click();await page.getByText('Edit personal expense',{exact:true}).filter({visible:true}).first().click();await page.getByRole('button',{name:'Edit personal expense',exact:true}).click();await page.getByLabel('Description',{exact:true}).filter({visible:true}).fill('Phase26Review corrected');await page.getByRole('button',{name:'Review correction'}).click();await expect(page.getByRole('heading',{name:/Before & after/})).toBeVisible();await page.getByRole('button',{name:'Keep editing'}).click();await expect(page.getByLabel('Description',{exact:true}).filter({visible:true})).toHaveValue('Phase26Review corrected');await page.getByRole('button',{name:'Review correction'}).click();await page.getByRole('button',{name:'Confirm correction'}).click();await expect(page.getByText('Correction recorded. Audit history is retained.',{exact:true})).toBeVisible();mark('Personal correction reviews before/after, retains input and saves versioned');
+ await goto('/insights');await page.getByRole('button',{name:'Hide amounts',exact:true}).first().click();for(const el of await page.locator('[data-money]').filter({visible:true}).all())await expect(el).toHaveText('••••');expect(await page.locator('.bubble-target').count()).toBe(0);await shot('final-private-insights-mobile');mark('Amount privacy removes financial chart DOM and accessible values');
+ await page.getByRole('button',{name:'Show amounts',exact:true}).first().click();
+ await goto('/add?kind=lend');await page.getByLabel('Description',{exact:true}).filter({visible:true}).fill('Phase26Review unsaved');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByLabel('Description',{exact:true}).filter({visible:true})).toHaveValue('Phase26Review unsaved');mark('Escape discard rejection retains unsaved composer');
+ await goto('/settings');const manifest=await (await context.request.get(app+'/manifest.webmanifest')).json();expect(manifest.name).toBe('Stash');expect(manifest.start_url).toBe('/');expect(manifest.scope).toBe('/');for(const icon of manifest.icons){const r=await context.request.get(app+icon.src);expect(r.status()).toBe(200);}mark('Manifest identity and all icons load');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);const cached=await page.evaluate(async()=>{const names=await caches.keys(),urls=[];for(const name of names)for(const request of await(await caches.open(name)).keys())urls.push(new URL(request.url).pathname);return urls;});expect(cached.every(p=>['/offline.html','/stash-icon.svg'].includes(p))).toBe(true);mark('Service worker cache contains public offline shell/icon only');
+ await context.setOffline(true);await page.goto(app+'/transactions');await expect(page.getByRole('heading',{name:/offline/i})).toBeVisible();expect(await page.locator('[data-money]').count()).toBe(0);await shot('final-offline-mobile');await context.setOffline(false);await goto('/settings');mark('Offline navigation reveals no ledger and offers no financial writes');
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page).toHaveURL(/\/login$/);await page.goBack();await page.waitForTimeout(250);expect(await page.locator('.transaction-row').filter({visible:true}).count()).toBe(0);const privateResponse=await context.request.get(app+'/api/stash/session');expect(privateResponse.status()).toBe(401);mark('Logout removes session; Back and private endpoint deny ledger');
+ await page.goto('http://127.0.0.1:3101/session');await page.route('**/api/stash/session',r=>r.fulfill({status:401,body:''}));await goto('/settings');await expect(page).toHaveURL(/\/login\?expired=1/);mark('Expired owner session conceals app and redirects to login');
+ if(errors.length)throw Error('Browser runtime errors: '+errors.join(';'));
+ const findings=axe.filter(a=>a.violations.length);await writeFile(out+'/comprehensive-browser.json',JSON.stringify({at:new Date().toISOString(),scope:'LOCAL synthetic Chromium only',productionTested:false,checks,screens,metrics,axe,errors},null,2));
+ if(findings.length)throw Error('Accessibility violations on '+findings.length+' screen variants; inspect sanitized evidence');
+ console.log('All comprehensive browser gates PASS');
+}catch(error){await writeFile(out+'/comprehensive-browser.json',JSON.stringify({at:new Date().toISOString(),scope:'LOCAL synthetic only',checks,screens,metrics,axe,errors,failure:error.message},null,2));throw error;}finally{await context.close();await browser.close();}

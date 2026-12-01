@@ -1,47 +1,498 @@
 import Link from "next/link";
-import {z} from "zod";
-import {stashData} from "@/server/stash";
-import {entrySchema,transactionNames,type Query,type Entry} from "@/domain/stash";
-import {Money} from "@/components/stash/preferences";
-import {Transactions} from "@/components/stash/transactions";
-import {Search} from "@/components/stash/search";
-import {PersonalForm} from "@/components/stash/personal-form";
-import {saveExpense} from "@/app/actions";
-import {savePhase2} from "@/app/people/actions";
-import {Button} from "@/components/ui/button";
-import {NoteField} from "@/components/note-field";
-import {shiftCalendarDay} from "@/domain/reporting";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { stashData } from "@/server/stash";
+import {
+  entrySchema,
+  transactionNames,
+  type Query,
+  type Entry,
+} from "@/domain/stash";
+import { Money } from "@/components/stash/preferences";
+import { Transactions } from "@/components/stash/transactions";
+import { Search } from "@/components/stash/search";
+import { PersonalForm } from "@/components/stash/personal-form";
+import { saveExpense } from "@/app/actions";
+import { savePhase2 } from "@/app/people/actions";
+import { Button } from "@/components/ui/button";
+import { NoteField } from "@/components/note-field";
+import { shiftCalendarDay } from "@/domain/reporting";
+import { stashFilterOptions } from "@/server/stash-filter-options";
+import { DirectorySelect } from "@/components/stash/directory-select";
 
-export const dynamic="force-dynamic";
-type Detail={entry:Entry;shares:{name_snapshot:string;paise:string}[];revisions:{version:number;action:string;description:string;category:string;paise:string;note?:string|null;occurred_on:string}[];notes:{version:number;note:string|null}[];obligations:{id:string;direction:string;remaining_paise:string}[];allocations:{obligation_id:string;obligation_description:string;direction:string;paise:string}[];event:{source_key:string;group_id:string|null;payer_id:string|null}|null};
-export default async function TransactionsPage({searchParams}:{searchParams:Promise<Query>}){
-  const query=await searchParams,{db,owner,data,range,filter,page,context}=await stashData(query);
-  const [people,groups]=await Promise.all([db.rpc("phase25_directory",{p_owner:owner,p_kind:"people",p_limit:20,p_archived:true}),db.rpc("phase25_directory",{p_owner:owner,p_kind:"groups",p_limit:20,p_archived:true})]);
-  const id=z.uuid().safeParse(query.detail).data;
-  let detail:Detail|null=null,detailError=false;
-  if(id){const result=await db.rpc("phase26_detail",{p_owner:owner,p_id:id});if(result.error)detailError=true;else{detail=result.data as Detail;detail.entry=entrySchema.parse(detail.entry);}}
-  const pageLink=(next:number)=>{const p=new URLSearchParams(Object.entries(query).filter((e):e is [string,string]=>typeof e[1]==="string"));p.set("page",String(next));p.delete("detail");return "/transactions?"+p.toString();};
-  return <main className="stack">
-    <form className="card transaction-filters"><div className="filter-grid"><label>Period<select name="period" defaultValue={range.period}><option value="month">Month</option><option value="day">Day</option><option value="week">Week (Monday–Sunday)</option><option value="year">Year</option><option value="custom">Custom inclusive range</option></select></label><label>Month<input name="month" type="month" defaultValue={range.month}/></label><label>Day / week<input name="day" type="date" defaultValue={typeof query.day==="string"?query.day:range.today}/></label><label>From<input name="from" type="date" defaultValue={typeof query.from==="string"?query.from:range.start}/></label><label>Through (inclusive)<input name="to" type="date" defaultValue={typeof query.to==="string"?query.to:shiftCalendarDay(range.end,-1)}/></label>
-      <label>Type<select name="type" defaultValue={filter.type}>{["all","expenses","splits","loans","settlements","personal","shared","lend","borrow","receive","repay","net"].map(type=><option key={type} value={type}>{type[0].toUpperCase()+type.slice(1)}</option>)}</select></label>
-      <label>Category<select name="category" defaultValue={filter.category??""}><option value="">All categories</option>{context.categories.map(c=><option key={c.id} value={c.id}>{c.name}{c.archived?" (archived)":""}</option>)}</select></label>
-      <label>Person<select name="person" defaultValue={filter.person??""}><option value="">All people</option>{(people.data?.items??[]).map((p:{id:string;display_name:string})=><option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
-      <label>Group<select name="group" defaultValue={filter.group??""}><option value="">All / unassigned</option>{(groups.data?.items??[]).map((g:{id:string;name:string})=><option key={g.id} value={g.id}>{g.name}</option>)}</select><small>Group filter matches reliably linked shared bills.</small></label>
-      <label>Status<select name="status" defaultValue={filter.status}><option value="active">Active</option><option value="all">Include voided history</option><option value="voided">Voided only</option></select></label><Search key={filter.q} value={filter.q}/></div><div className="button-row"><Button type="submit">Apply filters</Button><Link href="/transactions" className="secondary">Clear filters</Link></div></form>
-    <div className="history-layout"><section className="card"><header className="section-heading"><div><h2>Transactions</h2><small>{range.label} · {data.total} results</small></div><div><small>Personal spending</small><strong><Money value={data.personal_paise}/></strong></div></header><Transactions entries={data.entries} today={range.today} daily={data.daily}/><nav className="pagination" aria-label="Transaction pages">{page>0&&<Link href={pageLink(page-1)}>← Previous page</Link>}{data.total>(page+1)*25&&<Link href={pageLink(page+1)}>Next page →</Link>}</nav></section>
-      {detailError&&<section className="card" role="alert">Transaction unavailable. Reload the list and select its current entry.</section>}
-      {detail&&<section className="card transaction-detail" aria-labelledby="detail-title"><header className="section-heading"><h2 id="detail-title">Transaction details</h2><Link href={pageLink(page)} className="text-link">Close</Link></header><span className="badge">{transactionNames[detail.entry.kind]} · {detail.entry.voided?"Voided":"Active"} · v{detail.entry.version}</span><h3 className="detail-description">{detail.entry.description}</h3><div className="amount-large"><Money value={detail.entry.amount_paise}/></div><p className="muted">{detail.entry.occurred_on} · {context.categories.find(c=>c.id===detail!.entry.category_id)?.name??detail.entry.category??transactionNames[detail.entry.kind]}</p>
-        {detail.entry.category&&context.categories.find(c=>c.id===detail!.entry.category_id)?.name!==detail.entry.category&&<p className="muted">Recorded category: {detail.entry.category}</p>}
-        {detail.entry.note&&<p className="preserve-note">{detail.entry.note}</p>}{detail.entry.coverage&&<p>Coverage: {detail.entry.coverage}</p>}
-        <dl className="detail-values"><div><dt>Your spending</dt><dd><Money value={detail.entry.personal_paise}/></dd></div><div><dt>Cash movement</dt><dd><Money value={detail.entry.cash_paise}/></dd></div></dl>
-        {detail.shares.length>0&&<><h3>Participant shares</h3><ul className="data-list">{detail.shares.map((s,i)=><li key={i}><span>{s.name_snapshot}</span><Money value={s.paise}/></li>)}</ul></>}
-        {detail.obligations.length>0&&<><h3>Related obligations</h3><ul className="data-list">{detail.obligations.map(o=><li key={o.id}><span>{o.direction==="receivable"?"You are owed":"You owe"}</span><Money value={o.remaining_paise}/></li>)}</ul></>}
-        {detail.allocations.length>0&&<><h3>Explicit allocations</h3><ul className="data-list">{detail.allocations.map(a=><li key={a.obligation_id}><span>{a.obligation_description}</span><Money value={a.paise}/></li>)}</ul></>}
-        {!detail.entry.voided&&detail.entry.kind==="personal"&&<details><summary>Edit personal expense</summary><PersonalForm month={range.month} today={range.today} categories={context.categories} row={detail.entry}/></details>}
-        {!detail.entry.voided&&detail.entry.kind!=="personal"&&<><details><summary>Edit note</summary><form action={savePhase2}><input type="hidden" name="op" value="note"/><input type="hidden" name="id" value={detail.entry.id}/><input type="hidden" name="version" value={detail.entry.version}/><NoteField value={detail.entry.note}/><Button type="submit">Save note</Button></form></details>{detail.entry.kind==="shared"&&<Link href={`/people?edit=${detail.entry.id}#split`} className="secondary">Review replacement expense</Link>}</>}
-        {!detail.entry.voided&&<details><summary className="pay">Void this transaction</summary><p>This reverses its financial effect and keeps the history. Reverse linked settlements first. This cannot be undone automatically.</p><form action={detail.entry.kind==="personal"?saveExpense:savePhase2}><input type="hidden" name="month" value={range.month}/><input type="hidden" name="id" value={detail.entry.id}/><input type="hidden" name="version" value={detail.entry.version}/><input type="hidden" name="op" value="void"/><Button type="submit" name="action" value="void" variant="destructive">Confirm void</Button></form></details>}
-        <details><summary>Revision history</summary>{detail.revisions.length?<ol className="revision-list">{detail.revisions.map(r=><li key={r.version}><strong>v{r.version} · {r.action}</strong><span>{r.description} · {r.occurred_on} · {r.category}</span><Money value={r.paise}/>{r.note&&<p>{r.note}</p>}</li>)}</ol>:<p>Financial corrections use linked replacement and reversal records.</p>}{detail.entry.replaces_id&&<Link href={`/transactions?month=${range.month}&status=all&detail=${detail.entry.replaces_id}`}>View replaced source</Link>}{detail.notes.map(n=><p key={n.version}>Note v{n.version}: {n.note??"(cleared)"}</p>)}</details><details><summary>Record identity</summary><p className="record-id">{detail.entry.id}</p><small>Source: {detail.event?.source_key.startsWith("telegram")||detail.event?.source_key.startsWith("tg")?"Telegram":"Dashboard / imported source"}</small></details>
-      </section>}
-    </div>
-  </main>;
+export const dynamic = "force-dynamic";
+type Detail = {
+  entry: Entry;
+  shares: { name_snapshot: string; paise: string }[];
+  revisions: {
+    version: number;
+    action: string;
+    description: string;
+    category: string;
+    paise: string;
+    note?: string | null;
+    occurred_on: string;
+  }[];
+  notes: { version: number; note: string | null }[];
+  obligations: { id: string; direction: string; remaining_paise: string }[];
+  allocations: {
+    obligation_id: string;
+    obligation_description: string;
+    direction: string;
+    paise: string;
+  }[];
+  event: {
+    source_key: string;
+    group_id: string | null;
+    payer_id: string | null;
+    payer_name: string | null;
+    person_name: string | null;
+    group_name: string | null;
+  } | null;
+};
+export default async function TransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
+  const query = await searchParams,
+    { db, owner, data, range, filter, page, context } = await stashData(query);
+  const { people, groups } = await stashFilterOptions(db, owner, filter);
+  if (page > 0 && query.ledger !== data.ledger_tag) {
+    const p = new URLSearchParams(
+      Object.entries(query).filter(
+        (e): e is [string, string] => typeof e[1] === "string",
+      ),
+    );
+    p.delete("page");
+    p.delete("ledger");
+    p.delete("detail");
+    p.set("changed", "true");
+    redirect("/transactions?" + p);
+  }
+  const id = z.uuid().safeParse(query.detail).data;
+  let detail: Detail | null = null,
+    detailError = false;
+  if (id) {
+    const result = await db.rpc("phase26_detail", { p_owner: owner, p_id: id });
+    if (result.error) detailError = true;
+    else {
+      detail = result.data as Detail;
+      detail.entry = entrySchema.parse(detail.entry);
+    }
+  }
+  const pageLink = (next: number) => {
+    const p = new URLSearchParams(
+      Object.entries(query).filter(
+        (e): e is [string, string] => typeof e[1] === "string",
+      ),
+    );
+    p.set("page", String(next));
+    if (data.ledger_tag) p.set("ledger", data.ledger_tag);
+    p.delete("detail");
+    return "/transactions?" + p.toString();
+  };
+  return (
+    <main className="stack">
+      {query.changed === "true" && (
+        <p className="notice" role="status">
+          The ledger changed. Results restarted at the first page so no
+          transactions are skipped between pages.
+        </p>
+      )}
+      <form key={JSON.stringify({range,filter})} className="card transaction-filters">
+        <div className="filter-grid">
+          <label>
+            Period
+            <select name="period" defaultValue={range.period}>
+              <option value="month">Month</option>
+              <option value="day">Day</option>
+              <option value="week">Week (Monday–Sunday)</option>
+              <option value="year">Year</option>
+              <option value="custom">Custom inclusive range</option>
+            </select>
+          </label>
+          <label>
+            Month
+            <input name="month" type="month" defaultValue={range.month} />
+          </label>
+          <label>
+            Day / week
+            <input
+              name="day"
+              type="date"
+              defaultValue={
+                typeof query.day === "string" ? query.day : range.today
+              }
+            />
+          </label>
+          <label>
+            From
+            <input
+              name="from"
+              type="date"
+              defaultValue={
+                typeof query.from === "string" ? query.from : range.start
+              }
+            />
+          </label>
+          <label>
+            Through (inclusive)
+            <input
+              name="to"
+              type="date"
+              defaultValue={
+                typeof query.to === "string"
+                  ? query.to
+                  : shiftCalendarDay(range.end, -1)
+              }
+            />
+          </label>
+          <label>
+            Type
+            <select name="type" defaultValue={filter.type}>
+              {[
+                "all",
+                "expenses",
+                "splits",
+                "loans",
+                "settlements",
+                "personal",
+                "shared",
+                "lend",
+                "borrow",
+                "receive",
+                "repay",
+                "net",
+              ].map((type) => (
+                <option key={type} value={type}>
+                  {type[0].toUpperCase() + type.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Category
+            <select name="category" defaultValue={filter.category ?? ""}>
+              <option value="">All categories</option>
+              {context.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.archived ? " (archived)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <DirectorySelect
+            kind="people"
+            name="person"
+            value={filter.person}
+            options={people}
+          />
+          <DirectorySelect
+            kind="groups"
+            name="group"
+            value={filter.group}
+            options={groups}
+          />
+          <label>
+            <input
+              type="checkbox"
+              name="unassigned"
+              value="true"
+              defaultChecked={query.unassigned === "true"}
+            />
+            Only unassigned allocations (clear Group)
+          </label>
+          <label>
+            Status
+            <select name="status" defaultValue={filter.status}>
+              <option value="active">Active</option>
+              <option value="all">Include voided history</option>
+              <option value="voided">Voided only</option>
+            </select>
+          </label>
+          <Search value={filter.q} />
+        </div>
+        <div className="button-row">
+          <Button type="submit">Apply filters</Button>
+          <Link href="/transactions" className="secondary">
+            Clear filters
+          </Link>
+        </div>
+      </form>
+      <div className="history-layout">
+        <section className="card">
+          <header className="section-heading">
+            <div>
+              <h2>Transactions</h2>
+              <small>
+                {range.label} · {data.total} results
+              </small>
+            </div>
+            <div>
+              <small>Personal spending</small>
+              <strong>
+                <Money value={data.personal_paise} />
+              </strong>
+            </div>
+          </header>
+          <Transactions
+            entries={data.entries}
+            today={range.today}
+            daily={data.daily}
+            filters={Object.fromEntries(
+              Object.entries(query).filter(
+                (e): e is [string, string] => typeof e[1] === "string",
+              ),
+            )}
+          />
+          <nav className="pagination" aria-label="Transaction pages">
+            {page > 0 && <Link href={pageLink(page - 1)}>← Previous page</Link>}
+            {data.total > (page + 1) * 25 && (
+              <Link href={pageLink(page + 1)}>Next page →</Link>
+            )}
+          </nav>
+        </section>
+        {detailError && (
+          <section className="card" role="alert">
+            Transaction unavailable. Reload the list and select its current
+            entry.
+          </section>
+        )}
+        {detail && (
+          <section
+            className="card transaction-detail"
+            aria-labelledby="detail-title"
+          >
+            <header className="section-heading">
+              <h2 id="detail-title">Transaction details</h2>
+              <Link href={pageLink(page)} className="text-link">
+                Close
+              </Link>
+            </header>
+            <span className="badge">
+              {transactionNames[detail.entry.kind]} ·{" "}
+              {detail.entry.voided ? "Voided" : "Active"} · v
+              {detail.entry.version}
+            </span>
+            <h3 className="detail-description">{detail.entry.description}</h3>
+            <div className="amount-large">
+              <Money value={detail.entry.amount_paise} />
+            </div>
+            <p className="muted">
+              {detail.entry.occurred_on} ·{" "}
+              {context.categories.find(
+                (c) => c.id === detail!.entry.category_id,
+              )?.name ??
+                detail.entry.category ??
+                transactionNames[detail.entry.kind]}
+            </p>
+            {detail.entry.category &&
+              context.categories.find((c) => c.id === detail!.entry.category_id)
+                ?.name !== detail.entry.category && (
+                <p className="muted">
+                  Recorded category: {detail.entry.category}
+                </p>
+              )}
+            {detail.entry.note && (
+              <p className="preserve-note">{detail.entry.note}</p>
+            )}
+            {detail.entry.coverage && <p>Coverage: {detail.entry.coverage}</p>}
+            <dl className="detail-values">
+              {detail.event?.payer_name && (
+                <div>
+                  <dt>Paid by</dt>
+                  <dd>{detail.event.payer_name}</dd>
+                </div>
+              )}
+              {detail.event?.person_name && detail.entry.kind!=="shared" && (
+                <div>
+                  <dt>Counterparty</dt>
+                  <dd>{detail.event.person_name}</dd>
+                </div>
+              )}
+              {detail.event?.group_name && (
+                <div>
+                  <dt>Group</dt>
+                  <dd>{detail.event.group_name}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Your spending</dt>
+                <dd>
+                  <Money value={detail.entry.personal_paise} />
+                </dd>
+              </div>
+              <div>
+                <dt>Cash movement</dt>
+                <dd>
+                  <Money value={detail.entry.cash_paise} />
+                </dd>
+              </div>
+            </dl>
+            {detail.shares.length > 0 && (
+              <>
+                <h3>Participant shares</h3>
+                <ul className="data-list">
+                  {detail.shares.map((s, i) => (
+                    <li key={i}>
+                      <span>{s.name_snapshot}</span>
+                      <Money value={s.paise} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {detail.obligations.length > 0 && (
+              <>
+                <h3>Related obligations</h3>
+                <ul className="data-list">
+                  {detail.obligations.map((o) => (
+                    <li key={o.id}>
+                      <span>
+                        {o.direction === "receivable"
+                          ? "You are owed"
+                          : "You owe"}
+                      </span>
+                      <Money value={o.remaining_paise} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {detail.allocations.length > 0 && (
+              <>
+                <h3>Explicit allocations</h3>
+                <ul className="data-list">
+                  {detail.allocations.map((a) => (
+                    <li key={a.obligation_id}>
+                      <span>{a.obligation_description}</span>
+                      <Money value={a.paise} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {!detail.entry.voided && detail.entry.kind === "personal" && (
+              <details>
+                <summary>Edit personal expense</summary>
+                <PersonalForm
+                  month={range.month}
+                  today={range.today}
+                  categories={context.categories}
+                  row={detail.entry}
+                />
+              </details>
+            )}
+            {!detail.entry.voided && detail.entry.kind !== "personal" && (
+              <>
+                <details>
+                  <summary>Edit note</summary>
+                  <form action={savePhase2}>
+                    <input type="hidden" name="op" value="note" />
+                    <input type="hidden" name="id" value={detail.entry.id} />
+                    <input
+                      type="hidden"
+                      name="version"
+                      value={detail.entry.version}
+                    />
+                    <NoteField value={detail.entry.note} />
+                    <Button type="submit">Save note</Button>
+                  </form>
+                </details>
+                {detail.entry.kind === "shared" && (
+                  <Link
+                    href={`/people?edit=${detail.entry.id}#split`}
+                    className="secondary"
+                  >
+                    Review replacement expense
+                  </Link>
+                )}
+              </>
+            )}
+            {!detail.entry.voided && (
+              <details>
+                <summary className="pay">Void this transaction</summary>
+                <p>
+                  This reverses its financial effect and keeps the history.
+                  Reverse linked settlements first. This cannot be undone
+                  automatically.
+                </p>
+                <form
+                  action={
+                    detail.entry.kind === "personal" ? saveExpense : savePhase2
+                  }
+                >
+                  <input type="hidden" name="month" value={range.month} />
+                  <input type="hidden" name="id" value={detail.entry.id} />
+                  <input
+                    type="hidden"
+                    name="version"
+                    value={detail.entry.version}
+                  />
+                  <input type="hidden" name="op" value="void" />
+                  <Button
+                    type="submit"
+                    name="action"
+                    value="void"
+                    variant="destructive"
+                  >
+                    Confirm void
+                  </Button>
+                </form>
+              </details>
+            )}
+            <details>
+              <summary>Revision history</summary>
+              {detail.revisions.length ? (
+                <ol className="revision-list">
+                  {detail.revisions.map((r) => (
+                    <li key={r.version}>
+                      <strong>
+                        v{r.version} · {r.action}
+                      </strong>
+                      <span>
+                        {r.description} · {r.occurred_on} · {r.category}
+                      </span>
+                      <Money value={r.paise} />
+                      {r.note && <p>{r.note}</p>}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p>
+                  Financial corrections use linked replacement and reversal
+                  records.
+                </p>
+              )}
+              {detail.entry.replaces_id && (
+                <Link
+                  href={`/transactions?month=${range.month}&status=all&detail=${detail.entry.replaces_id}`}
+                >
+                  View replaced source
+                </Link>
+              )}
+              {detail.notes.map((n) => (
+                <p key={n.version}>
+                  Note v{n.version}: {n.note ?? "(cleared)"}
+                </p>
+              ))}
+            </details>
+            <details>
+              <summary>Record identity</summary>
+              <p className="record-id">{detail.entry.id}</p>
+              <small>
+                Source:{" "}
+                {detail.event?.source_key.startsWith("telegram") ||
+                detail.event?.source_key.startsWith("tg")
+                  ? "Telegram"
+                  : "Dashboard / imported source"}
+              </small>
+            </details>
+          </section>
+        )}
+      </div>
+    </main>
+  );
 }
