@@ -16,6 +16,9 @@ export const webKinds = [
 ] as const;
 export type WebKind = (typeof webKinds)[number];
 export type WebDependencies = {
+  obligations?: { id: string; remaining: string | number }[];
+  category?: { id: string; name: string; archived: string | null } | null;
+  personal_categories?: { id: string; name: string; archived: string | null }[];
   people: { id: string; name: string; archived: string | null }[];
   group: {
     id: string;

@@ -208,7 +208,7 @@
   background: var(--receive-bg);
   animation: dialog-enter 220ms ease-out;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 950px) and (pointer: coarse) {
   .composer-dialog {
     position: fixed;
     top: auto;

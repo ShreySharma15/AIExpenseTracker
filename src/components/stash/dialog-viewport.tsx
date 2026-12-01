@@ -1,11 +1,12 @@
 "use client";
 import { useEffect } from "react";
+import { mobileQuery } from "./mobile-query";
 
 /** Locks only the background, never the sheet's own scroll area. No draft storage. */
 export function DialogViewport() {
   useEffect(() => {
     const root = document.documentElement;
-    const mobile = matchMedia("(max-width: 767px)");
+    const mobile = matchMedia(mobileQuery);
     let locked = false,
       scroll = 0;
     const sync = () => {

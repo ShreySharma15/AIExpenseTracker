@@ -46,7 +46,7 @@ async function save() {
     page.getByRole("heading", { name: "Review before saving", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Confirm & save", exact: true })
+    .getByRole("button", { name: "Confirm transaction", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Saved to your Stash" }),
@@ -106,6 +106,7 @@ try {
         await visible("Amount (₹)").fill("1.01");
         await visible("Description").fill("FinancialEdge " + method);
         await visible("Find a contact").fill(person.display_name);
+        const participants=page.getByRole("dialog").locator("summary").filter({hasText:"Participants ·"});if(await participants.isVisible())await participants.click();
         await page
           .getByRole("checkbox", { name: person.display_name, exact: true })
           .check();
@@ -196,8 +197,9 @@ try {
       .click();
     await visible("Note (optional)").fill("n".repeat(500));
     await page
-      .getByRole("button", { name: "Save expense", exact: true })
+      .getByRole("button", { name: "Review transaction", exact: true })
       .click();
+    await page.getByRole("button",{name:"Confirm transaction",exact:true}).click();
     await expect(
       page.getByRole("heading", { name: "Saved to your Stash" }),
     ).toBeVisible();

@@ -51,7 +51,7 @@ try {
       p.getByRole("heading", { name: "Replacing version 1" }),
     ).toBeVisible();
     await p
-      .getByRole("button", { name: "Confirm & save", exact: true })
+      .getByRole("button", { name: "Confirm transaction", exact: true })
       .click();
     await expect(
       p.getByRole("heading", { name: "Saved to your Stash" }),
@@ -126,9 +126,7 @@ try {
   await expect(
     p.getByRole("combobox", { name: "Category", exact: true }),
   ).toHaveValue("");
-  await p
-    .getByRole("button", { name: "Review transaction", exact: true })
-    .click();
+  await expect(p.getByRole("button",{name:"Review transaction",exact:true})).toBeDisabled();
   expect(
     await p
       .getByRole("combobox", { name: "Category", exact: true })
@@ -140,7 +138,7 @@ try {
   await p
     .getByRole("button", { name: "Review transaction", exact: true })
     .click();
-  await p.getByRole("button", { name: "Confirm & save", exact: true }).click();
+  await p.getByRole("button", { name: "Confirm transaction", exact: true }).click();
   await expect(
     p.getByRole("heading", { name: "Saved to your Stash" }),
   ).toBeVisible();

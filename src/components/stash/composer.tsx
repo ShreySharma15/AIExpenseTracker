@@ -98,6 +98,7 @@ export function Composer({
   const [touched, setTouched] = useState<Partial<Record<EntryField, boolean>>>(
     {},
   );
+  const wasReview = useRef(false);
   const debtRequest = useRef(0),
     directoryRequest = useRef(0),
     amountExplicit = useRef(false);
@@ -190,21 +191,35 @@ export function Composer({
     review =
       state.status === "pending" ||
       (state.status === "error" && Boolean(state.token));
+  const initialChosen = original?.shares.map((s) => s.id) ?? [
+    "self",
+    ...initialMembers.map((m) => m.id),
+  ];
   const dirty = Boolean(
-    amount ||
-    description ||
-    note ||
+    review ||
+    amount !== (original?.amount ?? "") ||
+    description !== (original?.description ?? "") ||
+    note !== (original?.note ?? "") ||
     coverage ||
     newName ||
     newPeople.length ||
-    review ||
     Object.values(allocations).some((v) => v.trim()) ||
     person !== initialPerson ||
     kind !== initialKind ||
-    date !== today ||
-    categoryChosen ||
-    group !== initialGroup ||
-    chosen.length > 1,
+    date !== (original?.date ?? today) ||
+    group !== (original?.group ?? initialGroup) ||
+    payer !== (original?.payer ?? "self") ||
+    method !== (original ? "exact" : "equal") ||
+    JSON.stringify(chosen) !== JSON.stringify(initialChosen) ||
+    JSON.stringify(shareInputs) !==
+      JSON.stringify(
+        Object.fromEntries(original?.shares.map((s) => [s.id, s.amount]) ?? []),
+      ) ||
+    category !==
+      (original
+        ? (originalCategory?.id ?? "")
+        : (context.categories.find((c) => c.name === "Other" && !c.archived)
+            ?.id ?? "")),
   );
   useDiscardGuard(
     dirty && state.status !== "saved" && state.status !== "cancelled",
@@ -244,7 +259,8 @@ export function Composer({
       parsed = parsePaise(amount);
       if (kind === "shared") {
         if (
-          chosen.length < 2 || chosen.length>20 ||
+          chosen.length < 2 ||
+          chosen.length > 20 ||
           !chosen.includes("self") ||
           !chosen.includes(payer)
         )
@@ -334,7 +350,7 @@ export function Composer({
     category: Boolean(
       context.categories.find((c) => c.id === category && !c.archived),
     ),
-    person: Boolean(personRow),
+    person: Boolean(personRow && (settlement || !personRow.archived_at)),
     note,
     coverage,
     financialWarning: warning,
@@ -351,6 +367,17 @@ export function Composer({
     state.status,
   );
   const selectedAllocations = debts.filter((d) => allocations[d.id]?.trim());
+  const reviewedAllocations = selectedAllocations.map((d) => ({
+    ...d,
+    current: state.dependencies?.obligations?.find((o) => o.id === d.id)
+      ?.remaining,
+  }));
+  const missingReviewAmount =
+    review &&
+    settlement &&
+    reviewedAllocations.some(
+      (d) => d.current == null || !/^\d+$/.test(String(d.current)),
+    );
   function changeAllocation(id: string, value: string) {
     const next = { ...allocations, [id]: value };
     setAllocations(next);
@@ -393,6 +420,13 @@ export function Composer({
     amountExplicit.current = true;
   }
   useEffect(() => {
+    if (!review && wasReview.current) {
+      modal.current?.scrollTo({ top: 0 });
+      modal.current
+        ?.querySelector<HTMLElement>("#composer-title")
+        ?.focus({ preventScroll: true });
+    }
+    wasReview.current = review;
     if (review || state.status === "saved") {
       modal.current?.scrollTo({ top: 0 });
       modal.current
@@ -578,8 +612,9 @@ export function Composer({
     }
   }
   async function moreDebts() {
-    const sequence=debtRequest.current;
+    const sequence = debtRequest.current;
     setDirectoryBusy(true);
+    setDirectoryError("");
     try {
       const r = await fetch(
         "/api/stash/directory?" +
@@ -592,18 +627,18 @@ export function Composer({
       );
       if (!r.ok) throw Error();
       const result = await r.json();
-      if(sequence!==debtRequest.current)return;
+      if (sequence !== debtRequest.current) return;
       setDebts((old) => [
         ...new Map([...old, ...result.items].map((d) => [d.id, d])).values(),
       ]);
       setDebtTotal(result.total);
     } catch {
-      if(sequence!==debtRequest.current)return;
+      if (sequence !== debtRequest.current) return;
       setDirectoryError(
         "Could not load additional obligations. Existing allocations are retained.",
       );
     } finally {
-      if(sequence===debtRequest.current)setDirectoryBusy(false);
+      if (sequence === debtRequest.current) setDirectoryBusy(false);
     }
   }
   function addOneTime() {
@@ -636,7 +671,7 @@ export function Composer({
       }}
     >
       <header className="section-heading">
-        <h2 id="composer-title">
+        <h2 id="composer-title" tabIndex={-1}>
           {original ? "Replace shared expense" : titles[kind]}
         </h2>
         <button
@@ -1386,7 +1421,11 @@ export function Composer({
                   <div>
                     <dt>Category</dt>
                     <dd>
-                      {context.categories.find((c) => c.id === category)?.name}
+                      {state.dependencies?.personal_categories?.find(
+                        (c) => c.id === category,
+                      )?.name ??
+                        state.dependencies?.category?.name ??
+                        context.categories.find((c) => c.id === category)?.name}
                     </dd>
                   </div>
                 )}
@@ -1426,29 +1465,39 @@ export function Composer({
               {coverage && kind === "personal_add" && (
                 <p>Coverage: {coverage}</p>
               )}
+              {missingReviewAmount && (
+                <p role="alert">
+                  Current amounts for one or more debts are unavailable. Edit
+                  details and refresh outstanding amounts before confirming.
+                </p>
+              )}
               {settlement && (
                 <ul className="review-allocations">
-                  {selectedAllocations.map((d) => (
-                    <li key={d.id}>
-                      <strong>{d.description}</strong>
-                      <span>
-                        {d.direction === "receivable"
-                          ? "They owe you"
-                          : "You owe them"}{" "}
-                        · remaining <Money value={d.remaining_paise} />
-                      </span>
-                      <span>
-                        Apply <Money value={parsePaise(allocations[d.id])} /> →
-                        left{" "}
-                        <Money
-                          value={
-                            BigInt(d.remaining_paise) -
-                            parsePaise(allocations[d.id])
-                          }
-                        />
-                      </span>
-                    </li>
-                  ))}
+                  {reviewedAllocations
+                    .filter(
+                      (d) =>
+                        d.current != null && /^\d+$/.test(String(d.current)),
+                    )
+                    .map((d) => (
+                      <li key={d.id}>
+                        <strong>{d.description}</strong>
+                        <span>
+                          {d.direction === "receivable"
+                            ? "They owe you"
+                            : "You owe them"}{" "}
+                          · remaining <Money value={String(d.current)} />
+                        </span>
+                        <span>
+                          Apply <Money value={parsePaise(allocations[d.id])} />{" "}
+                          → left{" "}
+                          <Money
+                            value={
+                              BigInt(d.current!) - parsePaise(allocations[d.id])
+                            }
+                          />
+                        </span>
+                      </li>
+                    ))}
                 </ul>
               )}
               <dl className="detail-values">
@@ -1499,7 +1548,7 @@ export function Composer({
               </dl>
               {kind === "shared" && (
                 <div className="stack">
-                  <h4>New owner obligations</h4>
+                  <h4>Who owes whom</h4>
                   {payer === "self" ? (
                     <ul className="data-list">
                       {selected.map(
@@ -1631,7 +1680,7 @@ export function Composer({
                   type="submit"
                   name="intent"
                   value="confirm"
-                  disabled={busy}
+                  disabled={busy || missingReviewAmount}
                 >
                   {busy
                     ? "Saving…"

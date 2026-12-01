@@ -666,7 +666,7 @@
     padding: 20px;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 950px) and (pointer: coarse) {
   .home-grid {
     display: flex;
     flex-direction: column;

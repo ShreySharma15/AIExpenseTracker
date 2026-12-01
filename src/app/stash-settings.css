@@ -461,7 +461,7 @@ code {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 950px) and (pointer: coarse) {
   .profile-hero {
     padding: 23px;
     gap: 16px;

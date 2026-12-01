@@ -1,7 +1,8 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
+import { mobileQuery } from "./mobile-query";
 const subscribe = (callback: () => void) => {
-  const media = matchMedia("(min-width: 768px)");
+  const media = matchMedia(mobileQuery);
   media.addEventListener("change", callback);
   window.addEventListener("hashchange", callback);
   return () => {
@@ -21,7 +22,7 @@ export function MobileDetails({
 }) {
   const mode = useSyncExternalStore(
     subscribe,
-    () => (matchMedia("(min-width: 768px)").matches ? "wide" : location.hash),
+    () => (matchMedia(mobileQuery).matches ? location.hash : "wide"),
     () => "wide",
   );
   const wide = mode === "wide";

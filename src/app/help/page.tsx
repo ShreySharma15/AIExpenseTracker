@@ -9,9 +9,11 @@ export default async function Help() {
         <h2>Start with one real purchase</h2>
         <p>
           Choose + → Personal expense. Enter the amount in rupees, description,
-          category and date. Optional notes are separate from the description. A
-          clear personal purchase saves immediately; recent duplicates ask you
-          to compare before saving again.
+          category and date. Optional notes are separate from the description.
+          Tap Review transaction to check the details; nothing is saved yet.
+          Edit details keeps your inputs. Only Confirm transaction saves the
+          purchase. Recent duplicates ask you to compare before choosing Save
+          anyway.
         </p>
         <p>
           Or send <code>150 lunch</code> to your existing Telegram bot.{" "}
@@ -42,8 +44,11 @@ export default async function Help() {
         <p>
           Settle up lets you receive/pay explicit debt allocations or
           deliberately net equal opposite debts with the same person. It does
-          not transfer real money, choose debts automatically or forgive
-          balances when you archive a person/group.
+          not transfer real money or forgive balances when you archive a
+          person/group. For one displayed debt, entering a payment fills its
+          allocation. For multiple debts, choose the allocations or explicitly
+          use the full-outstanding shortcut; no FIFO or automatic netting is
+          used.
         </p>
       </section>
       <section className="card">

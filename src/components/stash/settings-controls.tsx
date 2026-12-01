@@ -35,7 +35,7 @@ export function AppearanceControls() {
         </div>
         <button
           className="icon-button"
-          aria-label={hidden ? "Show amounts" : "Hide amounts"}
+          aria-label="Hide financial amounts"
           role="switch"
           aria-checked={hidden}
           onClick={() => setHidden(!hidden)}

@@ -852,7 +852,7 @@ dialog.add-dialog {
     display: none;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 950px) and (pointer: coarse) {
   .spending-hero .hero-finances {
     grid-template-columns: minmax(0, 1fr);
   }
