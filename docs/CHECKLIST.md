@@ -173,3 +173,15 @@ Gate: all three phases tested, remaining limitations documented, live behavior v
 - [ ] Separate production authorization, fresh backup/isolated restore and014-016 preservation, off-device archive/key confirmation, push/deploy/hosted acceptance. None authorized/performed; Phase3 unstarted.
 
 See ../PHASE_2_6_PROGRESS.md, ../PHASE_2_6_REQUIREMENTS_MATRIX.md, ../PHASE_2_6_INDEPENDENT_AUDIT.md, ../PHASE_2_6_RELEASE.md and USER_GUIDE.md section16. Historical Phase1/2/2.5 completion above is unchanged.
+
+## Phase2.6 mobile-first refinement - local owner review
+
+- [x] Preserve accepted Desktop page composition; compact mobile pages/optional controls/secondary charts/grouped Profile, anchored safe-area sheets/internal scroll/background lock and clear five-action Add.
+- [x] Every financial type uses Review > explicit Confirm > server success; review makes no financial entry. Edit retains input; current duplicate acknowledgement, guarded Undo and existing history/reversal dependencies preserved. Local017 only.
+- [x] Settlement required/amount/contact/direction/allocation/loading/stale/error explanations; full/partial/multiple/opposite/overpay/zero/net scenarios. Both independent readiness defects fixed: authoritative per-debt review and recovered pagination enabling valid Review.
+- [x] Final48 tests, native23, workflow14, financial4, Stage3 six, SPA8, replacement3, state3/PWA4, lint/types/default build/dependency0 and real nonempty-client security audit.96 unique axe variants zero,8+6 scoped affected rechecks,15width/allsix phone widths/coarse landscape/zoom/keyboard emulation.
+- [x] Actual before-after gallery/screens/review-success/error-loading-offline states; independent48-image/source review mandatory findings closed. Reports retain whole ordinary decimals and Help correctly says Confirm saves.
+- [ ] Actual installed Android/real IME/Back/rotation/safe area/splash and actual TalkBack/Narrator. Emulation/axe are not these tests. Owner mobile visual/functional approval pending.
+- [ ] Separate production release approval/backup/recovery/drift/Free binding/off-device retention/014-017 upgrade/hosted acceptance. Nothing pushed, merged, migrated or deployed to production; no Phase3.
+
+Current source b11768c; see ../PHASE_2_6_MOBILE_REFINEMENT.md, progress/matrix/audit/release and USER_GUIDE section16. Earlier57/63 percentages are historical local evidence, not full production completion.

@@ -628,7 +628,7 @@ On a phone, the floating bar opens Home, Insights, Add (+), People and Profile. 
 
 ### Record each type
 
-- **Personal:** Add → Expense; enter `250`, `Lunch`, Food, today and optional note; Save expense. Your spending and cash paid each rise by ₹250. A distinct identical purchase within the recent duplicate window asks whether to Save anyway or Cancel; retrying the same saved request does not create a second entry.
+- **Personal:** Add → Expense; enter `250`, `Lunch`, Food, today and optional note; Tap Review transaction (nothing is saved yet), inspect the details, then Confirm transaction. Your spending and cash paid each rise by ₹250. A distinct identical purchase within the recent duplicate window asks whether to Save anyway or Cancel; retrying the same saved request does not create a second entry.
 - **Equal split:** Add → Split expense; choose Me and two contacts, Paid by Me, amount `1`, Equal. In displayed participant order, shares are ₹0.34, ₹0.33, ₹0.33. Review the full bill, personal share, cash paid and each owner-related debt. Confirm saves once.
 - **Unequal split:** Choose Exact rupee amounts (shares must equal the bill), Percentages (must total100%) or Positive integer weights. For a ₹100 two-person bill, Exact `30`/`70`, Percent `30`/`70`, or Weights `3`/`7` each gives ₹30/₹70. Extra paise follow largest remainder, then displayed order. Me may have a zero share; total bill must be positive.
 - **Someone else pays:** Choose that participant under Paid by. Your spending is still your share; your cash paid is zero and you owe the payer your share. Stash tracks owner-related obligations, not every third party’s debts to each other.
@@ -640,7 +640,7 @@ On a phone, the floating bar opens Home, Insights, Add (+), People and Profile. 
 
 ### Corrections and input safety
 
-Open a personal detail → Edit personal expense → Edit personal expense (or Reveal editing fields with privacy on). Change fields, Review correction, inspect Before & after, then Confirm correction. Keep editing returns to the draft. Connection errors retain fields and request identity. A committed response that was lost can be retried without another revision. If another session changed the source, use the explicit Load current version control after accepting that the old draft will be replaced.
+Open a personal detail → Edit personal expense → Edit personal expense (or Reveal editing fields with privacy on). Change fields, Review correction, inspect Before & after, then Confirm correction. Keep editing returns to the correction draft. New transactions use Edit details to return from review with all fields preserved. Connection errors retain fields and request identity. A committed response that was lost can be retried without another revision. If another session changed the source, use the explicit Load current version control after accepting that the old draft will be replaced.
 
 For a shared bill, Review replacement expense opens the original with its loaded version. Correct the bill and review its reversal/replacement. A concurrent note or financial edit requires reloading; old fields cannot silently overwrite the current source. A loan/repayment financial correction uses a reversal and new record; notes can be corrected separately.
 
@@ -673,3 +673,15 @@ Receipt OCR, voice/media intake, AI report tools, recurring/reminder delivery an
 ### Clean up preview data
 
 The easiest safe cleanup is to stop/restart the isolated fixture: only its disposable synthetic database is recreated. If practicing normal ledger cleanup, reverse synthetic settlements before their source loans/shared bills, void synthetic personal expenses, then archive only zero-balance synthetic contacts/groups/categories and forget their synthetic learning. Audit/replay history remains by design. Never run the historical clean-start reset again, hard-delete real records, clear quota or restore a backup over production to tidy test data.
+
+### Mobile-first refinement preview
+
+Desktop design is retained. Mobile Add opens from the bottom and hides underlying navigation; long forms scroll inside the sheet. Every new transaction follows **Enter details > Review transaction > Confirm transaction > server-confirmed success**. Edit details keeps your inputs. The status above the primary action explains missing/invalid fields; individual errors appear after you leave a field. Optional category browsing, participants, notes and coverage use disclosure. Required fields remain required.
+
+In Settle up choose **They pay me**, **I pay them** or **Net balances**. Select the contact to see outstanding amounts. With one debt, typing a payment fills that visible debt allocation; partial payments are allowed. With multiple debts, enter allocations that add up to the amount, or explicitly choose **Use full outstanding** after loading all debts (at most20 allocations per transaction). This shortcut displays every allocation; it is not FIFO or silent netting. Net balances requires equal positive allocations in both directions and moves no cash. An overpayment explains its per-debt limit. If the balance changed, start a fresh review: current debts reload and your description/note/entered values remain available for correction.
+
+After server success, Done closes, View transaction opens its history, and Undo opens the existing reversal confirmation. It does not erase the record. Reverse dependent settlements first. A matching personal expense added while another draft was being reviewed triggers a fresh duplicate warning; Save anyway acknowledges that current warning explicitly.
+
+Mobile Profile groups appearance/privacy, categories/learning, Telegram/AI, data/recovery and application/account. The privacy switch masks amounts; detailed AI policy/quota and security explanations remain available when expanded. Insights keeps the main category view prominent; open the named summaries for Calendar and secondary reports. Contact/group and transaction details focus on the selected record; use All contacts/groups or Close to return.
+
+Actual before/after gallery and final mobile evidence: private/phase26/mobile-refinement/. This remains local, synthetic and unshipped. Physical installed Android/real keyboard/TalkBack behavior requires the separate device checklist in PHASE_2_6_RELEASE.md. Production and Gemini settings are unchanged.

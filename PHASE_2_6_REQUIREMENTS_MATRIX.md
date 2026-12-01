@@ -1,5 +1,7 @@
 # Phase 2.6 traceability matrix
 
+**Active mobile refinement:** owner accepted Desktop design and requested the dedicated usability pass documented in PHASE_2_6_MOBILE_REFINEMENT.md (M01-M14). Earlier57/63 evidence is a historical baseline, not certification of unfinished new work. Physical/owner/production gates remain open.
+
 Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation brief. Status is evidence-based: PENDING is not acceptance. Production gates remain pending until separately authorized. Each row includes the detailed requirements in its source section, including states and edge cases.
 
 | ID / plan | Requirement | Implementation / verification target | Status |
@@ -63,7 +65,7 @@ Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation bri
 | V04 §8 | Nonempty client artifacts + source/history/secret/email audit | scripts/audit-release.mjs | VERIFIED LOCAL - refinement evidence below |
 | R01 §7–10 | Continuous progress/matrix/frequent verified commits/docs/commands/rollback | Progress/release/user guide/handoff | VERIFIED LOCAL - refinement evidence below |
 | R02 §8–10 | Genuine independent review/remediation exact commit | Audit handoff/reviewer evidence; source c714c2a | VERIFIED LOCAL - refinement evidence below |
-| R03 §9–10 | Owner preview all primary+secondary/themes/assets approval | Isolated preview only | WAITING OWNER REVIEW |
+| R03 §9–10 | Owner preview all primary+secondary/themes/assets approval | Desktop design accepted; mobile functional/visual/device review pending | WAITING OWNER REVIEW |
 | R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Only after separate release authorization | NOT AUTHORIZED |
 | R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | No production actions this phase | NOT AUTHORIZED |
 | R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | No acceptance document fabricated | NOT AUTHORIZED |
@@ -97,3 +99,11 @@ Evidence: private/phase26/{final-current-tests.log,default-build-final.log,finan
 - V01: 37 baseline tests passed. New targeted read/recovery3, then read/domain2 and web1 passed; these are execution counts, not additive full-suite totals. Production dependency audit0; seven moderate transitive development advisories remain to investigate. No release artifact/full security gate claimed.
 - A01–A05/L01–L03: actual built synthetic Composer browser passed personal immediate save, duplicate Cancel, shared review/confirm, lend and explicit repayment, and cancelled one-time split. Four current targeted tests passed including cancellation replay across logical restore. Interim independent audit findings are tracked separately; extended pagination/rounding/native checks remain pending.
 - P01–P04: People/Groups/Activity directories/details/metadata implemented locally with existing canonical actions. Built HTTP owner/notes/reconciliation and legacy renamed/archived replacement checks passed; complete new visual/control/large-directory acceptance remains pending.
+
+## Owner mobile-first usability addendum - December 1, 2026
+
+The original57/63 checkpoint is historical evidence, not production completion. Owner accepted the Desktop design and authorized the dedicated mobile usability pass (brief66876026). See PHASE_2_6_MOBILE_REFINEMENT.md for M01-M14, exact files/test artifacts and current status. New local source includes migration017, explicit Review > Confirm for every financial entry, current duplicate acknowledgement, clearer settlement readiness/full/partial/net allocation, authoritative per-debt review, retry recovery, mobile viewport/scroll/focus safety, compact grouped Profile and progressive charts/optional details. Existing financial algorithms and Desktop page compositions are retained.
+
+Local gates: full48/48; native23/23; workflow14; Stage3 six; financial4; SPA8; replacement3; state3; PWA4;96 unique route/theme axe variants with8 and6 scoped affected rechecks (not a fabricated uninterrupted run),15-width geometry plus all23 routes at320/360/375/390/412/430 and coarse-pointer landscape; current build/types/lint/dependency/security audit. Individual artifact timestamps/scope are authoritative. Source changes after an earlier gate get focused current-build rechecks; no physical-device claim is inferred.
+
+W01/W02 remain partial for actual installation/standalone/OS splash/real IME/rotation/Back and actual assistive technology. M02/M10 have browser verification with the same device gap; M14/R03 owner mobile acceptance is pending. R04-R06 production backup/release/hosted acceptance remain unauthorized. Local017 is not applied to production; there is no Phase2.6 production acceptance or Phase3 implementation. No remaining demonstrated mandatory source/visual finding may be marked closed until its current recheck evidence and independent conclusion are recorded.

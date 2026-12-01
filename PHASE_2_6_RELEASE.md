@@ -32,7 +32,7 @@ Only synthetic fixture data may be changed during this preview. Owner visual app
 
 ## New migrations — not applied to production
 
-Apply **014 → 015 → 016 once, only after separate production authorization**:
+Apply **014 → 015 → 016 → 017 once, only after separate production authorization**:
 
 | Migration | Purpose |
 |---|---|
@@ -81,3 +81,17 @@ Actual built gallery: private/phase26/refined/index.html and gallery-manifest.js
 5. Send owner visual feedback and the device/assistive results before further major changes. Physical checks plus owner acceptance remain gates; no production action follows automatically.
 
 Local source/verification checkpoint: c714c2a on codex/phase-2-6, preceded by visual-system60438b0. Final independent review closed the ordinary-balance finding after actual intermediate desktop screenshots and182 independent isolated theme/width/value cases. The owner/device/AT/production gates above remain open. No production changes or push occurred.
+
+## Mobile-first refinement release prerequisite (local only)
+
+Owner accepted Desktop design and requested mobile-first usability. Current local source adds compact mobile Profile/secondary disclosures, bottom-anchored dynamic-viewport sheets, background locking, clear readiness and universal Review > Confirm > server-confirmed success. Existing Desktop compositions, integer-paise calculations, Telegram and Gemini configuration are retained. See PHASE_2_6_MOBILE_REFINEMENT.md for the exact new requirements and scoped evidence.
+
+**017:202612010017_stash_personal_confirmation.sql is LOCAL and unapplied to production.** Future authorized release requires014 >015 >016 >017 in order. It replaces only guarded review functions and adds a policy marker: personal Prepare no longer posts, confirmation rechecks intervening duplicates under canonical locks, and explicit duplicate-ID acknowledgement prevents lost-warning retries from becoming consent. There is no new table/export format or financial data migration. New clients fail closed if the confirmation policy is missing. Older already-open web clients can cancel/replay/save nonduplicates, but must reload the new app to acknowledge a duplicate; legacy three-argument confirmation intentionally fails closed. Apply the migration before serving the new client only after the separately approved backup/recovery/preservation/production gates. Do not deploy now.
+
+Full-outstanding is an explicit shortcut, not FIFO: load all current debts and keep at most20 selected allocations. Partial/multiple-debt payments remain explicit; netting requires matching positive directions and no cash. Current per-debt review amounts come from the authoritative Prepare snapshot. A recovered debt-pagination read clears its error, and stale refresh preserves entered values for correction. Success Undo opens the existing guarded reversal and preserves history/dependency ordering.
+
+Actual mobile before/after gallery: private/phase26/mobile-refinement/index.html (before5011f4e, after current built synthetic source). Main screenshots use realistic visual data; review/success supplements come from separate technical test data. Modal captures are viewport-sized so a stitched full-page background cannot look like a gap below a bottom-anchored sheet. Ordinary full-page screenshots may show fixed navigation at the capture viewport; use the live preview to inspect scrolling. No screenshot is a generated mockup.
+
+Physical installed Android, real IME/rotation/back/OS splash and real TalkBack/Narrator operation remain unverified. Use the existing USB-loopback manual steps above; authorize/debug only your test device and keep production untouched. Owner mobile approval remains open even when all local browser checks pass. No Phase3 work or production authorization is implied.
+
+Final mobile code checkpoint: b11768c (foundation b2808c1). Actual comparison gallery contains117 updated captures and21 before-after pairs. Profile/Insights default full-page content heights at390px reduced about44%/52%, with information retained through disclosure. Full48/native23/mobile14, financial4/SPA8/replacement3/state3/PWA4,96 unique zero-violation axe variants with explicit affected rechecks, current lint/types/build/dependency/security gates pass. Genuine independent review has no remaining mandatory finding in its inspected source/static-image scope. Physical/AT/owner and production gates remain open.
