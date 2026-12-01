@@ -65,10 +65,10 @@ Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation bri
 | V04 §8 | Nonempty client artifacts + source/history/secret/email audit | scripts/audit-release.mjs | VERIFIED LOCAL - refinement evidence below |
 | R01 §7–10 | Continuous progress/matrix/frequent verified commits/docs/commands/rollback | Progress/release/user guide/handoff | VERIFIED LOCAL - refinement evidence below |
 | R02 §8–10 | Genuine independent review/remediation exact commit | Audit handoff/reviewer evidence; source c714c2a | VERIFIED LOCAL - refinement evidence below |
-| R03 §9–10 | Owner preview all primary+secondary/themes/assets approval | Desktop design accepted; mobile functional/visual/device review pending | WAITING OWNER REVIEW |
-| R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Only after separate release authorization | NOT AUTHORIZED |
-| R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | No production actions this phase | NOT AUTHORIZED |
-| R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | No acceptance document fabricated | NOT AUTHORIZED |
+| R03 §9–10 | Owner preview all primary+secondary/themes/assets approval | Owner explicitly approved mobile/desktop and all ten mobile acceptance items | VERIFIED OWNER; optional physical/AT evidence remains separate |
+| R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Fresh175600 archive/restored014–017/exact original rows/catalog/RLS/quota,24 native restored checks, compatible rollback JSON/allCSV/build; owner reconfirmed unbilled binding and new off-device archive/key retention | VERIFIED RELEASE PREFLIGHT; final tooling audit in progress |
+| R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | Explicit release authorization received; strengthened exact-transaction rehearsal passed; production not yet changed | AUTHORIZED IN PROGRESS |
+| R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | Actual deployed-candidate acceptance and cleanup pending; no fabricated production acceptance | PENDING HOSTED |
 
 ## Refined local review checkpoint - December 1, 2026
 

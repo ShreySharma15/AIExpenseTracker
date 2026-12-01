@@ -8,13 +8,14 @@ import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {encryptBackup,decryptBackup} from '../src/server/exports/encryption.ts';
 const bin=resolve('private/postgresql17/pgsql/bin');
 const mode=process.argv[2],stamp=process.argv[3];
+const phase26=process.argv.includes('--phase26');
 assert.ok(['capture','restore','verify'].includes(mode)&&/^\d{8}T\d{6}Z$/u.test(stamp??''),'Use capture|restore|verify YYYYMMDDTHHMMSSZ');
-const folder=resolve('private/production-recovery/'+stamp),archive=resolve('backups/pre-phase25-'+stamp+'.dump.enc');
+const folder=resolve('private/production-recovery/'+stamp),archive=resolve('backups/pre-phase'+(phase26?'26':'25')+'-'+stamp+'.dump.enc');
 const keyFolder=join(process.env.LOCALAPPDATA,'ExpenseTrackerRecoveryKeys',stamp),keyPath=join(keyFolder,'archive.key'),copyPath=join(keyFolder,'verified-copy.key');
 const env={...process.env,PGSERVICEFILE:resolve('private/pg_service.conf'),PGPASSFILE:resolve('private/pgpass.conf'),PGAPPNAME:'expense-read-only-backup',PGOPTIONS:'-c default_transaction_read_only=on -c statement_timeout=60000 -c lock_timeout=10000'};
 for(const key of ['PGPASSWORD','PGSERVICE','PGDATABASE','PGHOST','PGPORT','PGUSER'])delete env[key];
 const localEnv={...env,PGPASSFILE:resolve('private/native-pg17/pgpass.conf'),PGAPPNAME:'expense-isolated-restoration',PGOPTIONS:'-c statement_timeout=60000 -c lock_timeout=15000'};
-const target='phase25_production_restore_'+stamp.toLowerCase(),local=db=>['-h','127.0.0.1','-p','55432','-U','expense_local_admin','-d',db];
+const target='phase'+(phase26?'26':'25')+'_production_restore_'+stamp.toLowerCase(),local=db=>['-h','127.0.0.1','-p','55432','-U','expense_local_admin','-d',db];
 const q=v=>"'"+String(v).replaceAll("'","''")+"'",ident=v=>'"'+String(v).replaceAll('"','""')+'"';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 let stage='initialization';
@@ -43,7 +44,7 @@ const inventorySql=`select jsonb_build_object(
  'triggers',(select coalesce(jsonb_agg(jsonb_build_object('name',t.tgname,'table',c.relname,'definition',pg_get_triggerdef(t.oid,true)) order by c.relname,t.tgname),'[]') from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and not t.tgisinternal),
  'default_acls',(select coalesce(jsonb_agg(jsonb_build_object('owner',pg_get_userbyid(d.defaclrole),'kind',d.defaclobjtype,'acl',d.defaclacl::text) order by d.defaclobjtype,pg_get_userbyid(d.defaclrole)),'[]') from pg_default_acl d join pg_namespace n on n.oid=d.defaclnamespace where n.nspname='public')
  )::text;`;
-async function fingerprints(query,inventory){const result={};for(const rel of inventory.relations.filter(r=>['r','v'].includes(r.kind))){const columns=inventory.columns.filter(c=>c.table===rel.name).map(c=>ident(c.name));result[rel.name]=await json(query,`select jsonb_build_object('count',count(*)::text,'md5',md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),'')))::text from(select ${columns.join(',')} from public.${ident(rel.name)}) t;`);}return result;}
+async function fingerprints(query,inventory){const result={};for(const rel of inventory.relations.filter(r=>['r','v'].includes(r.kind))){const columns=inventory.columns.filter(c=>c.table===rel.name).map(c=>ident(c.name));result[rel.name]=await json(query,`select jsonb_build_object('count',count(*)::text,'md5',md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text collate pg_catalog."C"),'')))::text from(select ${columns.join(',')} from public.${ident(rel.name)}) t;`);}return result;}
 async function bootstrap(owners,roles){
   for(const role of roles.filter(r=>!r.startsWith('pg_')&&r!=='expense_local_admin'))await sql('postgres',`do $$begin if not exists(select 1 from pg_roles where rolname=${q(role)}) then create role ${ident(role)} nologin;end if;end$$;`);
   await sql('postgres',`alter role service_role bypassrls;create database ${ident(target)};`);
@@ -74,8 +75,10 @@ async function main(){
     const session=sourceSession();let snapshot;
     try{
       stage='read-only snapshot';await session.query("begin isolation level repeatable read read only;set local search_path=pg_catalog;set local timezone='UTC';");
-      snapshot=await json(session.query,`select jsonb_build_object('id',pg_export_snapshot(),'capturedAt',clock_timestamp(),'major',current_setting('server_version_num')::int/10000,'readOnly',current_setting('transaction_read_only'))::text;`);assert.equal(snapshot.major,17);assert.equal(snapshot.readOnly,'on');assert.match(snapshot.id,/^[0-9A-F-]+$/u);
-      stage='snapshot inventory';const inventory=await json(session.query,inventorySql);assert.ok(!inventory.relations.some(r=>r.name==='phase25_actions'),'Unexpected production Phase2.5 schema: stop');
+      snapshot=await json(session.query,`select jsonb_build_object('id',pg_export_snapshot(),'capturedAt',clock_timestamp(),'major',current_setting('server_version_num')::int/10000,'readOnly',current_setting('transaction_read_only'),'fingerprintAlgorithm','jsonb-text-UTC-byte-C-v1')::text;`);assert.equal(snapshot.major,17);assert.equal(snapshot.readOnly,'on');assert.match(snapshot.id,/^[0-9A-F-]+$/u);
+      stage='snapshot inventory';const inventory=await json(session.query,inventorySql);
+      assert.equal(inventory.relations.some(r=>r.name==='phase25_actions'),phase26,'Unexpected source schema: stop');
+      assert.ok(!inventory.relations.some(r=>r.name==='phase26_web_reviews'),'Unexpected already-upgraded source: stop');
       const owners=await json(session.query,"select coalesce(jsonb_agg(id order by id),'[]')::text from auth.users;");
       const roles=await json(session.query,"select jsonb_agg(rolname order by rolname)::text from pg_roles where rolname !~ '^pg_';");
       const extensions=await json(session.query,"select jsonb_agg(jsonb_build_object('name',extname,'version',extversion) order by extname)::text from pg_extension;");
@@ -90,6 +93,7 @@ async function main(){
   }
   stage='isolated identity';const identity=await json(body=>sql('postgres',body),"select jsonb_build_object('host',inet_server_addr()::text,'port',inet_server_port(),'major',current_setting('server_version_num')::int/10000,'systemIdentifier',(select system_identifier::text from pg_control_system()))::text;");assert.equal(identity.host,'127.0.0.1/32');assert.equal(identity.port,55432);assert.equal(identity.major,17);
   stage='decrypt separately stored key';const key=await readFile(copyPath),cipher=await readFile(archive),capture=JSON.parse(decryptBackup(await readFile(join(folder,'capture.enc')),key));const evidence=JSON.parse(await readFile(join(folder,'capture-evidence.json')));assert.equal(hash(cipher),evidence.encryptedSHA256);
+  assert.equal(capture.snapshot.fingerprintAlgorithm,'jsonb-text-UTC-byte-C-v1','Legacy locale-dependent capture requires a new consistent capture, never replace sealed source hashes');
   const plain=join(folder,'restore.dump'),toc=join(folder,'restore.list');
   if(mode==='restore'){
     await restricted(plain,decryptBackup(cipher,key));
@@ -101,10 +105,10 @@ async function main(){
   stage='restored catalog';const restored=await json(body=>sql(target,body),inventorySql);await writeFile(join(folder,'restored-catalog.enc'),encryptBackup(Buffer.from(JSON.stringify(restored)),key));
   const catalog={};for(const name of Object.keys(capture.inventory)){try{assert.deepEqual(normalize(restored[name]),normalize(capture.inventory[name]));catalog[name]='equivalent (explicit owner/grantor mapping, ACL order/default equivalence, phase2_postings cosmetic text alias)';}catch{catalog[name]='DIFFERENT: inspect encrypted catalogs';}}assert.ok(Object.values(catalog).every(v=>!v.startsWith('DIFFERENT')),'Catalog difference; inspect privately before proceeding');
   stage='restored roles and reconciliation';await verifyRoles(capture.owners);
-  stage='isolated migrations 010–013';const files=(await readdir('supabase/migrations')).filter(f=>f>='202611290010'&&f.endsWith('.sql')).sort();assert.equal(files.length,4);for(const file of files)await sql(target,await readFile('supabase/migrations/'+file,'utf8'));
+  stage='isolated pending migrations';const files=(await readdir('supabase/migrations')).filter(f=>f>=(phase26?'202611300014':'202611290010')&&f<(phase26?'202612010018':'202611300014')&&f.endsWith('.sql')).sort();assert.equal(files.length,4);for(const file of files)await sql(target,await readFile('supabase/migrations/'+file,'utf8'));
   stage='original financial and quota preservation';assert.deepEqual(await fingerprints(body=>sql(target,body),capture.inventory),capture.original);await verifyRoles(capture.owners);await sql(target,await readFile('supabase/ops/verify-phase25.sql','utf8'));
   stage='post-upgrade private grants';await assert.rejects(sql(target,'set role authenticated;select * from public.phase25_actions;'));assert.equal(await sql(target,"select bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r';"),'t');
-  await restricted(join(folder,'restore-evidence.json'),JSON.stringify({capturedAt:evidence.capturedAt,verifiedAt:new Date().toISOString(),target,identity,encryptedSHA256:evidence.encryptedSHA256,sourceSchema:'001–009',localMigrations:files,catalog,exactOriginalTableAndViewFingerprints:true,quotaPreserved:true,ownerReconciliation:true,nonSuperuserDenial:true,allPublicTablesRLS:true,exclusions:evidence.exclusions,independentConcurrency:'PENDING on restored catalog'},null,2));
-  for(const file of [plain,toc])await unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});console.log('PASS isolated production public-schema restore, exact original tables/views/catalog, real role denial and reconciliation, local 010–013 preservation. Plaintext removed.');
+  await restricted(join(folder,'restore-evidence.json'),JSON.stringify({capturedAt:evidence.capturedAt,verifiedAt:new Date().toISOString(),target,identity,encryptedSHA256:evidence.encryptedSHA256,sourceSchema:phase26?'001–013':'001–009',localMigrations:files,catalog,exactOriginalTableAndViewFingerprints:true,quotaPreserved:true,ownerReconciliation:true,nonSuperuserDenial:true,allPublicTablesRLS:true,exclusions:evidence.exclusions,independentConcurrency:'PENDING on restored catalog'},null,2));
+  for(const file of [plain,toc])await unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});console.log('PASS isolated production public-schema restore, exact original tables/views/catalog, real role denial and reconciliation, pending migration preservation. Plaintext removed.');
 }
 main().catch(error=>{console.error('Recovery stopped safely at '+stage+'; code='+(error.state??error.code??'not-reported')+'. Private diagnostics only; no automatic retry.');process.exitCode=1;});
