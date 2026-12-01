@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage() {
   return (
     <main className="card">
       <h2>This view is unavailable</h2>
@@ -9,7 +9,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         by loading this view.
       </p>
       <div className="button-row">
-        <button className="primary" onClick={reset}>
+        <button className="primary" onClick={() => window.location.reload()}>
           Try again
         </button>
         <Link href="/" className="secondary">

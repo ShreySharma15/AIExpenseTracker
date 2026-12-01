@@ -828,6 +828,7 @@ dialog.add-dialog {
   }
   .stash-shell .home-side {
     grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
   }
   .stash-shell .home-charts {
     grid-column: 2;
@@ -1007,6 +1008,36 @@ dialog.add-dialog {
 }
 .people-toolbar .page-tabs > a {
   padding: 10px 14px;
+}
+.stash-shell main.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stash-shell main.stack > * {
+  min-width: 0;
+}
+.stash-shell .money {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  max-width: 100%;
+  display: inline-block;
+  line-height: 1.2;
+}
+.stash-shell .transaction-amount {
+  max-width: 45%;
+  min-width: 0;
+}
+.stash-shell .metric-grid > div {
+  min-width: 0;
+}
+.stash-shell .home-side .balance-pair > div {
+  container-type: inline-size;
+}
+.stash-shell .home-side .balance-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+}
+.stash-shell .home-side .balance-pair strong {
+  font-size: clamp(1rem, 18cqw, 1.4rem);
 }
 details[open] > .stack,
 details[open] > form,

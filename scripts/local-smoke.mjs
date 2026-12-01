@@ -44,19 +44,20 @@ const token=signed+"."+sign("RSA-SHA256",Buffer.from(signed),privateKey).toStrin
 const user={id:owner,aud:"authenticated",role:"authenticated",email:"synthetic@example.invalid",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:new Date().toISOString()};
 const cookie="sb-127-auth-token=base64-"+Buffer.from(JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_in:86400,expires_at:claims.exp,user})).toString("base64url");
 const tables=new Set(["active_expenses","expense_revisions","people","person_aliases","expense_groups","expense_group_members","phase2_balances","phase2_open_obligations","phase2_history","phase2_person_activity","phase2_shares","phase2_settlement_details","phase2_events"]);
-let fixtureReadDelay=0;
+let fixtureReadDelay=0,fixtureFault='';
 const api=createServer(async(req,res)=>{
   const url=new URL(req.url,backend);const json=(body,status=200,extra={})=>{res.writeHead(status,{"Content-Type":"application/json",...extra});res.end(JSON.stringify(body));};
   if(url.pathname==="/session"){res.writeHead(302,{"Set-Cookie":cookie+"; Path=/; HttpOnly; SameSite=Lax",Location:app+(visualData?"?month="+visualData.month:"")});res.end();return;}
   if(url.pathname==="/auth/v1/.well-known/jwks.json"){json({keys:[{...publicKey.export({format:"jwk"}),kid,alg:"RS256",use:"sig"}]});return;}
   if(req.headers.authorization!=="Bearer "+token){json({message:"Synthetic authentication required"},401);return;}
   // Local fixture-only fault/latency control, never part of the Next application.
-  if(url.pathname==='/fixture-read-delay'&&req.method==='POST'){const ms=Number(url.searchParams.get('ms'));if(!Number.isInteger(ms)||ms<0||ms>3000){json({},400);return;}fixtureReadDelay=ms;json({configured:true});return;}
+  if(url.pathname==='/fixture-read-delay'&&req.method==='POST'){const ms=Number(url.searchParams.get('ms')),fault=url.searchParams.get('fault')??'';if(!Number.isInteger(ms)||ms<0||ms>3000||!['','phase25_balances','phase26_read'].includes(fault)){json({},400);return;}fixtureReadDelay=ms;fixtureFault=fault;json({configured:true});return;}
   if(url.pathname==="/auth/v1/user"){json(user);return;}
   if(url.pathname==="/auth/v1/logout"){json({});return;}
   try{
     if(url.pathname.startsWith("/rest/v1/rpc/")){
       const name=url.pathname.split("/").pop();if(!/^[a-z0-9_]+$/u.test(name))throw Error("Invalid RPC");
+      if(name===fixtureFault){json({code:'LOCAL_FIXTURE_EXPECTED',message:'Synthetic read failure'},503);return;}
       if(name==='phase26_read'&&fixtureReadDelay)await new Promise(resolve=>setTimeout(resolve,fixtureReadDelay));
       let body="";for await(const chunk of req)body+=chunk;const args=JSON.parse(body||"{}");const keys=Object.keys(args);if(keys.some(k=>!/^p_[a-z0-9_]+$/u.test(k)))throw Error("Invalid argument");
       const parameters=keys.map(k=>k==='p_members'&&Array.isArray(args[k])?'{'+args[k].join(',')+'}':["p_value"].includes(k)||typeof args[k]==="object"&&args[k]!==null?JSON.stringify(args[k]):args[k]);
