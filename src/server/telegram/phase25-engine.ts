@@ -19,12 +19,13 @@ type Result = { status: string; token?: string; action?: string; preview?: strin
 type Choice = { key: string; label: string; id?: string; command?: string; saved?: boolean; direction?: string };
 type Person = { id: string; display_name: string; exact?: boolean; aliases?: { id: string; alias: string }[]; archived_at?: string | null; receivable_paise?: string; payable_paise?: string };
 type Group = { id: string; name: string; exact: boolean; members: { id: string; name: string; archived: boolean }[] };
-type Debt = { id: string; direction: "receivable" | "payable"; remaining_paise: string; occurred_on: string; event_id: string };
+type Debt = { id: string; direction: "receivable" | "payable"; remaining_paise: string; occurred_on: string; event_id: string; description:string;kind:string;group_id:string|null;group_name:string|null;metadata_version:number };
+type Allocation = {obligation_id:string;paise:string};
 type Page<T> = { total: number; items: T[] };
 type History = { total: number; entries: { id: string; kind: string; description: string; amount_paise: string; personal_paise: string; occurred_on: string; category: string | null; note: string | null }[] };
 type Report = { personal_paise: string; paid_paise: string; received_paise: string; average_paise: string; days: number; categories: { name: string; personal_paise: string }[]; previous?: Report };
 type Context = { intent: FinancialIntent; resolved: Record<string, Person>; new_people: { id: string; name: string; saved: boolean }[]; group?: Group; targetChecked?: boolean };
-type Flow = { kind: string; await_input: boolean; choices: Choice[]; context?: Context; name?: string; person?: Person; debts?: Debt[]; intent?: FinancialIntent; direction?: string; command?: string; offset?: number; query?:string };
+type Flow = { kind: string; await_input: boolean; choices: Choice[]; context?: Context; name?: string; person?: Person; debts?: Debt[]; intent?: FinancialIntent; direction?: string; command?: string; offset?: number; query?:string;allocations?:Allocation[];selectedDebt?:string };
 type Button = { text: string; callback_data: string };
 export type Message25 = { method: "sendMessage"; chat_id: string; text: string; link_preview_options: { is_disabled: true }; reply_markup?: { inline_keyboard: Button[][] }; additional?:Message25[] };
 export type Response25 = Message25 | { method: "batch"; replies: (Message25 | { method: "answerCallbackQuery"; callback_query_id: string; text: string })[] };
@@ -56,10 +57,11 @@ export class Telegram25 {
     return parent ? this.call<Result>("phase25_complete_flow", { p_source: source, p_expected: parent, p_action: action, p_payload: payload, p_preview: preview, p_guard: guard })
       : this.call<Result>("phase25_stage", { p_source: source, p_action: action, p_payload: payload, p_preview: preview, p_guard: guard });
   }
-  private async flow(source: string, flow: Flow, text: string, parent?: string) {
-    return this.render(await this.stage(source, "flow", flow as unknown as Data, text, {}, parent), source);
+  private async flow(source: string, flow: Flow, text: string, parent?: string, guard:Data={}) {
+    return this.render(await this.stage(source, "flow", flow as unknown as Data, text, guard, parent), source);
   }
   private async render(row: Result, source: string): Promise<Message25> {
+    if(row.status==='pending'&&row.token&&!row.guard&&['receive','repay','net'].includes(row.action??''))row={...row,...await this.call<Result>('phase25_action',{p_token:row.token})};
     if (row.status === "saved") return this.saved(row, source);
     if (row.status === "busy") return this.say("Finish the active interaction with /value, or /cancel before starting another.");
     if (row.status === "input") return this.say("Send /value followed by the new value. For a note, /clear removes it. /cancel stops without saving.");
@@ -70,6 +72,7 @@ export class Telegram25 {
       return this.say(row.preview ?? "Choose", flow.choices.map(c => [button(row.token!, c.key, c.label)]));
     }
     const rows = [[button(row.token, "save", row.duplicates?.length ? "Save anyway" : "Save"), button(row.token, "cancel", "Cancel")]];
+    if(row.guard?.allocation_context)rows.push([button(row.token,'allocations','Edit allocations')]);
     if (["personal_add", "shared", "lend", "borrow", "receive", "repay", "net"].includes(row.action ?? "")) rows.push([button(row.token, "note", "Add/edit note")]);
     if(row.duplicates?.length){
       const evidence=z.array(z.object({position:z.number().int(),matched_position:z.number().int().nullable(),occurred_on:z.string(),paise:z.string().regex(/^\d+$/u),description:z.string(),category:z.string(),note:z.string().nullable()})).max(12).parse(row.duplicates);
@@ -194,32 +197,88 @@ export class Telegram25 {
       `${intent.date} · ${description} · ${money(intent.amount)}\n${intent.kind === "lend" ? "Owes you" : "You owe"}: ${money(before)} → ${formatPaise(BigInt(before) + BigInt(intent.amount))}${noteLine(intent.note)}`, guard, parent), source);
   }
   private async debtFlow(source: string, person: Person, intent: FinancialIntent, parent?: string, net = false) {
+    person={id:person.id,display_name:person.display_name,receivable_paise:person.receivable_paise,payable_paise:person.payable_paise};
     const direction = "amount" in intent && intent.kind === "receive" ? "receivable" : "payable";
     const page = await this.call<Page<Debt>>("phase25_debts", { p_person: person.id, p_direction: net ? null : direction, p_limit: 20 });
     if (!page.total) throw Error("No eligible debt. No repayment or hidden credit was created.");
     if (page.total > 20) throw Error("More than 20 outstanding debts. Use the dashboard to choose explicit allocations.");
-    const debts = page.items;
+    const debts = page.items.map(({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version})=>({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version}));
     if (!net && debts.length === 1 && "amount" in intent) return this.settlement(source, person, intent, debts, [{ obligation_id: debts[0].id, paise: intent.amount }], parent);
-    return this.flow(source, { kind: "allocate", await_input: true, choices: [{ key: "cancel", label: "Cancel" }], person, intent, debts, direction: net ? "net" : direction },
-      `${person.display_name}: choose explicit allocations.\n` + debts.map((d, i) => `${i + 1}. ${d.occurred_on} · ${d.direction} · ${money(d.remaining_paise)} · ref ${d.id.slice(0, 8)}`).join("\n")
-      + `\nSend /value 1=100;2=50 (rupees by the numbered references). ${net ? "Allocate equal totals to opposite directions." : "amount" in intent ? `Total must be ${money(intent.amount)}.` : "The sum is the repayment amount."} No FIFO or automatic netting.`, parent);
+    return this.allocationList(source,{kind:'allocate',await_input:true,choices:[],person,intent,debts,direction:net?'net':direction,allocations:[],offset:0},parent);
+  }
+  private debtText(d:Debt,short=false){
+    const description=short?[...d.description].slice(0,12).join('')+([...d.description].length>12?'…':''):d.description;
+    const group=short?[...(d.group_name??'')].slice(0,8).join('')+([...(d.group_name??'')].length>8?'…':''):d.group_name;
+    return `${d.kind==='shared'?(short?'Shared':'Shared expense'):'Loan'} · ${d.occurred_on} · ${description}${group?' · '+group:''}`;
+  }
+  private allocationGuard(person:Person,debts:Debt[]):Data{
+    return {people:[{id:person.id,name:person.display_name}],balances:[{id:person.id,receivable:person.receivable_paise??'0',payable:person.payable_paise??'0'}],
+      obligations:debts.map(d=>({id:d.id,remaining:d.remaining_paise})),events:debts.map(d=>({id:d.event_id,version:d.metadata_version,group_id:d.group_id,group_name:d.group_name}))};
+  }
+  private async allocationList(source:string,f:Flow,parent?:string):Promise<Message25>{
+    const debts=f.debts!,allocations=f.allocations??[],offset=f.offset??0,net=f.direction==='net';
+    const received=allocations.filter(a=>debts.find(d=>d.id===a.obligation_id)?.direction==='receivable').reduce((n,a)=>n+BigInt(a.paise),0n),paid=allocations.filter(a=>debts.find(d=>d.id===a.obligation_id)?.direction==='payable').reduce((n,a)=>n+BigInt(a.paise),0n);
+    const target='amount' in f.intent!?BigInt(f.intent!.amount):null,remaining=target===null?null:target-received-paid;
+    const list=debts.slice(offset,offset+5);
+    const choices:Choice[]=list.map((d,i)=>({key:'d'+(offset+i),id:d.id,label:`${allocations.some(a=>a.obligation_id===d.id)?'✓ ':''}${offset+i+1}. ${money(d.remaining_paise)} · ${[...d.description].slice(0,28).join('')}${target===BigInt(d.remaining_paise)?' · exact match':''}`}));
+    if(offset>0)choices.push({key:'prev',label:'Previous obligations'});if(offset+5<debts.length)choices.push({key:'next',label:'More obligations'});
+    if(net?received>0n&&received===paid:remaining===0n)choices.push({key:'review',label:'Review repayment'});
+    choices.push({key:'cancel',label:'Cancel'});
+    return this.flow(source,{...f,kind:'allocate',await_input:true,choices},`${f.person!.display_name}: choose what this payment settles.\n`+
+      list.map((d,i)=>`${offset+i+1}. ${this.debtText(d)}\n${d.direction==='receivable'?'Owes you':'You owe'}: ${money(d.remaining_paise)} outstanding${target===BigInt(d.remaining_paise)?' · exact amount match (choose explicitly)':''}`).join('\n\n')+
+      '\n\nSelected: '+(allocations.length?allocations.map(a=>`${debts.findIndex(d=>d.id===a.obligation_id)+1}=${money(a.paise)}`).join('; '):'none')+
+      (net?`\nSelected receive ${formatPaise(received)}; pay ${formatPaise(paid)}. Allocate equal totals to opposite directions.`:`\nPayment ${target===null?'not set':formatPaise(target)} · Remaining to allocate: ${remaining===null?'choose amounts':formatPaise(remaining)}`)+
+      '\nChoose a debt for full, remaining or partial amount. /value 1=100;2=50 remains supported. No FIFO or automatic netting.',parent,this.allocationGuard(f.person!,debts));
+  }
+  private async allocationMenu(source:string,f:Flow,id:string,parent:string):Promise<Message25>{
+    const debt=f.debts!.find(d=>d.id===id);if(!debt)throw Error('Debt unavailable; cancel and review current balances.');
+    const other=(f.allocations??[]).filter(a=>a.obligation_id!==id).reduce((n,a)=>n+BigInt(a.paise),0n);
+    const available=f.direction==='net'||!('amount' in f.intent!)?BigInt(debt.remaining_paise):BigInt(f.intent!.amount)-other;
+    const full=BigInt(debt.remaining_paise),choices:Choice[]=[];
+    if(full<=available)choices.push({key:'full',label:'Full '+money(debt.remaining_paise)});
+    else if(available>0n)choices.push({key:'remaining',label:'Allocate remaining '+formatPaise(available)});
+    choices.push({key:'partial',label:'Enter partial amount'});
+    if(f.allocations?.some(a=>a.obligation_id===id))choices.push({key:'remove',label:'Remove allocation'});
+    choices.push({key:'back',label:'Back to obligations'},{key:'cancel',label:'Cancel'});
+    return this.flow(source,{...f,kind:'allocation_choice',await_input:true,selectedDebt:id,choices},this.debtText(debt)+`\nOutstanding: ${money(debt.remaining_paise)}\nChoose an explicit allocation; nothing is saved yet.`,parent,this.allocationGuard(f.person!,f.debts!));
+  }
+  private async applyAllocation(source:string,f:Flow,paise:string,parent:string){
+    const debt=f.debts!.find(d=>d.id===f.selectedDebt);if(!debt)throw Error('Choose a current obligation.');
+    const allocations=(f.allocations??[]).filter(a=>a.obligation_id!==debt.id),amount=BigInt(paise);
+    if(amount<=0n||amount>BigInt(debt.remaining_paise)||f.direction!=='net'&&'amount' in f.intent!&&allocations.reduce((n,a)=>n+BigInt(a.paise),amount)>BigInt(f.intent!.amount))throw Error('Allocation exceeds the payment or outstanding amount. Enter a smaller amount.');
+    return this.allocationList(source,{...f,allocations:[...allocations,{obligation_id:debt.id,paise}],selectedDebt:undefined},parent);
   }
   private async settlement(source: string, person: Person, intent: FinancialIntent, debts: Debt[], allocations: { obligation_id: string; paise: string }[], parent?: string, net = false) {
     const date = "date" in intent ? intent.date : localDate(this.config.now?.());
     const selected = allocations.map(a => ({ allocation: a, debt: debts.find(d => d.id === a.obligation_id)! }));
-    if (!selected.length || selected.some(({ allocation: a, debt: d }) => !d || d.occurred_on > date || BigInt(a.paise) <= 0n || BigInt(a.paise) > BigInt(d.remaining_paise))) throw Error("Allocation exceeds a current debt or predates it. No overpayment was saved.");
+    if (!selected.length || new Set(allocations.map(a=>a.obligation_id)).size!==allocations.length || selected.some(({ allocation: a, debt: d }) => !d || d.occurred_on > date || BigInt(a.paise) <= 0n || BigInt(a.paise) > BigInt(d.remaining_paise))) throw Error("Allocation exceeds a current debt or predates it. No overpayment was saved.");
     const received = selected.filter(x => x.debt.direction === "receivable").reduce((s, x) => s + BigInt(x.allocation.paise), 0n);
     const paid = selected.filter(x => x.debt.direction === "payable").reduce((s, x) => s + BigInt(x.allocation.paise), 0n);
     const action = net ? "net" : intent.kind;
     if (net ? received === 0n || received !== paid : ("amount" in intent && received + paid !== BigInt(intent.amount))) throw Error("Allocation totals do not match. Netting requires equal opposite amounts for the same person.");
-    return this.render(await this.stage(source, action, { date, description: `${action} · ${person.display_name}`, allocations, note: intent.note },
-      `${date} · ${action} · ${person.display_name}\n` + selected.map(({ allocation: a, debt: d }) => `${d.occurred_on} · ${d.direction} ${money(d.remaining_paise)} → ${formatPaise(BigInt(d.remaining_paise) - BigInt(a.paise))}`).join("\n")
-      + `\nReceive: ${formatPaise(received)} · Pay: ${formatPaise(paid)}${noteLine(intent.note)}`,
-      { people: [{ id: person.id, name: person.display_name }], obligations: selected.map(x => ({ id: x.debt.id, remaining: x.debt.remaining_paise })) }, parent), source);
+    const context:Flow={kind:'allocate',await_input:true,choices:[],person,intent,debts,direction:net?'net':intent.kind==='receive'?'receivable':'payable',allocations,offset:0};
+    const guard={...this.allocationGuard(person,selected.map(x=>x.debt)),allocation_context:context};
+    return this.render({...await this.stage(source, action, { date, description: `${action} · ${person.display_name}`, allocations, note: intent.note },
+      `${date} · ${action} · ${person.display_name}\nAllocated · outstanding before → after:\n` + selected.map(({ allocation: a, debt: d }) => `${debts.findIndex(item=>item.id===d.id)+1}. ${this.debtText(d,true)}\n${d.direction}: ${money(a.paise)} · ${money(d.remaining_paise)} → ${formatPaise(BigInt(d.remaining_paise) - BigInt(a.paise))}`).join("\n")
+      + `\nContact outstanding: owes you ${money(person.receivable_paise??'0')} → ${formatPaise(BigInt(person.receivable_paise??'0')-received)}; you owe ${money(person.payable_paise??'0')} → ${formatPaise(BigInt(person.payable_paise??'0')-paid)}`
+      + `\nReceive: ${formatPaise(received)} · Pay: ${formatPaise(paid)}\nCash movement: ${formatPaise(received-paid)} · Personal spending: ₹0.00${noteLine(intent.note)}`,guard,parent),guard}, source);
   }
   private async choice(row: Result): Promise<Message25> {
     const f = row.payload as unknown as Flow, selected = row.selected!, parent = row.token!;
     if (f.kind === "nav") return this.command(row.source!, selected.command!, f.query??"", f.offset ?? 0);
+    if(f.kind==='allocate'){
+      if(selected.key==='prev'||selected.key==='next')return this.allocationList(row.source!,{...f,offset:(f.offset??0)+(selected.key==='next'?5:-5)},parent);
+      if(selected.key==='review')return this.settlement(row.source!,f.person!,f.intent!,f.debts!,f.allocations??[],parent,f.direction==='net');
+      if(selected.id)return this.allocationMenu(row.source!,f,selected.id,parent);
+    }
+    if(f.kind==='allocation_choice'||f.kind==='allocation_amount'){
+      if(selected.key==='back')return this.allocationList(row.source!,f,parent);
+      if(selected.key==='remove')return this.allocationList(row.source!,{...f,allocations:f.allocations?.filter(a=>a.obligation_id!==f.selectedDebt)},parent);
+      if(selected.key==='partial')return this.flow(row.source!,{...f,kind:'allocation_amount',choices:[{key:'back',label:'Back to obligations'},{key:'cancel',label:'Cancel'}]},'Enter the amount for this obligation, for example /value 100. No numbered reference is needed.',parent,this.allocationGuard(f.person!,f.debts!));
+      const debt=f.debts!.find(d=>d.id===f.selectedDebt)!;
+      if(selected.key==='full')return this.applyAllocation(row.source!,f,debt.remaining_paise,parent);
+      if(selected.key==='remaining'&&'amount' in f.intent!)return this.applyAllocation(row.source!,f,(BigInt(f.intent!.amount)-(f.allocations??[]).filter(a=>a.obligation_id!==debt.id).reduce((n,a)=>n+BigInt(a.paise),0n)).toString(),parent);
+    }
     if (f.kind === "resolve") {
       const ctx = f.context!, key = normalizeLabel(f.name!);
       if (selected.id) {
@@ -252,6 +311,7 @@ export class Telegram25 {
   }
   private async input(source: string, raw: string, clear: boolean): Promise<Message25> {
     const active = await this.call<Result>("phase25_input_value", { p_source: source, p_op: "get" });
+    if(active.status==='stale')return this.say('This interaction changed or expired. Nothing new was saved. Resend the payment to review current obligations.');
     if (!active.state) return this.say("No active field. Use /last and Edit, or resend the financial action.");
     const state = active.state;
     const action=state.kind==='draft_note'?String(state.action):state.kind==='flow'?'flow':'controls';
@@ -259,6 +319,10 @@ export class Telegram25 {
     if (state.kind === "draft_note") {
       const payload = state.payload as Data, note = clear ? null : normalizeNote(raw);
       if (state.action === "personal_add") payload.items = (payload.items as Data[]).map(p => ({ ...p, note })); else payload.note = note;
+      if(['receive','repay','net'].includes(String(state.action))&&(state.guard as Data)?.allocation_context){
+        const f=(state.guard as Data).allocation_context as Flow;
+        return this.settlement(source,f.person!,{...f.intent!,note},f.debts!,f.allocations??[],String(state.flow_token),f.direction==='net');
+      }
       const preview = state.action === "personal_add" ? personalPreview(payload.items as ParsedExpense[]) : String(state.preview) + "\nReplacement note: " + (note ?? "(empty)");
       return this.render(await this.stage(source, String(state.action), payload, preview, state.guard as Data, String(state.flow_token)), source);
     }
@@ -266,6 +330,7 @@ export class Telegram25 {
       if (clear) throw Error("Use /value for an amount or allocation; /clear applies only to a requested note.");
       const f = state.payload as unknown as Flow, parent = String(state.flow_token);
       if (f.kind === "settle_amount") return this.debtFlow(source, f.person!, { kind: f.direction as "receive" | "repay", person: f.person!.display_name, date: localDate(this.config.now?.()), amount: parseGroupedMoney(raw).toString(), note: f.intent!.note }, parent);
+      if(f.kind==='allocation_amount')return this.applyAllocation(source,f,parseGroupedMoney(raw).toString(),parent);
       if (f.kind === "allocate") {
         const allocations = raw.split(";").map(part => {
           const m = /^\s*(\d{1,2})\s*=\s*(.+?)\s*$/.exec(part); const debt = m ? f.debts![Number(m[1]) - 1] : undefined;
@@ -290,6 +355,13 @@ export class Telegram25 {
       const reply=await this.render(result,source);if(row.guard?.ai_request)reply.text+='\n'+quotaText(await this.call('phase25_quota'));return reply;
     }
     if(!actionAllowed25(row.action,row.payload,{phase2:this.config.phase2,phase25:this.config.enabled!==false}))return this.say('This feature is paused. Cancel the draft; no changes were saved.');
+    if(key==='allocations'&&row.guard?.allocation_context&&['receive','repay','net'].includes(row.action??'')){
+      const closed=await this.call<Result>('phase25_finish',{p_token:token,p_cancel:true});
+      if(closed.status==='saved')return this.render({...closed,action:row.action},source);
+      const f=structuredClone(row.guard.allocation_context) as Flow;
+      f.intent={...f.intent!,note:normalizeNote(row.payload?.note)};
+      return this.allocationList(source,f);
+    }
     if (row.action === "flow") {
       const result = await this.call<Result>("phase25_flow_choice", { p_source: source, p_token: token, p_choice: key });
       return result.status === "choice" ? this.choice(result) : this.render(result, source);
@@ -484,6 +556,7 @@ export class Telegram25 {
             const replay = await this.call<Result | null>("phase25_replay", { p_source: source });
             const active = await this.call<Result>("phase25_input_value", { p_source: source, p_op: "get" });
             if (replay) reply = await this.render(replay, source);
+            else if(active.status==='stale')reply=this.say('The previous interaction changed or expired. Nothing new was saved. Send this entry again to start a fresh review.');
             else if (active.status === "input") reply = this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
             else {
               const context = await this.context();

@@ -17,13 +17,13 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |E03|Consistent Home/activity/Insights/reports/exports; all methods/auth/rollback/concurrent/settled tests|VERIFIED LOCAL: canonical reports/recovery/CSV/native, Home-group-contact freshness and14financial browser regressions PASS; staged audit/checkpoint follows|
 |V01|Compact shared indicator/group/category with personal share primary; type filters and no duplicate ledger|VERIFIED LOCAL: currentShared row16personal/gross80detail, filter/report/source count1;390/1440|
 |V02|Same underlying detail from Home/group/contact/search/reports regardless Home month; full allocations/settlement status/edit/history|VERIFIED LOCAL: sameID/all-dateolderother-payerbill, statuspartial/settled/reversed, axe0; Stage3 edit/history proof retained|
-|T01|Descriptive obligation buttons opaque durable IDs/source/date/group/outstanding, exact match suggestion explicit only|PENDING|
-|T02|Full/partial/multi allocations/edit/cancel/remaining/final impact; /value fallback; auth/expiry/replay/concurrency|PENDING|
+|T01|Descriptive obligation buttons opaque durable IDs/source/date/group/outstanding, exact match suggestion explicit only|VERIFIED LOCAL: actual fakeTelegram+RPC descriptions/group/exactchoice/pagination20; no liveTelegramUI claim|
+|T02|Full/partial/multi allocations/edit/cancel/remaining/final impact; /value fallback; auth/expiry/replay/concurrency|VERIFIED LOCAL:57suite/native29, stale/group/source/balance guards, oldSaveclosed, concurrentonce/Undo,20Unicode/largepaise/noteedit|
 |S01|Relevant direction/full/custom/zero-contact shortcuts; both sides/net explicit, displayed proposals/no FIFO|PENDING|
 |S02|Contact/before/after/cash/personal/obligation final confirmation; success/cancel/Undo/duplicates/stale tests|PENDING|
 |D01|Contacts-Groups-Activity order/default Contacts, preserve links/search/filter/archive/summary, responsive pending UI|PENDING stage7|
 |G01|Preserve financial/security/quota/replay/recovery invariants and real data; isolated synthetic only|REQUIRED EVERY STAGE|
-|G02|Additive justified DB migrations independently reviewed + isolated native restored-copy test; never production|018 source-independent review and native encrypted synthetic restore/upgrade27 checks PASS; no hosted application|
+|G02|Additive justified DB migrations independently reviewed + isolated native restored-copy test; never production|018/019 source-independent reviews and native encrypted synthetic restore/upgrade29 checks PASS; no hosted application|
 |G03|Sequential verified stage commits; continuous progress/matrix/plan/backlog/release/docs|IN PROGRESS|
 |G04|Final48+regressions/native/build/lint/types/dependency/secret/client/browser/theme/a11y/performance/independent review|PENDING|
 |G05|Preview/before-after/screens/timings/release rollback/pending migrations/branch/tree; local owner gate, no push|PENDING|
