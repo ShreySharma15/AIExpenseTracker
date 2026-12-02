@@ -165,6 +165,7 @@ export function webPayload(form: FormData, context: CategoryContext) {
         category: category.name,
         category_id: category.id,
         note,
+        coverage:z.string().trim().max(120).parse(form.get('coverage')??'')||null,
         payer,
         group: nullableId(form.get("group")),
         replaces: nullableId(form.get("replaces")),

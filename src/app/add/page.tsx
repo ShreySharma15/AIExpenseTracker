@@ -6,6 +6,7 @@ import { phase2Enabled } from "@/server/phase2";
 import { localDate } from "@/domain/dates";
 import { monthRange } from "@/domain/dates";
 import { webKinds } from "@/domain/web-entry";
+import { splitMethods } from "@/domain/splits";
 import {
   Composer,
   type ComposerOriginal,
@@ -105,6 +106,14 @@ export default async function AddPage({
     });
     if (error || !data || data.entry.kind !== "shared" || data.entry.voided)
       throw Error("Replacement source unavailable");
+    if(data.obligations.some((o:{original_paise:string;remaining_paise:string})=>BigInt(o.remaining_paise)<BigInt(o.original_paise))){
+      return <main className="card stack"><h2>Reverse linked payments before changing this bill</h2>
+        <p>This shared expense has an active repayment or settlement. Changing its amount, payer or participants would change a debt that has already been paid.</p>
+        <p>You can still edit its description, category, date, coverage and note. For a financial correction, reverse the linked payments first, replace the bill, then record the correct repayments after review.</p>
+        <Link className="primary" href={'/transactions?detail='+originalId}>View shared expense and history</Link></main>;
+    }
+    const priorRequest=await db.from('phase25_requests').select('payload').eq('owner_id',owner).eq('source_key',data.event.source_key).eq('action','shared').maybeSingle();
+    if(priorRequest.error)throw Error('Original split method unavailable');
     original = {
       id: originalId,
       version: data.entry.version,
@@ -112,6 +121,11 @@ export default async function AddPage({
       amount: decimal(data.entry.amount_paise),
       date: data.entry.occurred_on,
       category_id: data.entry.category_id,
+      cash:data.entry.cash_paise,
+      payerName:data.event.payer_name,
+      coverage:data.entry.coverage,
+      method:z.enum(splitMethods).safeParse(priorRequest.data?.payload?.method).data??null,
+      groupName:data.event.group_name,
       note: data.entry.note,
       payer: data.event.payer_id ?? "self",
       group: data.event.group_id ?? "",

@@ -237,8 +237,8 @@ test("Stash bounded reads reconcile canonical paise across pagination, group deb
     const bundle = recoveryBundle(
       await value("select public.phase25_recovery_snapshot($1) as v", [owner]),
     );
-    assert.equal(bundle.manifest.schema_version, 14);
-    assert.equal(verifyBundle(bundle).manifest.schema_version, 14);
+    assert.equal(bundle.manifest.schema_version, 15);
+    assert.equal(verifyBundle(bundle).manifest.schema_version, 15);
     const old = { ...bundle.snapshot, schema_version: 13 };
     assert.equal(verifyBundle(recoveryBundle(old)).manifest.schema_version, 13);
     const legacy = structuredClone(old);

@@ -2,15 +2,15 @@
 
 ## Current authority / interruption recovery
 
-December2,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest main9da198c. No production changes/push/merge/deployment authorized. Real ledger active; never use production for mutation tests. Original requirements retained in PHASE_2_6_1_IMPLEMENTATION_PLAN.md. Approved design unchanged; all new functionality deterministic, no Phase3/notifications/paid services.
+December3,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest main9da198c. No production changes/push/merge/deployment authorized. Real ledger active; never use production for mutation tests. Original requirements retained in PHASE_2_6_1_IMPLEMENTATION_PLAN.md. Approved design unchanged; all new functionality deterministic, no Phase3/notifications/paid services.
 
 ## Stage status
 
 | Stage | Status | Checkpoint |
 |---|---|---|
 |1 Performance | COMPLETE LOCAL; hosted/device timing limitations retained | 6674f80 |
-|2 Telegram categories | COMPLETE LOCAL; final audit recheck scope recorded below | next Stage2 checkpoint |
-|3 Shared edit | NEXT: begin investigation after Stage2 commit | pending |
+|2 Telegram categories | COMPLETE LOCAL; independent mandatory findings closed | df45f46 |
+|3 Shared edit | COMPLETE LOCAL: metadata/history/replacement/recovery and gates passed | Stage3 checkpoint follows |
 |4 Shared visibility | PENDING stage3 gate | pending |
 |5 Repayment allocation buttons | PENDING stage4 gate | pending |
 |6 Settlement shortcuts | PENDING stage5 gate | pending |
@@ -18,7 +18,7 @@ December2,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest mai
 
 Completed: read complete authorized brief/current release/acceptance/UX backlog and architecture; clean main equals fetched origin/main9da198c; requested branch created. Previous Phase2.6 manual net/Telegram deferrals remain unpassed, not undone by this phase.
 
-Files created: implementation plan/progress/requirements matrix. Migrations created/applied: NONE. Commits: baseline9da198c; run git log for subsequent checkpoints. Tests: prior production48/native24/browser14 evidence only; new baseline pending. Known blockers: none; physical Android/private hosted performance access not established, will remain unverified if unavailable.
+Files created: implementation plan/progress/requirements matrix. Migrations:018 created, applied only to disposable isolated tests; NONE hosted. Commits: baseline9da198c; run git log for subsequent checkpoints. Tests: prior production48/native24/browser14 evidence only; new baseline pending. Known blockers: none; physical Android/private hosted performance access not established, will remain unverified if unavailable.
 
 ## Stage1 investigation
 
@@ -26,7 +26,7 @@ Inspecting actual server request graph before selecting changes. Existing stashD
 
 ## Exact next steps
 
-Stage1 checkpoint6674f80. Stage2 tests/build/browser/audit passed; save its checkpoint then implement Stage3 shared metadata/revision and safe replacement UX. Independent final recheck was interrupted by service usage limit, retried after user resumed; do not label it passed until received. No paid credits, production changes or push. Preserve strict stage gates and remaining4–7 pending.
+Stages1–3 locally verified and checkpointed (read gitlog for Stage3 hash). Next: Stage4 investigation of compact shared indicators and same-record detail entry points; implement only missing requirements, verify browser/DB/filter consistency, document and checkpoint before Stage5. Migration018 is created and applied ONLY to disposable isolated test databases. No hosted/deploy/push authority. Stages5–7 remain pending; final all-stage preview/release gate not reached.
 
 
 ## Stage1 measured baseline / chosen solution
@@ -95,3 +95,30 @@ Stage2 final review also caught allocation-role ambiguity: a category named Food
 
 
 Stage2 final staged audit PASS258files/656reachable history blobs/commits/23clientbundles; final lint PASS. Final source build zFPt6hXCQt2MEKV8RMUJv/SHA256417e4455ba87f56f41f3fb5bb9f2c2cacaa8f4bf8774b6b2f3ba0051429a749e; browser evidence source-bound. Independent final recheck hit service usage limit; no credits purchased, reattempted after user resumed. Findings fixed and actual routing regressions pass; final reviewer closure still pending until received. No Stage2 migration.
+
+
+## Stage3 investigation / proposed solution
+
+Stage2 checkpointdf45f46. Independent final source/pure-parser probes CLOSED allocation/category finding; no remaining mandatory Stage2 finding (no independent DB/browser execution claimed). Stage3 root cause: shared transaction detail exposes only note editor; existing canonical financial replacement already preserves source/void/link and blocks active settlement dependencies. Add safe description/category/date/note/coverage metadata form, same owner/phase25+phase2 locks/version/idempotency as existing notes; extend existing revision inventory with nullable metadata snapshots, retain existing note history. Additive migration018 only, no hosted application. Keep gross/personal/cash/obligations/shares/settlements byte-identical on metadata updates; date intentionally changes the reporting period. Safe financial correction remains explicit replacement with original/proposed impacts; linked repayments must be reversed first. Recovery version15 must accept old13/14 nullable additions, CSV history must not overwrite historical dates. New migration needs independent review plus isolated restore/native race tests before Stage3 checkpoint. Remaining4–7 pending.
+
+
+## Stage3 current implementation (December3; not yet gate-passed)
+
+Created additive018_shared_metadata migration:nullable coverage, complete metadata snapshots on existing note revision inventory, restricted helper grants and idempotent/versioned canonical wrapper preserving financial columns, source locks and old writers. Same-record metadata editor includes description/category/date/note/coverage; financial replacement blocks active linked payments and displays old/new cash/share/affected-contact balances. Replacement guard now includes removed original participants. Recovery15 accepts13/14 with only missing-null-column compatibility; CSV note exports preserve historical date instead of replacing it with current event date. Coverage retained on shared creation/replacement. No migration applied to hosted DB.
+
+New2 isolated database tests PASS:metadata financially byte-identical after repayment, replay/stale/invalid/owner/helper denial, full revision/CSV/recovery; fourfinancialreplacementmethods conserved shares, originalvoidlinkedhistory, removedparticipantguard, linkedpaymentrollback and postsettlementmetadata. Types PASS. First interim50-suite run47pass/3fail due new nullable coverage in baseline comparison and expected recovery14 rather than15; updated version/assertion compatibility, full rerun pending. Native PostgreSQL stopped; starting only existing loopback isolated cluster before synthetic archive/restore/concurrency checks. Independent migration/security/source review requested; browser/current build/native/recoverycompatibility/fullfinal audit/checkpoint pending. Stages4–7 not begun.
+
+
+Stage3 gate update:52/52 full automated tests PASS after compatibility expectations corrected; all27 native PostgreSQL checks PASS (private/native-drills/mx6h047c/evidence.json): encrypted synthetic baseline dump/restore, original financial/quota fingerprints,001–018 native migration, real separate-connection same-identity metadata replay, stale competing metadata, metadata-versus-repayment and replacement-versus-metadata wait. The older native evidence label says010–017 but new018 functions/races actually ran; source label corrected for future runs, old evidence not overwritten. Existing stopped isolated secure-data cluster started on127.0.0.1:55432 and completed its own crash recovery; no hosted target used. Independent mandatory group/method review gap fixed: current and proposed group(Unassigned), method(legacy missing honestly labeled), payer/cash/personal/participantbalances now shown. Public mutator OID retained through CREATEORREPLACE; helpercopy revoked. Independent source/recovery probes CLOSED findings; no independent native/browser execution claimed. Current source build/lint still running; browser/old14 actual restore verification/finalaudit/checkpoint pending. No Stage4 implementation yet.
+
+
+Stage3 additional verification: actual pre018 migration001–017 snapshotv14 restored into current empty isolatedDB, null-only additions and unexpected-nonnull refusal PASS; publicmutation OID unchanged on018upgrade. All3 final shared-edit tests PASS.52fullsuite PASS (before addition of the new third test), lint PASS, current default isolated build and technicalHTTPsmoke PASS. First browser harness run matched a retained hidden React route and stopped before Save; corrected to visiblemain (same established harness pattern), rerunpending. Final types running. Final source-independent audit closed group/method/payer comparison and OID/grant/lock/recovery findings. No hosted migrations, config, quota or financial changes.
+
+
+Stage3 actual UI gate PASS:390Light/1440Dark metadata server action/history/coverage; financial fingerprint unchanged after each metadata save; replacement original/proposed group/method/payer/cash/participants review and cancel; no overflow/axe violations; Home/group/contact freshness; linked repayment prevents financial editor and explains correction. Evidence private/phase261/shared-edit-browser.json on build2nqketavWCtxdNx-XeG2D/source5b93d8a3ab3be3db17fef9818e54b71679317a2ee285e3bbfc32c692976d558f and screenshots stage3-{metadata-form,metadata-history,financial-review}-{390,1440}.png. Review screenshot was scrolled to actual comparisons. Native category-select exact text harness timeout corrected to named select; no app error inferred. Expanded3 DB tests and finaltypes PASS; full52 earlier PASS. Existing14financial browser regressions running on same build; final lint of new test helpers/audit/checkpoint follow.
+
+
+Stage3 financial browser14/14 PASS witherrors[] (private/phase261/financial-stage3-final/workflow-evidence.json). Earlier attempt passed8 then unscoped second-page label matched a retained hidden dialog; corrected to single visible dialog with an explicit one-dialog assertion and fresh in-memory fixtures, not a financial retry. Original Phase26 proof unchanged. New and old financial workflows now pass on same current app build; latest types/lint/helperlint PASS. Native final27 rerun strengthens original personalcoverage fingerprint (new coverage excluded only for pre018 shared row comparisons); pending finalresult then staged audit/checkpoint.
+
+
+Stage3 final27 native rerun PASS private/native-drills/mx6hg36k/evidence.json; stronger personalcoverage preservation included. Final staged source/history/client audit result recorded with checkpoint. No known mandatory source/financial/security finding remains in Stage3 scope. Recovery schema15 limitation/compatible rollback guidance in PHASE_2_6_1_SHARED_EDIT.md. All hosted/device verification remains pending separate approval.

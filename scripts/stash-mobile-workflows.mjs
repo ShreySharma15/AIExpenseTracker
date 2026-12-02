@@ -380,11 +380,12 @@ try {
   await review();
   const other = await context.newPage();
   await other.goto(app + "/add?kind=receive&person=" + person);
+  await expect(other.getByRole('dialog')).toHaveCount(1);
   await other
-    .getByLabel("Description", { exact: true })
+    .getByRole('dialog').getByLabel("Description", { exact: true })
     .fill("MobileUX competing payment");
   await other
-    .locator(".allocation-list li")
+    .getByRole('dialog').locator(".allocation-list li")
     .filter({ hasText: "MobileUX stale loan" })
     .getByRole("textbox")
     .fill("10");

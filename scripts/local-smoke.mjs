@@ -47,7 +47,7 @@ const jwtBody=Buffer.from(JSON.stringify(claims)).toString("base64url"),signed=j
 const token=signed+"."+sign("RSA-SHA256",Buffer.from(signed),privateKey).toString("base64url");
 const user={id:owner,aud:"authenticated",role:"authenticated",email:"synthetic@example.invalid",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},created_at:new Date().toISOString()};
 const cookie="sb-127-auth-token=base64-"+Buffer.from(JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_in:86400,expires_at:claims.exp,user})).toString("base64url");
-const tables=new Set(["active_expenses","expense_revisions","people","person_aliases","expense_groups","expense_group_members","phase2_balances","phase2_open_obligations","phase2_history","phase2_person_activity","phase2_shares","phase2_settlement_details","phase2_events"]);
+const tables=new Set(["active_expenses","expense_revisions","people","person_aliases","expense_groups","expense_group_members","phase2_balances","phase2_open_obligations","phase2_history","phase2_person_activity","phase2_shares","phase2_settlement_details","phase2_events","phase25_requests"]);
 let fixtureReadDelay=0,fixtureFault='';
 const fixtureTimings=[];
 let fixtureSequence=0;

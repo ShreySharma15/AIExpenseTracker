@@ -51,6 +51,11 @@ export type ComposerOriginal = {
   payer: string;
   group: string;
   shares: { id: string; amount: string }[];
+  cash: string;
+  payerName: string;
+  coverage?: string|null;
+  groupName: string|null;
+  method: SplitMethod|null;
 };
 const titles: Record<WebKind, string> = {
   personal_add: "Add expense",
@@ -116,7 +121,7 @@ export function Composer({
     [description, setDescription] = useState(original?.description ?? ""),
     [date, setDate] = useState(original?.date ?? today),
     [note, setNote] = useState(original?.note ?? ""),
-    [coverage, setCoverage] = useState("");
+    [coverage, setCoverage] = useState(original?.coverage ?? "");
   const [categorySearch, setCategorySearch] = useState("");
   const originalCategory = context.categories.find(
     (c) => c.id === original?.category_id && !c.archived,
@@ -200,7 +205,7 @@ export function Composer({
     amount !== (original?.amount ?? "") ||
     description !== (original?.description ?? "") ||
     note !== (original?.note ?? "") ||
-    coverage ||
+    coverage !== (original?.coverage ?? "") ||
     newName ||
     newPeople.length ||
     Object.values(allocations).some((v) => v.trim()) ||
@@ -1357,7 +1362,7 @@ export function Composer({
                 <small id="note-count">{[...note].length}/500 characters</small>
               </label>
             </details>
-            {kind === "personal_add" && (
+            {(kind === "personal_add" || kind === "shared") && (
               <details className="optional-coverage">
                 <summary>Coverage (optional)</summary>
                 <label>
@@ -1462,7 +1467,7 @@ export function Composer({
                 </div>
               </dl>
               {note && <p className="review-note">Note: {note}</p>}
-              {coverage && kind === "personal_add" && (
+              {coverage && (kind === "personal_add" || kind === "shared") && (
                 <p>Coverage: {coverage}</p>
               )}
               {missingReviewAmount && (
@@ -1608,10 +1613,36 @@ export function Composer({
                         <Money value={meShare} />
                       </dd>
                     </div>
+                    <div><dt>Previous cash movement</dt><dd><Money value={original.cash} /></dd></div>
+                    <div><dt>Replacement cash movement</dt><dd><Money value={payer==='self'?-parsed:0n} /></dd></div>
                   </dl>
                   <p>
-                    {original.description} · {original.date}
+                    {original.description} · {original.date} · Paid by {original.payerName}
                   </p>
+                  <dl className="detail-values">
+                    <div><dt>Previous group</dt><dd>{original.groupName??'Unassigned'}</dd></div>
+                    <div><dt>Replacement group</dt><dd>{groups.find(g=>g.id===group)?.name??'Unassigned'}</dd></div>
+                    <div><dt>Previous split method</dt><dd>{original.method??'Not recorded (saved shares retained)'}</dd></div>
+                    <div><dt>Replacement split method</dt><dd>{method}</dd></div>
+                    <div><dt>Previous payer</dt><dd>{original.payerName}</dd></div>
+                    <div><dt>Replacement payer</dt><dd>{selected.find(p=>p.id===payer)?.name??'Me'}</dd></div>
+                  </dl>
+                  <h4>Affected participants and balances</h4>
+                  <ul className="data-list">
+                    {[...new Set([...original.shares.map(s=>s.id),...selected.map(p=>p.id)])].map(id=>{
+                      const oldShare=splitValue('exact',original.shares.find(s=>s.id===id)?.amount??'0');
+                      const nextIndex=selected.findIndex(p=>p.id===id),nextShare=nextIndex<0?0n:shares?.[nextIndex]??0n;
+                      const name=id==='self'?'Me':people.find(p=>p.id===id)?.display_name??newPeople.find(p=>p.id===id)?.name??'Contact';
+                      const oldMe=splitValue('exact',original.shares.find(s=>s.id==='self')?.amount??'0');
+                      const oldReceivable=original.payer==='self'?oldShare:0n,oldPayable=original.payer===id?oldMe:0n;
+                      const newReceivable=payer==='self'?nextShare:0n,newPayable=payer===id?meShare:0n;
+                      const balances=state.balances?.find(b=>b.id===id),contact=people.find(p=>p.id===id);
+                      const beforeR=BigInt(balances?.receivable??contact?.receivable_paise??'0'),beforeP=BigInt(balances?.payable??contact?.payable_paise??'0');
+                      return <li key={id} className="stack"><strong>{name}</strong><span>Share: <Money value={oldShare} /> → <Money value={nextShare} /></span>
+                        {id!=='self'&&<><span>Owes you: <Money value={beforeR} /> → <Money value={beforeR-oldReceivable+newReceivable} /></span><span>You owe: <Money value={beforeP} /> → <Money value={beforeP-oldPayable+newPayable} /></span></>}
+                      </li>;
+                    })}
+                  </ul>
                 </section>
               )}
               {kind === "shared" && (

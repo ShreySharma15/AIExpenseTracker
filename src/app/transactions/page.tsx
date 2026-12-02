@@ -34,7 +34,7 @@ type Detail = {
     note?: string | null;
     occurred_on: string;
   }[];
-  notes: { version: number; note: string | null }[];
+  notes: { version: number; note: string | null; description?:string|null; category?:string|null; occurred_on?:string|null; coverage?:string|null }[];
   obligations: { id: string; direction: string; remaining_paise: string }[];
   allocations: {
     obligation_id: string;
@@ -268,7 +268,7 @@ export default async function TransactionsPage({
         )}
         {detail && (
           <section
-            key={detail.entry.id}
+            key={detail.entry.id+':'+detail.entry.version}
             className="card transaction-detail"
             aria-labelledby="detail-title"
           >
@@ -394,6 +394,23 @@ export default async function TransactionsPage({
             )}
             {!detail.entry.voided && detail.entry.kind !== "personal" && (
               <>
+                {detail.entry.kind==='shared' && <details className="shared-metadata-editor">
+                  <summary>Edit shared expense details</summary>
+                  <p className="muted">Update labels and the reporting date. Amounts, participant shares and repayments stay the same.</p>
+                  <RetainedForm action={savePhase2Inline}>
+                    <input type="hidden" name="op" value="shared_metadata" />
+                    <input type="hidden" name="id" value={detail.entry.id} />
+                    <input type="hidden" name="version" value={detail.entry.version} />
+                    <label>Description<input name="description" required maxLength={200} defaultValue={detail.entry.description} /></label>
+                    <label>Category<select name="category_id" defaultValue={detail.entry.category_id??''} required>
+                      {context.categories.filter(c=>!c.archived||c.id===detail.entry.category_id).map(c=><option key={c.id} value={c.id}>{c.name}{c.archived?' (archived; retained)':''}</option>)}
+                    </select></label>
+                    <label>Date<input name="date" type="date" min="0001-01-01" max="9999-12-31" required defaultValue={detail.entry.occurred_on} /></label>
+                    <label>Coverage (optional)<input name="coverage" maxLength={120} defaultValue={detail.entry.coverage??''} placeholder="For example, December household supplies" /></label>
+                    <NoteField value={detail.entry.note} />
+                    <Button type="submit">Save shared details</Button>
+                  </RetainedForm>
+                </details>}
                 <details>
                   <summary>Edit note</summary>
                   <RetainedForm action={savePhase2Inline}>
@@ -413,7 +430,7 @@ export default async function TransactionsPage({
                     href={`/people?edit=${detail.entry.id}#split`}
                     className="secondary"
                   >
-                    Review replacement expense
+                    Review financial changes
                   </Link>
                 )}
               </>
@@ -481,9 +498,11 @@ export default async function TransactionsPage({
                 </Link>
               )}
               {detail.notes.map((n) => (
-                <p key={n.version}>
-                  Note v{n.version}: {n.note ?? "(cleared)"}
-                </p>
+                <div key={n.version} className="revision-item">
+                  <strong>{n.description?'Shared details':'Note'} v{n.version}</strong>
+                  {n.description&&<p>{n.description} · {n.occurred_on} · {n.category}{n.coverage?' · '+n.coverage:''}</p>}
+                  <p>Note: {n.note ?? "(cleared)"}</p>
+                </div>
               ))}
             </details>
             <details>

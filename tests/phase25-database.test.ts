@@ -34,7 +34,7 @@ async function database(upgrade: boolean) {
   for(const file of (await readdir(directory)).filter(f=>f.endsWith('.sql')&&f>='202611290010').sort())await db.exec(await readFile(new URL(file,directory),'utf8'));
   if (upgrade) assert.deepEqual((await db.query("select expense_id,version,action,occurred_on,paise,description,category,coverage from public.expense_revisions")).rows, before);
   if(upgrade){
-    assert.deepEqual((await db.query("select to_jsonb(e)-'note'-'category_id'-'metadata_version' as body from public.phase2_events e order by source_key")).rows,financialBefore);
+    assert.deepEqual((await db.query("select to_jsonb(e)-'note'-'category_id'-'metadata_version'-'coverage' as body from public.phase2_events e order by source_key")).rows,financialBefore);
     assert.equal((await db.query<{n:number}>("select count(*)::int as n from public.ai_requests")).rows[0].n,1);
   }
   await db.exec("set role authenticated");

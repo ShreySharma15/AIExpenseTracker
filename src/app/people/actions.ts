@@ -27,7 +27,14 @@ async function performPhase2(form: FormData) {
   try {
     const op = form.get("op");
     const enhanced = phase25Enabled();
-    if (op === "note" && enhanced) {
+    if (op === "shared_metadata" && enhanced) {
+      const id=uuid.parse(form.get('id')),version=z.coerce.number().int().positive().parse(form.get('version'));
+      const patch={description:description.parse(form.get('description')),category_id:uuid.parse(form.get('category_id')),
+        occurred_on:date.parse(form.get('date')),note:normalizeNote(form.get('note')),
+        coverage:z.string().trim().max(120).parse(form.get('coverage')??'')||null};
+      const {error}=await mutate25(db,owner,`web261:metadata:${id}:${version}`,'shared_metadata',{id,version,patch});
+      if(error)result=error.code==='40001'?'stale':'failed';
+    } else if (op === "note" && enhanced) {
       const id = uuid.parse(form.get("id")),
         version = z.coerce.number().int().positive().parse(form.get("version"));
       const { error } = await mutate25(
@@ -257,6 +264,7 @@ export async function savePhase2Inline(form: FormData) {
       "group",
       "group_archive",
       "note",
+      "shared_metadata",
     ].includes(String(form.get("op")))
   )
     return {
@@ -268,6 +276,10 @@ export async function savePhase2Inline(form: FormData) {
   if (result === "saved") {
     revalidatePath("/people");
     revalidatePath("/");
+    revalidatePath("/transactions");
+    revalidatePath("/insights");
+    revalidatePath("/reports");
+    revalidatePath("/search");
     return { status: "saved", message: "Saved." };
   }
   return {

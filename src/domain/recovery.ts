@@ -3,10 +3,10 @@ import { z } from "zod";
 
 export const recoveryTables=["expense_categories","category_labels","category_learning","expenses","expense_revisions","telegram_corrections","people","person_aliases","expense_groups","expense_group_members","phase2_events","phase2_shares","phase2_obligations","phase2_settlements","phase2_voids","phase2_note_revisions","phase25_requests","ai_requests","phase25_updates"] as const;
 export type RecoveryTable=typeof recoveryTables[number];
-const schemaVersion=z.union([z.literal(13),z.literal(14)]);
+const schemaVersion=z.union([z.literal(13),z.literal(14),z.literal(15)]);
 const snapshotSchema=z.object({schema_version:schemaVersion,currency:z.literal("INR"),timezone:z.literal("Asia/Kolkata"),owner_id:z.uuid(),exported_at:z.iso.datetime({offset:true}),tables:z.record(z.string(),z.array(z.record(z.string(),z.unknown()))),exclusions:z.array(z.string())}).strict();
 export type Snapshot25=z.infer<typeof snapshotSchema>;
-export type Bundle25={format:"expense-tracker-logical";version:1;manifest:{schema_version:13|14;counts:Record<string,number>;sha256:string};snapshot:Snapshot25};
+export type Bundle25={format:"expense-tracker-logical";version:1;manifest:{schema_version:13|14|15;counts:Record<string,number>;sha256:string};snapshot:Snapshot25};
 export function canonical(value:unknown):string {
   if(value===null||typeof value!=="object")return JSON.stringify(value);
   if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
@@ -23,6 +23,10 @@ export function verifyRecoveredTables(snapshot:Snapshot25,actual:Record<string,R
       const copy={...row};
       if(snapshot.schema_version===13&&["expense_categories","expense_groups"].includes(table))for(const key of ["style_icon","style_color"]){
         if(!expected.some(item=>Object.hasOwn(item,key))){if(copy[key]!=null)throw Error("Unexpected recovered metadata.");delete copy[key];}
+      }
+      if(snapshot.schema_version<15){
+        const added=table==='phase2_events'?['coverage']:table==='phase2_note_revisions'?['description','category','category_id','occurred_on','coverage']:[];
+        for(const key of added)if(!expected.some(item=>Object.hasOwn(item,key))){if(copy[key]!=null)throw Error('Unexpected recovered metadata.');delete copy[key];}
       }
       return copy;
     });
@@ -67,7 +71,7 @@ export function csvExport(input:unknown,scope:CsvScope,owner?:string){
   const voids=new Set(s.tables.phase2_voids.map(r=>r.event_id));
   const rows=source.filter(r=>scope==="shared"?r.kind==="shared":scope==="loans"?["lend","borrow"].includes(String(r.kind)):scope==="repayments"?["receive","repay","net"].includes(String(r.kind)):true).map(r=>{
     const event=phase2.get(r.event_id??r.id);
-    const result:Record<string,unknown>={...r,currency:"INR",...(event?{occurred_on:event.occurred_on,...(scope==='notes'?{current_note:event.note}:{note:event.note}),event_kind:event.kind}:{}),
+    const result:Record<string,unknown>={...r,currency:"INR",...(event?{...(scope==='notes'?{current_note:event.note,current_occurred_on:event.occurred_on}:{occurred_on:event.occurred_on,note:event.note}),event_kind:event.kind}:{}),
       status:scope==='notes'?(r.version!==event?.metadata_version?'historical':voids.has(event?.id)?'voided':'current'):scope==="personal"?(revisions.get(r.expense_id)!==r.version?"historical":r.action==="void"?"voided":"active"):event?(voids.has(event.id)?"voided":"active"):r.archived_at?"archived":"active"};
     for(const [key,value]of Object.entries(r))if((key==="paise"||key.endsWith("_paise"))&&typeof value==="string"){
       const n=BigInt(value),abs=n<0n?-n:n;
