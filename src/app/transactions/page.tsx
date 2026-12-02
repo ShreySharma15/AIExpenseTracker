@@ -20,11 +20,12 @@ import { Button } from "@/components/ui/button";
 import { NoteField } from "@/components/note-field";
 import { shiftCalendarDay } from "@/domain/reporting";
 import { DirectorySelect } from "@/components/stash/directory-select";
+import { sharedStatus } from "@/domain/shared-status";
 
 export const dynamic = "force-dynamic";
 type Detail = {
   entry: Entry;
-  shares: { name_snapshot: string; paise: string }[];
+  shares: { person_id:string|null; name_snapshot: string; paise: string }[];
   revisions: {
     version: number;
     action: string;
@@ -35,7 +36,7 @@ type Detail = {
     occurred_on: string;
   }[];
   notes: { version: number; note: string | null; description?:string|null; category?:string|null; occurred_on?:string|null; coverage?:string|null }[];
-  obligations: { id: string; direction: string; remaining_paise: string }[];
+  obligations: { id: string; person_id:string; direction: string; original_paise:string; remaining_paise: string }[];
   allocations: {
     obligation_id: string;
     obligation_description: string;
@@ -93,6 +94,7 @@ export default async function TransactionsPage({
     p.delete("detail");
     return "/transactions?" + p.toString();
   };
+  const settlement=detail?.entry.kind==='shared'&&!detail.entry.voided?sharedStatus(detail.obligations):null;
   return (
     <main className="stack">
       {query.changed === "true" && (
@@ -306,6 +308,11 @@ export default async function TransactionsPage({
               <p className="preserve-note">{detail.entry.note}</p>
             )}
             {detail.entry.coverage && <p>Coverage: {detail.entry.coverage}</p>}
+            {settlement&&<section className="shared-settlement-summary" aria-label="Shared settlement status">
+              <strong>{settlement.label}</strong>
+              <p>Still owed to you: <Money value={settlement.receivable} /> · You still owe: <Money value={settlement.payable} /></p>
+              <small>Only your tracked balances; other participants’ debts to each other are excluded.</small>
+            </section>}
             <dl className="detail-values">
               {detail.event?.payer_name && (
                 <div>
@@ -358,6 +365,7 @@ export default async function TransactionsPage({
                   {detail.obligations.map((o) => (
                     <li key={o.id}>
                       <span>
+                        {detail.shares.find(s=>s.person_id===o.person_id)?.name_snapshot??'Contact'} ·{" "}
                         {o.direction === "receivable"
                           ? "You are owed"
                           : "You owe"}

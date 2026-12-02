@@ -1,5 +1,5 @@
 import Link from "@/components/stash/pending-link";
-import { ChevronRight, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { ChevronRight, ArrowDownLeft, ArrowUpRight, Users } from "lucide-react";
 import { dayLabel, transactionNames, type Entry } from "@/domain/stash";
 import { Money } from "./preferences";
 import { CategoryIcon } from "./category-icon";
@@ -86,6 +86,7 @@ export function Transactions({
                   <div className="transaction-copy">
                     <strong>{row.description}</strong>
                     <small>
+                      {row.kind==='shared'&&<span className="shared-inline"><Users size={12} aria-hidden="true" /> Shared · </span>}
                       {row.current_category ??
                         row.category ??
                         transactionNames[row.kind]}

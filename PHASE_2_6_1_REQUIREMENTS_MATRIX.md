@@ -15,8 +15,8 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |E01|Accessible shared metadata edit description/category/date/note/applicable coverage with audit/atomic stale guard; no obligation/cash change|VERIFIED LOCAL: DB/native races and390Light/1440Dark actual metadata/history/axe0/financial preservation PASS|
 |E02|Financial replacement amount/payer/participants/group/method/allocations; dependencies restrict unsafe edit; original/proposed/impact review|VERIFIED LOCAL: all4 methods/settled atomicrollback/removedparticipants/source review and390/1440 original-proposed review/cancel PASS|
 |E03|Consistent Home/activity/Insights/reports/exports; all methods/auth/rollback/concurrent/settled tests|VERIFIED LOCAL: canonical reports/recovery/CSV/native, Home-group-contact freshness and14financial browser regressions PASS; staged audit/checkpoint follows|
-|V01|Compact shared indicator/group/category with personal share primary; type filters and no duplicate ledger|PENDING|
-|V02|Same underlying detail from Home/group/contact/search/reports regardless Home month; full allocations/settlement status/edit/history|PENDING|
+|V01|Compact shared indicator/group/category with personal share primary; type filters and no duplicate ledger|VERIFIED LOCAL: currentShared row16personal/gross80detail, filter/report/source count1;390/1440|
+|V02|Same underlying detail from Home/group/contact/search/reports regardless Home month; full allocations/settlement status/edit/history|VERIFIED LOCAL: sameID/all-dateolderother-payerbill, statuspartial/settled/reversed, axe0; Stage3 edit/history proof retained|
 |T01|Descriptive obligation buttons opaque durable IDs/source/date/group/outstanding, exact match suggestion explicit only|PENDING|
 |T02|Full/partial/multi allocations/edit/cancel/remaining/final impact; /value fallback; auth/expiry/replay/concurrency|PENDING|
 |S01|Relevant direction/full/custom/zero-contact shortcuts; both sides/net explicit, displayed proposals/no FIFO|PENDING|

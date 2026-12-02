@@ -92,6 +92,7 @@ export default async function GlobalSearch({
                       <small>
                         {row.occurred_on} ·{" "}
                         {row.category ?? transactionNames[row.kind]}
+                        {row.kind==='shared'?' · Shared':''}
                       </small>
                     </span>
                     <strong>

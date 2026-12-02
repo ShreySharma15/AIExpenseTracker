@@ -34,6 +34,7 @@ import { RetainedForm } from "@/components/stash/retained-form";
 export const dynamic = "force-dynamic";
 type Debt = {
   id: string;
+  event_id: string;
   person_id: string;
   name: string;
   direction: string;
@@ -471,7 +472,7 @@ export default async function PeoplePage({
                           new URLSearchParams({
                             period: "day",
                             day: d.occurred_on,
-                            detail: (d as Debt & { event_id: string }).event_id,
+                            detail: d.event_id,
                           })
                         }
                       >
@@ -601,7 +602,7 @@ export default async function PeoplePage({
                 <span>
                   {d.name}
                   <small>
-                    {d.description} ·{" "}
+                    <Link href={'/transactions?'+new URLSearchParams({period:'day',day:d.occurred_on,detail:d.event_id})}>{d.description}</Link> ·{" "}
                     {d.direction === "receivable" ? "Owes you" : "You owe"}
                   </small>
                 </span>

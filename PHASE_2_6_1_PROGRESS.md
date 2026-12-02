@@ -10,8 +10,8 @@ December3,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest mai
 |---|---|---|
 |1 Performance | COMPLETE LOCAL; hosted/device timing limitations retained | 6674f80 |
 |2 Telegram categories | COMPLETE LOCAL; independent mandatory findings closed | df45f46 |
-|3 Shared edit | COMPLETE LOCAL: metadata/history/replacement/recovery and gates passed | Stage3 checkpoint follows |
-|4 Shared visibility | PENDING stage3 gate | pending |
+|3 Shared edit | COMPLETE LOCAL: metadata/history/replacement/recovery and gates passed | 409abda |
+|4 Shared visibility | COMPLETE LOCAL: same-ID/filters/status/browser gates passed | Stage4 checkpoint follows |
 |5 Repayment allocation buttons | PENDING stage4 gate | pending |
 |6 Settlement shortcuts | PENDING stage5 gate | pending |
 |7 Contacts-first | PENDING stage6 gate | pending |
@@ -122,3 +122,17 @@ Stage3 financial browser14/14 PASS witherrors[] (private/phase261/financial-stag
 
 
 Stage3 final27 native rerun PASS private/native-drills/mx6hg36k/evidence.json; stronger personalcoverage preservation included. Final staged source/history/client audit result recorded with checkpoint. No known mandatory source/financial/security finding remains in Stage3 scope. Recovery schema15 limitation/compatible rollback guidance in PHASE_2_6_1_SHARED_EDIT.md. All hosted/device verification remains pending separate approval.
+
+
+## Stage4 investigation / proposed solution
+
+Stage3 checkpoint409abda; staged audit262files/655reachablehistory/24clientbundles PASS. Existing Home/activity rows already show personal share and category/group and route canonical ID; global search and contact all-date obligations already open actual record outside Home range. Missing:compact explicit Shared indicator, named obligation/settlement summary in detail, source link from group all-date outstanding row, and category report drill-through. Add only those presentation/navigation gaps; no new financial records/queries/migration. Retain all type/search/status filters and canonical ID. Verify actual mobile/desktop paths(Home/group/contact/search/report), all-date access and status/reconciliation with isolated fixture, then checkpoint before Stage5.
+
+
+Stage4 implemented only identified gaps:compactShared icon/text in existing rows (personal share remains primary), same sourceID from group all-date outstanding rows and filtered categoryreports, explicit sharedstatus plus named source obligations. Existingcontact/globalSearch/rowdetail already canonical and preserved. No newqueries/migration/financialwrites. Added pureBigInt status regression (independent directions/partial/settled/zero/invalid/max amounts) PASS; types PASS before latest browserhelper changes (no furtherapplicationchanges). Added optionalolderother-payer shared fixture and fresh-profile390/1440 Light/Dark path/report/no-duplicate/status/reconciliation suite; rebuild+lint running before browser execution. Independent source review requested; stage4gate pending.
+
+
+Stage4 gate:statusunit1/1 PASS independently too; types/lint/defaultisolatedproductionbuild/technicalHTTPsmoke PASS. Actual390Light/1440Dark browser PASS:singlecurrentShared row with16personal, full80onlydetail; group/contactall-dateolderbill accessible outsideHome; globalSearchandfilteredcategoryReport open exactsameID; no duplicatedrows/axe/overflow. Existingcanonicalstatus partial/settled verified with2isolated repayments thenreversed; originalsourcecount1/personalcashunchanged. Evidence private/phase261/visibility-browser.json and stage4-shared-detail-*.png boundtobuild. Initialharness comparedURLbeforeLinkcommit, fixed awaitURL; it stopped before financialprobes, noappdefectinferred. Independent source review no mandatory finding. Final stagedaudit/checkpointfollows; thenStage5.
+
+
+Stage4 finalaudit PASS265files/677reachablehistory/24clientbundles. Screenshot capture now waits finite entry animations; rerunofsameisolatedworkflow PASS without UI/sourcechanges. No mandatoryindependentfinding, no hostedchange or migration. Save Stage4checkpoint before Stage5 investigation.

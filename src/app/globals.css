@@ -873,3 +873,5 @@ main:has(.page-tabs[data-pending="true"]) .personal-entry { visibility:hidden; }
     box-shadow: none;
   }
 }
+.shared-inline { display:inline-flex; align-items:center; gap:.2rem; }
+.shared-settlement-summary { padding:.75rem; border:1px solid var(--divider); border-radius:1rem; }

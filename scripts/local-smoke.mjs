@@ -37,7 +37,7 @@ if(process.argv.includes('--phase26-fixtures')){
 }
 if(process.argv.includes('--phase261-categories')){
  const {seedCategoryFixture}=await import('./phase261-category-fixture.mjs');
- const evidence=await seedCategoryFixture(db,owner,today);await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/category-fixture.json',JSON.stringify(evidence,null,2));
+ const evidence=await seedCategoryFixture(db,owner,today,process.argv.includes('--phase261-visibility'));await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/category-fixture.json',JSON.stringify(evidence,null,2));
 }
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";

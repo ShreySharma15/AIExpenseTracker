@@ -123,7 +123,7 @@ export default async function Reports({
         <ul className="data-list">
           {data.categories.map((c) => (
             <li key={c.category_id ?? c.name}>
-              <span>{c.name}</span>
+              {c.category_id?<Link href={'/transactions?'+new URLSearchParams({...transactionFilterQuery(filter),period:'custom',from:range.start,to:new Date(Date.parse(range.end)-86400000).toISOString().slice(0,10),category:c.category_id})}>{c.name}</Link>:<span>{c.name}</span>}
               <Money value={c.personal_paise} />
             </li>
           ))}
