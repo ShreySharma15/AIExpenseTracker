@@ -1,0 +1,48 @@
+# Stash Phase2.6 production acceptance
+
+**IN PROGRESS — not complete.** Updated December2,2026 (Asia/Kolkata). Phase3 has not started. This record distinguishes actual hosted interactions from local simulations and API checks.
+
+- Production: https://expensetracker-psi-bay.vercel.app/ . Existing bot @AIExpenseTeackerBot unchanged.
+- Verified Vercel Ready deployment H5LcKKu371t3nRcwNBg4ZizgmR8g, source3e1403e0dc14fc4f3b65ceca17940b841d435dcc; existing main fast-forwarded/non-force pushed.
+- Production014→015→016→017 committed together once. Guarded transaction preserved all34 original relations, rows/views/quota/ACL/RLS and reconciled after each. No ledger reset, restore-over-production or original financial edits.
+- Fresh encrypted public25-table/9-view archive175600 passed consistent TLS snapshot, independent-key decrypt/integrity, exact isolated restore/catalog/roles/RLS and pending-upgrade preservation; owner retained new archive/key separately off-device. Managed Auth/Vault/Storage/Cron/platform exclusions remain accepted; not full Supabase disaster recovery.
+- Preflight48 regressions,24 native restored-catalog checks,14 actual synthetic mobile workflows, lint/types/default production build, dependency0 and230tracked/564history/23actualclientbundle audit passed. Earlier23-check native synthetic suite is a different scope. Compatible old-app rollback b3b19ca retains schema13/14 recovery validation and passed webpack build plus upgraded-owner JSON/allCSV checks. Keep additive schema/new legitimate records during any rollback.
+
+## Actual hosted results
+
+| Requirement | Evidence/status |
+|---|---|
+| Owner login and new Stash shell | PASS: actual owner sign-in, mobile Home/floating navigation and desktop filtered Transactions in supported browser; original Home totals matched pre-release readings |
+| Branding/manifest | PASS: hosted Stash title/identity; public192/512/maskable/monochrome manifest. Physical install/splash remains unverified |
+| Privacy | PASS: actual eye toggle masks financial cards/rows/reviews/charts and accessible amount labels; intentional editing reveals only edited fields |
+| Personal Review→Confirm | PASS: empty uniquely filtered ledger; Review completed without a financial entry; Confirm returned server-confirmed success and exactly one entry |
+| Personal duplicate/cancellation | PASS: same input produced duplicate evidence; Cancel closed draft, removed Save anyway and disabled Review; refreshed filtered ledger retained exactly one entry. No API replay simulated as a UI click |
+| Personal correction/history | PASS: actual review/confirm0.11→0.12 with synthetic note, activev2, v1/create andv2/edit history visible; guarded void returned active synthetic scope to zero and retained history |
+| Recovery/security | PASS read-only04:21UTC: all new markers/RLS true, correct Vault endpoint, active one-minute automatic Cron and five recent HTTP200 results; Telegram queue0/no delivery error. Post-final-test recheck pending |
+| Gemini Free-only policy | Owner privately reconfirmed same unbilled key/project, pinned model/free-only/10cap; source preserves15-second spacing/LA reset. Native cap/race/error checks passed. No live generation used by these hosted tests; final UI/callback checks pending |
+| Shared four-method/group/participant flows | PASS actual hosted Equal100→34/33/33; Exact101→25/26/50 with non-owner payer; Percent25/25/50 and Weights1/1/2→25/25/51. Wrong sum/99percent/zero weights rejected. Two contacts/alias/reusable group and group detail verified; synthetic cleanup pending |
+| Lending/borrowing/full/partial/net settlements | Actual lend100/borrow40paise and25paise partial PASS; overpay101 rejected. Owner manually received remaining75paise and repaid both40+20payable obligations; exact synthetic allocation graph verified, Loan contact zero. Unequal net40/39 rejected; balanced40/40 review showed cash/spending0 but was never saved and is now cancelled. Fresh net submission remains BLOCKED pending required manual takeover; no SQL/API bypass attempted |
+| Themes/charts/reports/search/people/catalog/export | PASS actual themes/reload/privacy, four chart controls/calendar/filter/report totals and CSV, contact alias search, custom category/style/archive, Help/Telegram guide, full recovery JSON and personal CSV validation. Exports encrypted privately and fresh plaintext files removed. See scoped details below |
+| Actual Telegram commands/callbacks | PENDING current-release hosted interactions; healthy webhook metadata alone is not this proof |
+| Synthetic cleanup and original-row reconciliation | Personal synthetic void PASS; remaining cleanup/preservation checks pending |
+| Logout/session/unauthorized production behavior | PENDING final current-release checks; local regression evidence is separate |
+
+Only `Phase26Test20261202A` synthetic records are authorized for this run. Current personal record is already voided; synthetic correction/void revisions are retained. Never hard-delete audit/replay/quota rows. Encrypted current-owner acceptance baseline is private; no original financial values, contacts or credentials belong in this document.
+
+Manual outcomes were verified against actual allocations: owner’s `Repayment` received75paise from the synthetic loan; fullpay60 cleared40+20paise synthetic borrowing. The Loan contact is settled and original rows remain exact. A net event was not recorded, so that hosted submission remains pending; the stale old review was cancelled. No unknown real repayment is adopted merely by its description.
+
+Actual additional UI coverage: Dark+reload/System/Light, privacy switch, live10/day15second/model/free/reset panel; all13 defaults unchanged; synthetic custom category/alias/appearance saved then archived; group-filtered bubbles/selection/drilldown, Donut/Bars and calendar previous/next; Insights/Reports109/302/0paise and actual matching CSV download.390px mobile and1440px desktop measured without page overflow, sidebar collapse/expand and contained horizontal report table passed; override reset. Full JSON schema14/checksum/counts and equivalent personal CSV fields verified; encrypted private copies retained, two newly downloaded full plaintext exports removed. Actual global transaction/alias search, amount masking, Help and searchable Telegram guide PASS. Final net/Telegram/logout/cleanup gates remain pending.
+
+Read-only05:29UTC production recheck: all migration markers/RLS present; correct Vault destination, active one-minute job, five successive Cron successes/HTTP200. Anonymous private routes redirect to login; private session/directory/report APIs and recovery/webhook reject unauthenticated access401. Signed malformed JSON returns400 without a valid update. Hosted Stash manifest/icons have correct192/512 dimensions; deployed service worker matches source after CRLF/LF normalization and caches only public fallback assets. This is not installed-device or owner logout evidence.
+
+Isolated encrypted-current-snapshot cleanup rehearsal PASS: owner authorization rejection, forced failure exact rollback, canonical settlement-before-source voids, zero synthetic balances, archive3contacts/1group, every original/unrelated current logical row and quota/replay/audit preserved, reconciliation and idempotent replay. No production cleanup executed. Any new manual net/Telegram records require a fresh capture/journal-bound rehearsal before cleanup. Independent review found checker missing-record/provenance safeguards; fixed with mandatory nonempty expected IDs, exact manual repayment, baseline-disjoint/current metadata guards and negative omitted-record checks.
+
+Independent reviewer also caught a wrong payer field in the newly prepared cleanup rehearsal, before any production use. Corrected to canonical payer_id, added an unknown-payer rejection regression and group-membership fence, and re-passed the isolated rehearsal. Source/history/client audit238tracked/577reachable objects/23bundles PASS; final cleanup/execution safety review remains separate.
+
+Harness-only failures retained: first export CSV assertion compared column order and printed private financial rows in chat; the verifier now compares named fields and suppresses data diagnostics. No credentials or public repository exposure occurred. Public service-worker comparison initially failed solely due Windows CRLF versus deployed LF; normalized source equality passes. Initial isolated snapshot check lacked the disposable owner claim; fixed fixture initialization and all cleanup checks passed. No financial submission was repeated to fix a harness assertion.
+
+Two initial browser assertions used exact text or an expected post-void URL inconsistent with the rendered status/redirect; inspection confirmed successful cancellation/void and tests then checked the actual closed/filtered state. They are harness assertions, not silently retried financial submissions. Native Brave automation lacked click geometry, so the owner signed in privately to the supported in-app browser. No tokens were extracted or administrator login bypass created.
+
+## Remaining release gates
+
+Complete required hosted workflows using unique synthetic data, reverse settlements before sources, archive only zero-balance synthetic metadata, forget only synthetic learning, verify every original baseline row plus reconciliation, record exact UI versus API coverage and remaining physical-device limitations. Then update setup/user/recovery/rollback/checklist/matrix, audit and non-force push final documentation; verify final deployed identity. Do not mark COMPLETE before these gates pass. Deferred UX-001–004 stay in docs/FUTURE_UX_BACKLOG.md and are not implemented during release.
