@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { PeopleTabs } from "@/components/stash/people-tabs";
+import { QueryForm } from "@/components/stash/query-form";
+import Link from "@/components/stash/pending-link";
 import { Avatar } from "@/components/stash/avatar";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -91,6 +93,10 @@ export default async function PeoplePage({
         : 0;
   const settled = query.settled !== "false",
     archived = query.archived === "true";
+  const needsActivity = !!personId || !!groupId || tab === "activity";
+  const needsContacts = !personId && !groupId && tab === "contacts";
+  const needsGroups = !!groupId || (!personId && tab === "groups");
+  const emptyDirectory = { data: { items: [], total: 0 }, error: null };
   const [
     directory,
     groupsResult,
@@ -99,15 +105,15 @@ export default async function PeoplePage({
     contactsForGroups,
     activity,
   ] = await Promise.all([
-    db.rpc("phase26_people", {
+    needsContacts ? db.rpc("phase26_people", {
       p_owner: owner,
       p_query: q,
       p_settled: settled,
       p_archived: archived,
       p_limit: 20,
       p_offset: page * 20,
-    }),
-    db.rpc("phase26_groups", {
+    }) : emptyDirectory,
+    needsGroups ? db.rpc("phase26_groups", {
       p_owner: owner,
       p_start: range.start,
       p_end: range.end,
@@ -117,15 +123,15 @@ export default async function PeoplePage({
       p_query: groupId ? "" : q,
       p_archived: archived,
       p_settled: groupId || settled ? true : false,
-    }),
+    }) : emptyDirectory,
     db.rpc("phase25_balances", { p_owner: owner, p_limit: 20 }),
     db.rpc("phase2_reconcile"),
-    db.rpc("phase25_directory", {
+    groupId || query.new === "group" ? db.rpc("phase25_directory", {
       p_owner: owner,
       p_kind: "people",
       p_limit: 20,
-    }),
-    db.rpc("phase26_read", {
+    }) : emptyDirectory,
+    needsActivity ? db.rpc("phase26_read", {
       p_owner: owner,
       p_start: range.start,
       p_end: range.end,
@@ -143,7 +149,7 @@ export default async function PeoplePage({
       },
       p_limit: 25,
       p_offset: tab === "activity" ? page * 25 : 0,
-    }),
+    }) : null,
   ]);
   if (
     [
@@ -153,12 +159,12 @@ export default async function PeoplePage({
       reconcile,
       contactsForGroups,
       activity,
-    ].some((r) => r.error)
+    ].some((r) => r?.error)
   )
     throw Error("People records unavailable");
   const contacts = directory.data.items as PersonInfo[],
     groups = groupsResult.data.items as Group[],
-    data = readSchema.parse(activity.data),
+    data = activity ? readSchema.parse(activity.data) : null,
     contactOptions = contactsForGroups.data.items as PersonInfo[];
   let selected: PersonInfo | null = null;
   let openDebts: { items: Debt[]; total: number } = { items: [], total: 0 };
@@ -167,15 +173,10 @@ export default async function PeoplePage({
       ? Number(query.debtPage)
       : 0;
   if (personId) {
-    const outstanding = await db.rpc("phase25_debts", {
-      p_owner: owner,
-      p_person: personId,
-      p_limit: 20,
-      p_offset: debtPage * 20,
-    });
-    if (outstanding.error) throw Error("Open obligations unavailable");
-    openDebts = outstanding.data;
-    const [person, aliases, balance] = await Promise.all([
+    const [outstanding, person, aliases, balance] = await Promise.all([
+      db.rpc("phase25_debts", {
+        p_owner: owner, p_person: personId, p_limit: 20, p_offset: debtPage * 20,
+      }),
       db
         .from("people")
         .select("id,display_name,is_saved,archived_at")
@@ -195,8 +196,9 @@ export default async function PeoplePage({
         .eq("person_id", personId)
         .maybeSingle(),
     ]);
-    if (person.error || aliases.error || balance.error)
+    if (outstanding.error || person.error || aliases.error || balance.error)
       throw Error("Contact detail unavailable");
+    openDebts = outstanding.data;
     if (person.data)
       selected = {
         ...person.data,
@@ -238,12 +240,12 @@ export default async function PeoplePage({
       q,
       settled: String(settled),
       archived: String(archived),
-      ...(data.ledger_tag ? { ledger: data.ledger_tag } : {}),
+      ...(data?.ledger_tag ? { ledger: data.ledger_tag } : {}),
       ...values,
     });
     return "/people?" + params.toString();
   };
-  if (tab === "activity" && page > 0 && query.ledger !== data.ledger_tag) {
+  if (tab === "activity" && page > 0 && query.ledger !== data?.ledger_tag) {
     const p = new URLSearchParams(
       Object.entries(query).filter(
         (e): e is [string, string] => typeof e[1] === "string",
@@ -258,7 +260,7 @@ export default async function PeoplePage({
     typeof query.status === "string" ? messages[query.status] : null;
   if (legacyEdit) redirect("/add?kind=shared&replaces=" + legacyEdit);
   return (
-    <main key={[personId, groupId, query.new, tab].join(":")} className="stack">
+    <main key={[personId, groupId, query.new, personId || groupId ? JSON.stringify(Object.entries(query).sort(([a],[b])=>a.localeCompare(b))) : ""].join(":")} className="stack">
       {query.changed === "true" && (
         <p className="notice" role="status">
           The ledger changed. Activity restarted at page one to prevent skipped
@@ -311,19 +313,7 @@ export default async function PeoplePage({
           : "Ledger did not reconcile. Review transactions before making changes."}
       </p>
       <div className="people-toolbar">
-        <nav className="page-tabs" aria-label="People views">
-          {["groups", "contacts", "activity"].map((t) => (
-            <Link
-              key={t}
-              href={
-                "/people?" + new URLSearchParams({ tab: t, month: range.month })
-              }
-              aria-current={tab === t ? "page" : undefined}
-            >
-              {t[0].toUpperCase() + t.slice(1)}
-            </Link>
-          ))}
-        </nav>
+        <PeopleTabs tab={tab} month={range.month} />
         <div className="button-row">
           <Link className="secondary" href="/people?tab=contacts&new=contact">
             <Plus size={17} />
@@ -336,7 +326,7 @@ export default async function PeoplePage({
         </div>
       </div>
       {!personId && !groupId && tab !== "activity" && (
-        <form className="card directory-filters">
+        <QueryForm key={[tab,q,settled,archived].join(":")} action="/people" className="card directory-filters">
           <input type="hidden" name="tab" value={tab} />
           <label>
             Search {tab}
@@ -367,7 +357,7 @@ export default async function PeoplePage({
             Include archived
           </label>
           <SubmitButton variant="outline">Apply</SubmitButton>
-        </form>
+        </QueryForm>
       )}
       {query.new === "contact" && (
         <section className="card personal-entry" id="new-contact">
@@ -520,7 +510,7 @@ export default async function PeoplePage({
           </Link>
         </section>
       )}
-      {group && (
+      {group && data && (
         <section className="card group-detail">
           <header className="section-heading">
             <div className="identity">
@@ -771,7 +761,7 @@ export default async function PeoplePage({
             <p>Add a contact or reusable group, or clear the search filters.</p>
           </section>
         )}
-      {(personId || groupId || tab === "activity") && (
+      {(personId || groupId || tab === "activity") && data && (
         <section className="card" id="group-activity">
           <header className="section-heading">
             <h2>
@@ -795,7 +785,7 @@ export default async function PeoplePage({
             {range.label}. Spending is your personal share. Balances above
             always include the whole ledger.
           </p>
-          <form action="/people" className="filter-grid">
+          <QueryForm key={[range.start,range.end,query.type].join(":")} action="/people" className="filter-grid">
             <input type="hidden" name="tab" value="activity" />
             {personId && (
               <input type="hidden" name="person" value={personId} />
@@ -847,7 +837,7 @@ export default async function PeoplePage({
             <button className="secondary" type="submit">
               Apply activity filters
             </button>
-          </form>
+          </QueryForm>
           <Transactions
             entries={data.entries}
             daily={data.daily}

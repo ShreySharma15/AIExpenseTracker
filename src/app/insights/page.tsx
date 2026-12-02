@@ -1,8 +1,7 @@
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { MobileDetails } from "@/components/stash/mobile-details";
-import { stashData } from "@/server/stash";
-import { stashFilterOptions } from "@/server/stash-filter-options";
+import { stashData, stashInsightReads } from "@/server/stash";
 import { readSchema, type Query, ratio } from "@/domain/stash";
 import {
   comparablePeriods,
@@ -49,58 +48,16 @@ export default async function Insights({
 }: {
   searchParams: Promise<Query>;
 }) {
-  const query = await searchParams,
-    { db, owner, data, range, filter, context, prior } = await stashData(query),
-    options = await stashFilterOptions(db, owner, filter),
-    filters = transactionFilterQuery(filter);
-  const year = range.month.slice(0, 4),
-    yearEnd = (Number(year) + 1).toString().padStart(4, "0") + "-01-01";
-  const windows = comparablePeriods(
-    range.start,
-    range.end,
-    range.previousStart,
-    range.previousEnd,
-    range.today,
-  );
-  const groupPage =
-    typeof query.group_page === "string" && /^\d{1,4}$/u.test(query.group_page)
-      ? Math.min(Number(query.group_page), 4000)
-      : 0;
-  const [annualResult, groupResult, comparable, previous] = await Promise.all([
-    db.rpc("phase26_read", {
-      p_owner: owner,
-      p_start: year + "-01-01",
-      p_end: yearEnd,
-      p_filter: filter,
-      p_limit: 1,
-    }),
-    db.rpc("phase26_group_reports", {
-      p_owner: owner,
-      p_start: range.start,
-      p_end: range.end,
-      p_filter: filter,
-      p_limit: 20,
-      p_offset: groupPage * 20,
-    }),
-    windows.partial
-      ? db.rpc("phase26_read", {
-          p_owner: owner,
-          p_start: windows.start,
-          p_end: windows.end,
-          p_filter: filter,
-          p_limit: 1,
-        })
-      : null,
-    windows.partial
-      ? db.rpc("phase26_read", {
-          p_owner: owner,
-          p_start: windows.previousStart,
-          p_end: windows.previousEnd,
-          p_filter: filter,
-          p_limit: 1,
-        })
-      : null,
+  const query = await searchParams;
+  const [base, [annualResult, groupResult, comparable, previous]] = await Promise.all([
+    stashData(query, "insights"), stashInsightReads(query),
   ]);
+  const { data, range, filter, context, prior, options } = base,
+    filters = transactionFilterQuery(filter);
+  const year = range.month.slice(0, 4);
+  const groupPage = typeof query.group_page === "string" && /^\d{1,4}$/u.test(query.group_page)
+    ? Math.min(Number(query.group_page), 4000) : 0;
+  const windows = comparablePeriods(range.start,range.end,range.previousStart,range.previousEnd,range.today);
   const annual = annualResult.error
       ? null
       : readSchema.parse(annualResult.data),
@@ -135,7 +92,7 @@ export default async function Insights({
     to: shiftCalendarDay(range.end, -1),
   };
   return (
-    <main className="stack">
+    <main className="stack insights-page">
       <header className="insights-heading">
         <div>
           <p className="eyebrow">DETERMINISTIC INSIGHTS · ZERO AI REQUESTS</p>

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { QueryForm } from "@/components/stash/query-form";
+import Link from "@/components/stash/pending-link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { stashData } from "@/server/stash";
@@ -18,7 +19,6 @@ import { RetainedForm } from "@/components/stash/retained-form";
 import { Button } from "@/components/ui/button";
 import { NoteField } from "@/components/note-field";
 import { shiftCalendarDay } from "@/domain/reporting";
-import { stashFilterOptions } from "@/server/stash-filter-options";
 import { DirectorySelect } from "@/components/stash/directory-select";
 
 export const dynamic = "force-dynamic";
@@ -57,8 +57,8 @@ export default async function TransactionsPage({
   searchParams: Promise<Query>;
 }) {
   const query = await searchParams,
-    { db, owner, data, range, filter, page, context } = await stashData(query);
-  const { people, groups } = await stashFilterOptions(db, owner, filter);
+    { data, range, filter, page, context, options, detailResult } = await stashData(query, "ledger");
+  const { people, groups } = options;
   if (page > 0 && query.ledger !== data.ledger_tag) {
     const p = new URLSearchParams(
       Object.entries(query).filter(
@@ -75,7 +75,7 @@ export default async function TransactionsPage({
   let detail: Detail | null = null,
     detailError = false;
   if (id) {
-    const result = await db.rpc("phase26_detail", { p_owner: owner, p_id: id });
+    const result = detailResult!;
     if (result.error) detailError = true;
     else {
       detail = result.data as Detail;
@@ -102,7 +102,7 @@ export default async function TransactionsPage({
         </p>
       )}
       <details className="card transaction-filter-panel"><summary>Filters · {range.label} · {filter.type} · {filter.status}{filter.q?" · "+filter.q:""}</summary>
-      <form
+      <QueryForm action="/transactions"
         key={JSON.stringify({ range, filter })}
         className="transaction-filters"
       >
@@ -225,7 +225,7 @@ export default async function TransactionsPage({
             Clear filters
           </Link>
         </div>
-      </form>
+      </QueryForm>
       </details>
       <div className="history-layout">
         <section className="card">

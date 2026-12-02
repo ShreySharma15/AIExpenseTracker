@@ -1,6 +1,5 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { stashData } from "@/server/stash";
-import { stashFilterOptions } from "@/server/stash-filter-options";
 import type { Query } from "@/domain/stash";
 import { transactionFilterQuery } from "@/domain/insights";
 import { Money } from "@/components/stash/preferences";
@@ -11,8 +10,7 @@ export default async function Reports({
   searchParams: Promise<Query>;
 }) {
   const query = await searchParams,
-    { db, owner, data, range, filter, context } = await stashData(query),
-    options = await stashFilterOptions(db, owner, filter),
+    { data, range, filter, context, options } = await stashData(query, "reports"),
     params = new URLSearchParams({
       ...transactionFilterQuery(filter),
       start: range.start,

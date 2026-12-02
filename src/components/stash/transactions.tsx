@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { ChevronRight, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { dayLabel, transactionNames, type Entry } from "@/domain/stash";
 import { Money } from "./preferences";

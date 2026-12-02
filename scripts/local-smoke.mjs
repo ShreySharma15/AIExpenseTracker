@@ -1,9 +1,9 @@
 // No .env loading: the child build/server receives explicit synthetic settings.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { generateKeyPairSync,sign } from "node:crypto";
+import { generateKeyPairSync,sign,createHash } from "node:crypto";
 import { spawn } from "node:child_process";
-import { readFile,writeFile,mkdir,open } from "node:fs/promises";
+import { readFile,writeFile,mkdir,open,readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isolatedDatabase } from "../tests/helpers/isolated-db.ts";
 const owner="ad000000-0000-4000-8000-000000000001",person="ad000000-0000-4000-8000-000000000002";
@@ -45,8 +45,17 @@ const user={id:owner,aud:"authenticated",role:"authenticated",email:"synthetic@e
 const cookie="sb-127-auth-token=base64-"+Buffer.from(JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_in:86400,expires_at:claims.exp,user})).toString("base64url");
 const tables=new Set(["active_expenses","expense_revisions","people","person_aliases","expense_groups","expense_group_members","phase2_balances","phase2_open_obligations","phase2_history","phase2_person_activity","phase2_shares","phase2_settlement_details","phase2_events"]);
 let fixtureReadDelay=0,fixtureFault='';
+const fixtureTimings=[];
+let fixtureSequence=0;
+const serviceDelay=Number(process.argv.find(arg=>arg.startsWith('--service-delay='))?.split('=')[1]??0);
+assert.ok(Number.isInteger(serviceDelay)&&serviceDelay>=0&&serviceDelay<=3000);
 const api=createServer(async(req,res)=>{
   const url=new URL(req.url,backend);const json=(body,status=200,extra={})=>{res.writeHead(status,{"Content-Type":"application/json",...extra});res.end(JSON.stringify(body));};
+  // Disposable loopback fixture instrumentation only; never record bodies,
+  // auth headers/cookies/query strings or expose a Next application endpoint.
+  if(url.pathname==='/fixture-metrics'){json({scope:'isolated synthetic fixture only',serviceDelay,sequence:fixtureSequence,requests:fixtureTimings});return;}
+  const started=performance.now();res.once('finish',()=>{fixtureTimings.push({sequence:++fixtureSequence,route:url.pathname,method:req.method,status:res.statusCode,ms:Math.round((performance.now()-started)*100)/100});if(fixtureTimings.length>2000)fixtureTimings.shift();});
+  if(serviceDelay)await new Promise(resolve=>setTimeout(resolve,serviceDelay));
   if(url.pathname==="/session"){res.writeHead(302,{"Set-Cookie":cookie+"; Path=/; HttpOnly; SameSite=Lax",Location:app+(visualData?"?month="+visualData.month:"")});res.end();return;}
   if(url.pathname==="/auth/v1/.well-known/jwks.json"){json({keys:[{...publicKey.export({format:"jwk"}),kid,alg:"RS256",use:"sig"}]});return;}
   if(req.headers.authorization!=="Bearer "+token){json({message:"Synthetic authentication required"},401);return;}
@@ -111,18 +120,32 @@ for(const file of [".env.example",".env",".env.local",".env.production",".env.pr
 Object.assign(env,{NODE_ENV:"production",NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_APP_URL:app,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"synthetic-publishable",SUPABASE_SECRET_KEY:"synthetic-secret",APP_OWNER_USER_ID:owner,EXPENSE_PHASE_2_ENABLED:"true",EXPENSE_PHASE_2_5_ENABLED:"true",AI_PROVIDER:"gemini",AI_FREE_TIER_ONLY:"true",GEMINI_TEXT_MODEL:"gemini-3.5-flash-lite",GEMINI_DAILY_REQUEST_LIMIT:"0",TELEGRAM_BOT_TOKEN:"11:synthetic",TELEGRAM_ALLOWED_USER_ID:"42",TELEGRAM_ALLOWED_CHAT_ID:"42",TELEGRAM_WEBHOOK_SECRET:"synthetic-webhook",CRON_SECRET:"synthetic-cron",APP_TIMEZONE:"Asia/Kolkata",APP_CURRENCY:"INR"});
 await mkdir(resolve("private"),{recursive:true});const log=await open(resolve("private/phase25-local-smoke.log"),"w");
 let child,stage="startup";
+async function sourceFingerprint(){
+ const hash=createHash('sha256');
+ async function walk(folder){for(const item of(await readdir(folder,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const file=folder+'/'+item.name;if(item.isDirectory())await walk(file);else if(item.isFile()){hash.update(file);hash.update(await readFile(file));}}}
+ await walk('src');await walk('public');
+ for(const file of(await readdir('.')).filter(f=>/^(?:package(?:-lock)?\.json|tsconfig\.json|(?:next|postcss)\.config\.[a-z]+)$/u.test(f)).sort()){hash.update(file);hash.update(await readFile(file));}
+ return hash.digest('hex');
+}
 async function stop(){child?.kill();api.close();await log.close();await db.close();}
 process.once("SIGINT",()=>{void stop().finally(()=>process.exit());});process.once("SIGTERM",()=>{void stop().finally(()=>process.exit());});
 async function run(){
+  stage="source fingerprint";
+  const expectedSource=await sourceFingerprint();
   if(!process.argv.includes("--skip-build")){
+    stage="isolated build";
     console.log("Building with synthetic loopback-only service configuration.");
     const build=spawn(process.execPath,["node_modules/next/dist/bin/next","build"],{env,stdio:["ignore",log.fd,log.fd],windowsHide:true});
     if(await new Promise(resolve=>build.once("exit",resolve))!==0)throw Error("Local fixture build failed.");
-    await writeFile(resolve("private/phase25-smoke-build.json"),JSON.stringify({build:await readFile(resolve(".next/BUILD_ID"),"utf8")}));
+    if(await sourceFingerprint()!==expectedSource)throw Error("Application source changed during build; rebuild before verification.");
+    await writeFile(resolve("private/phase25-smoke-build.json"),JSON.stringify({build:await readFile(resolve(".next/BUILD_ID"),"utf8"),source:expectedSource}));
   }else{
+    stage="skip-build source verification";
     const marker=JSON.parse(await readFile(resolve("private/phase25-smoke-build.json"),"utf8"));
     if(marker.build!==await readFile(resolve(".next/BUILD_ID"),"utf8"))throw Error("Refusing to use a build not created with isolated settings.");
+    if(marker.source!==expectedSource)throw Error("Refusing stale source with --skip-build; rebuild the isolated application.");
   }
+  stage="isolated server startup";
   child=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","3100"],{env,stdio:["ignore",log.fd,log.fd],windowsHide:true});
   for(let i=0;i<90;i++){try{const r=await fetch(app+"/login");if(r.ok)break;}catch{}await new Promise(r=>setTimeout(r,1000));if(i===89)throw Error("Local app did not start.");}
   const anonymous=await fetch(app,{redirect:"manual"});assert.equal(anonymous.status,307);assert.ok(anonymous.headers.get("location").endsWith("/login"));

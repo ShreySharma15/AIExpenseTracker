@@ -13,7 +13,7 @@ import {
   type ComposerGroup,
 } from "@/components/stash/composer";
 import type { Query } from "@/domain/stash";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 export const dynamic = "force-dynamic";
 const decimal = (value: string) => {
   const n = BigInt(value);

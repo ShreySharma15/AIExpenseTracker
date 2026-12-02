@@ -4,12 +4,12 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 
 |ID|Requirement|Status/evidence|
 |---|---|---|
-|P01|Measure server/auth/RPC/query/waterfall/regions/bundle/hydration/prefetch/SW before change; local/throttled/hosted distinguished|IN PROGRESS|
-|P02|Immediate month/date acknowledgement, hide stale totals, predictable rapid taps/latest selection; adjacent prefetch|PENDING|
-|P03|Immediate People tab selection/localized loading; preserve explicit routes|PENDING|
-|P04|Navigation/search/filter/detail/forms/reports feedback and server-confirmed idempotent saves|PENDING|
-|P05|Freshness on focus/reconnect/mutation/revisit/refresh; no persistent cross-session private/offline-write cache|PENDING|
-|P06|Before/after timing + slow/failure/race/auth/browser/theme/reduced motion tests; Stage1 commit|PENDING|
+|P01|Measure server/auth/RPC/query/waterfall/regions/bundle/hydration/prefetch/SW before change; local/throttled/hosted distinguished|LOCAL INVESTIGATION COMPLETE; hosted/region/device/bundle comparison limitations below|
+|P02|Immediate month/date acknowledgement, hide stale totals, predictable rapid taps/latest selection; adjacent prefetch|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
+|P03|Immediate People tab selection/localized loading; preserve explicit routes|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
+|P04|Navigation/search/filter/detail/forms/reports feedback and server-confirmed idempotent saves|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
+|P05|Freshness on focus/reconnect/mutation/revisit/refresh; no persistent cross-session private/offline-write cache|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
+|P06|Before/after timing + slow/failure/race/auth/browser/theme/reduced motion tests; Stage1 commit|VERIFIED LOCAL; checkpoint follows|
 |C01|Shared category before/after split, actual groups/payer/method/notes/legacy, aliases/renames/case/custom|PENDING|
 |C02|Ambiguous contact/category requires clarification; explicit wins;10 food: biscuit and batch regression; no AI/history rewrite|PENDING|
 |E01|Accessible shared metadata edit description/category/date/note/applicable coverage with audit/atomic stale guard; no obligation/cash change|PENDING|
@@ -28,3 +28,8 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |G04|Final48+regressions/native/build/lint/types/dependency/secret/client/browser/theme/a11y/performance/independent review|PENDING|
 |G05|Preview/before-after/screens/timings/release rollback/pending migrations/branch/tree; local owner gate, no push|PENDING|
 |X01|UX005 push notifications/media/bank/reminders/Phase3/paid services excluded|PRESERVED|
+
+
+## Stage1 verified evidence (December2)
+
+P01 measured local server/RPC graph and injected browser navigation; public hosted status/trace checked; private hosted/DB-region/physical/before-bundle timings remain unverified, not inferred. P02–P05 pass final built navigation16, financial14,48 axe/geometry plusSystem/reduced-motion/keyboard. P06 has full48 regressions/lint/types/default isolated production build/technical smoke, source fingerprint stale-build rejection and independent finding remediation; source/history/client audit passed; Stage1 checkpoint follows. Exact numbers/method limits in PHASE_2_6_1_PERFORMANCE.md. No new dependencies, migration or production change. Stage2 investigation starts after checkpoint.

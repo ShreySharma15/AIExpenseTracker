@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { MobileDetails } from "@/components/stash/mobile-details";
 import {
   Tag,

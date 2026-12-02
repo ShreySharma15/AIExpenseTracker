@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
+import { QueryForm } from "@/components/stash/query-form";
 import { Search, Users } from "lucide-react";
 import { ownerSession } from "@/lib/supabase/server";
 import { phase2Enabled } from "@/server/phase2";
@@ -53,7 +54,7 @@ export default async function GlobalSearch({
         <p className="muted">
           Deterministic owner-only search. No AI requests.
         </p>
-        <form className="global-search-form">
+        <QueryForm key={q} action="/search" className="global-search-form">
           <label>
             Transactions, people or groups
             <input
@@ -69,7 +70,7 @@ export default async function GlobalSearch({
             <Search size={18} />
             Search
           </button>
-        </form>
+        </QueryForm>
       </section>
       {q && (
         <>

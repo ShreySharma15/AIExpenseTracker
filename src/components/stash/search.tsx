@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import {confirmReadNavigation,announceReadNavigation} from "./use-discard-guard";
 export function Search({
   value = "",
   label = "Search description, notes and people",
@@ -17,12 +18,14 @@ export function Search({
     setSeen(value);
     setInput(value);
   }
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const cancel=()=>{
       if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+      timer.current=null;
+    };
+    window.addEventListener("stash-read-navigation",cancel);
+    return ()=>{cancel();window.removeEventListener("stash-read-navigation",cancel);};
+  },[]);
   return (
     <label>
       {label}
@@ -37,17 +40,15 @@ export function Search({
           setInput(next);
           if ((event.nativeEvent as InputEvent).isComposing) return;
           const form = event.currentTarget.form;
-          const snapshot = form
-            ? new URLSearchParams(
-                [...new FormData(form)].map(([key, v]) => [key, String(v)]),
-              )
-            : null;
           timer.current = setTimeout(() => {
+            if(!confirmReadNavigation())return;
+            const snapshot=form?new URLSearchParams([...new FormData(form)].map(([key,v])=>[key,String(v)])):null;
             const url = new URL(window.location.href);
             if (snapshot) url.search = snapshot.toString();
             url.searchParams.set("q", next);
             url.searchParams.delete("page");
             url.searchParams.delete("detail");
+            announceReadNavigation();
             startTransition(() =>
               router.replace(url.pathname + url.search, { scroll: false }),
             );

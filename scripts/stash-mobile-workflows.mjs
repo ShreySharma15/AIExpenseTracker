@@ -1,7 +1,8 @@
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-const out = "private/phase26/mobile-refinement",
+const out = process.argv.find(arg=>arg.startsWith('--output='))?.slice('--output='.length)??"private/phase26/mobile-refinement",
   app = "http://127.0.0.1:3100";
+if(!/^private\/[a-zA-Z0-9_/-]+$/u.test(out)||out.split('/').includes('..'))throw Error('Use an isolated private evidence folder');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch(),
   context = await browser.newContext({ viewport: { width: 390, height: 844 } }),

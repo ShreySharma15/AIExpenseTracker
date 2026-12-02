@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { Download, ShieldCheck } from "lucide-react";
 import { ownerSession } from "@/lib/supabase/server";
 import { csvScopes } from "@/domain/recovery";

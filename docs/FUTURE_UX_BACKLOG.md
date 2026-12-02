@@ -10,3 +10,22 @@ Recorded for the next development cycle during the authorized Phase2.6 release. 
 | UX-004 | Improve shared-expense visibility and management | Avoid clutter and double-counting full bills versus personal shares |
 
 Current supported commands and correction/replacement procedures remain in USER_GUIDE.md. These requests require a separate implementation scope and verification; do not add them during deployment.
+
+
+## Phase2.6.1 development tracking
+
+Local-only authorized work; none deployed. UX001–004 above remain pending production release and are implemented sequentially by this plan, not silently removed.
+
+| ID | Scope | Development status |
+|---|---|---|
+|UX-001|Deterministic shared category syntax|Stage2 pending Stage1 gate|
+|UX-002|Shared detail edits|Stage3 pending|
+|UX-003|Shared category correction|Stage3 pending|
+|UX-004|Shared visibility/same-record management|Stage4 pending|
+|UX-005|PWA push/preferences|Explicitly DEFERRED, excluded|
+|UX-006|Interactive Telegram repayment allocation|Stage5 pending|
+|UX-007|Relevant settlement/full/custom shortcuts|Stage6 pending|
+|UX-008|Performance/pending/freshness/read optimization|Stage1 locally verified; final checkpoint/audit pending|
+|UX-009|Contacts-first People order/default|Stage7 pending; current order/default intentionally unchanged|
+
+See ../PHASE_2_6_1_PROGRESS.md, ../PHASE_2_6_1_REQUIREMENTS_MATRIX.md and ../PHASE_2_6_1_PERFORMANCE.md. No Phase3, production migrations/push/deployment or billing authorized.

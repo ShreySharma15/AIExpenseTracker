@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { redirect } from "next/navigation";
 import {
   ArrowDownLeft,

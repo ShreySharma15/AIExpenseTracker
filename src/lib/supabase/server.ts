@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 export async function sessionClient() {
   const jar = await cookies();
@@ -17,12 +18,14 @@ export async function sessionClient() {
   });
 }
 
-export async function ownerSession() {
+// React invalidates this memoization for every server render/request. Never
+// persist users, cookies or private rows across requests/authentication sessions.
+export const ownerSession = cache(async function ownerSession() {
   const db = await sessionClient();
   const { data, error } = await db.auth.getUser();
   if (error || !data.user || data.user.id !== process.env.APP_OWNER_USER_ID) redirect("/login");
   return { db, owner: data.user.id };
-}
+});
 
 export function botClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {

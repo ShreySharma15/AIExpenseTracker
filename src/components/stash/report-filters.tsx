@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { QueryForm } from "./query-form";
+import Link from "@/components/stash/pending-link";
 import type { CategoryContext } from "@/domain/categories";
 import type { Query } from "@/domain/stash";
 import { shiftCalendarDay } from "@/domain/reporting";
@@ -28,7 +29,7 @@ export function ReportFilters({
   return (
     <details className="card report-filter-panel">
       <summary>Period &amp; filters</summary>
-      <form key={JSON.stringify(query)} action={action} className="stack">
+      <QueryForm key={JSON.stringify(query)} action={action} className="stack">
         <div className="filter-grid">
           <label>
             Period
@@ -127,7 +128,7 @@ export function ReportFilters({
             Clear filters
           </Link>
         </div>
-      </form>
+      </QueryForm>
     </details>
   );
 }

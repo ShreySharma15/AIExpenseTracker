@@ -1,6 +1,11 @@
 "use client";
 import { useEffect } from "react";
 const drafts = new Set<symbol>();
+export const hasUnsavedChanges = () => drafts.size > 0;
+/** Programmatic read navigation has no click/unload event to intercept. */
+export const confirmReadNavigation = () => !hasUnsavedChanges() || window.confirm("Discard unsaved changes?");
+/** New explicit navigation supersedes any pending debounced query. */
+export const announceReadNavigation = () => window.dispatchEvent(new Event("stash-read-navigation"));
 let installed = false,
   index = 0,
   restoring = false;

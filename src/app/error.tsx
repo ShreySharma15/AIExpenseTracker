@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 export default function ErrorPage() {
   return (
     <main className="card">

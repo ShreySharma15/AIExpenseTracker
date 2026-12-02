@@ -1,6 +1,7 @@
 import { RetainedForm } from "@/components/stash/retained-form";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
+import { QueryForm } from "@/components/stash/query-form";
 import { ownerSession } from "@/lib/supabase/server";
 import { saveCatalog } from "@/app/settings/actions";
 import { CategoryIcon } from "@/components/stash/category-icon";
@@ -40,7 +41,7 @@ export default async function Categories({
           )),
     );
   return (
-    <main className="stack">
+    <main key={[q,showArchived].join(":")} className="stack">
       <section>
         <p className="eyebrow">YOUR CATEGORIES, YOUR WORDS</p>
         <h2>Make Stash feel familiar</h2>
@@ -56,7 +57,7 @@ export default async function Categories({
             : "Could not update. Check name uniqueness and active records; Other must remain available."}
         </p>
       )}
-      <form className="card directory-filters">
+      <QueryForm key={[q,showArchived].join(":")} action="/categories" className="card directory-filters">
         <label>
           Find category or alias
           <input name="q" defaultValue={q} maxLength={80} />
@@ -71,7 +72,7 @@ export default async function Categories({
           Include archived
         </label>
         <SubmitButton variant="outline">Search</SubmitButton>
-      </form>
+      </QueryForm>
       <details className="card">
         <summary>Create custom category</summary>
         <RetainedForm action={saveCatalog} className="form-grid">

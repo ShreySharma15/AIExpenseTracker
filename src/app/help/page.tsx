@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { ownerSession } from "@/lib/supabase/server";
 export default async function Help() {
   await ownerSession();

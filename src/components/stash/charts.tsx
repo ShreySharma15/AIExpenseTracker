@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { ratio, type CategoryTotal, type ReadModel } from "@/domain/stash";
 import { Money, usePreferences } from "./preferences";
 import { CategoryIcon } from "./category-icon";

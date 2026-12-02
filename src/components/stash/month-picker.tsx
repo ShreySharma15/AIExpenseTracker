@@ -1,5 +1,8 @@
 "use client";
-import Link from "next/link";
+import Link from "./pending-link";
+import {useState,useTransition} from "react";
+import {useRouter} from "next/navigation";
+import {confirmReadNavigation,announceReadNavigation} from "./use-discard-guard";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { changeMonth } from "@/domain/stash";
 export function MonthPicker({
@@ -11,6 +14,14 @@ export function MonthPicker({
   action?: string;
   params?: Record<string, string>;
 }) {
+  const router=useRouter(),[pending,start]=useTransition(),[requested,setRequested]=useState(month);
+  const displayed=pending?requested:month;
+  function navigate(next:string,guardedAnchor=false){
+    if(pending||!/^\d{4}-(?:0[1-9]|1[0-2])$/u.test(next))return;
+    if(!guardedAnchor&&!confirmReadNavigation())return;
+    announceReadNavigation();
+    setRequested(next);start(()=>router.push(action+"?"+new URLSearchParams({...params,month:next}),{scroll:false}));
+  }
   const url = (direction: number) =>
     action +
     "?" +
@@ -19,13 +30,13 @@ export function MonthPicker({
     month: "short",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(month + "-01T00:00:00Z"));
+  }).format(new Date(displayed + "-01T00:00:00Z"));
   return (
-    <div className="month-picker">
-      <Link className="month-arrow" aria-label="Previous month" href={url(-1)}>
+    <div className="month-picker" data-month={month} data-month-pending={pending||undefined} aria-busy={pending}>
+      <Link className="month-arrow" aria-label="Previous month" aria-disabled={pending} href={url(-1)} onNavigate={event=>{event.preventDefault();navigate(changeMonth(month,-1),true);}}>
         <ArrowLeft size={18} />
       </Link>
-      <form action={action}>
+      <form action={action} onSubmit={event=>{event.preventDefault();navigate(String(new FormData(event.currentTarget).get("month")));}}>
         {Object.entries(params).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
@@ -34,17 +45,18 @@ export function MonthPicker({
           <span>{label}</span>
           <input
             type="month"
-            key={month}
             name="month"
-            defaultValue={month}
+            value={displayed}
+            disabled={pending}
             aria-label="Reporting month"
-            onChange={(e) => e.currentTarget.form?.requestSubmit()}
+            onChange={(e) => navigate(e.currentTarget.value)}
           />
         </label>
       </form>
-      <Link className="month-arrow" aria-label="Next month" href={url(1)}>
+      <Link className="month-arrow" aria-label="Next month" aria-disabled={pending} href={url(1)} onNavigate={event=>{event.preventDefault();navigate(changeMonth(month,1),true);}}>
         <ArrowRight size={18} />
       </Link>
+      {pending&&<small className="local-navigation-status" role="status">Loading {label}…</small>}
     </div>
   );
 }

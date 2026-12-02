@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -26,10 +26,12 @@ import {
   Users,
   Wallet,
   X,
+  RefreshCw,
 } from "lucide-react";
 import { usePreferences } from "./preferences";
 import { DialogViewport } from "./dialog-viewport";
-import { useDiscardGuard } from "./use-discard-guard";
+import { useDiscardGuard, hasUnsavedChanges } from "./use-discard-guard";
+import { QueryForm } from "./query-form";
 
 const destinations = [
   ["/", "Home", House],
@@ -68,6 +70,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { hidden, setHidden } = usePreferences();
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
+  const [refreshing,startRefresh]=useTransition();
+  const [freshness,setFreshness]=useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -84,6 +88,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (pathname === "/login") return;
     let disposed = false,
       timer: ReturnType<typeof setTimeout> | undefined;
+    let checking=false,wantsRefresh=false;
     const hide = () => {
       const root = document.querySelector<HTMLElement>(".stash-shell");
       if (root) root.style.visibility = "hidden";
@@ -94,8 +99,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         window.location.reload();
       }
     };
-    async function verify() {
+    async function verify(refresh=false) {
+      wantsRefresh ||= refresh;
       if (document.visibilityState !== "visible") return;
+      if(checking)return;
+      checking=true;
       try {
         const response = await fetch("/api/stash/session", {
           cache: "no-store",
@@ -106,6 +114,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           window.location.replace("/login?expired=1");
           return;
         }
+        if(!response.ok){if(wantsRefresh)setFreshness("Refresh unavailable. Check your connection and retry.");return;}
         if (response.ok) {
           const session = await response.json();
           if (typeof session.expires_at === "number") {
@@ -121,16 +130,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
               ),
             );
           }
+          if(wantsRefresh){
+            if(hasUnsavedChanges()){setFreshness("Finish or discard your changes before refreshing.");return;}
+            setFreshness("");startRefresh(()=>router.refresh());
+          }
         }
       } catch {
         /* Offline is displayed separately; never retry a financial write. */
+        if(wantsRefresh&&!disposed)setFreshness("Could not refresh. Check your connection and retry.");
+      }finally{
+        checking=false;wantsRefresh=false;
       }
     }
-    const focus = () => void verify();
+    const focus = () => void verify(true);
+    const explicit = () => {setFreshness("Checking session…");void verify(true);};
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", pageShow);
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
+    window.addEventListener("online",focus);
+    window.addEventListener("popstate",focus);
+    window.addEventListener("stash-refresh",explicit);
     void verify();
     return () => {
       disposed = true;
@@ -139,8 +159,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pageshow", pageShow);
       window.removeEventListener("focus", focus);
       document.removeEventListener("visibilitychange", focus);
+      window.removeEventListener("online",focus);
+      window.removeEventListener("popstate",focus);
+      window.removeEventListener("stash-refresh",explicit);
     };
-  }, [pathname]);
+  }, [pathname,router]);
   function openAdd() {
     opener.current = document.activeElement as HTMLElement;
     dialog.current?.showModal();
@@ -207,7 +230,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 : "Your private expense workspace"}
             </p>
           </div>
-          <form className="header-search" action="/search">
+          <QueryForm className="header-search" action="/search">
             <Search aria-hidden="true" size={21} />
             <label className="sr-only" htmlFor="global-search">
               Search transactions, people and notes
@@ -218,7 +241,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               placeholder="Search transactions, people, notes…"
               maxLength={80}
             />
-          </form>
+          </QueryForm>
+          <button className="icon-button" aria-label="Refresh current page" aria-busy={refreshing} disabled={!online||refreshing} onClick={()=>window.dispatchEvent(new Event("stash-refresh"))}>
+            <RefreshCw size={19}/>
+          </button>
           <button
             className="icon-button"
             onClick={() => setHidden(!hidden)}
@@ -239,6 +265,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             Add transaction
           </button>
         </header>
+        {(freshness||refreshing)&&<div className="freshness-controls" role="status">{refreshing?"Refreshing current ledger…":freshness}</div>}
         {!online && (
           <div className="offline-banner" role="status">
             You’re offline. Financial changes need an internet connection.{" "}

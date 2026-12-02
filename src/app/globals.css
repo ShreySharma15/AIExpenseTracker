@@ -834,6 +834,32 @@ small {
     scroll-behavior: auto !important;
   }
 }
+/* Read navigation acknowledges intent without showing old totals for a new month. */
+.pending-link { position: relative; }
+.navigation-feedback { display:inline-flex; position:absolute; right:3px; bottom:0; font-size:12px; line-height:1; color:currentColor; }
+.month-picker,.people-view-navigation { position:relative; }
+.local-navigation-status { position:absolute; top:calc(100% + 3px); left:0; font-size:12px; white-space:nowrap; }
+.month-arrow[aria-disabled="true"] { opacity:.5; cursor:wait; }
+main:has(.month-picker[data-month-pending="true"]) .hero-finances,
+main:has(.month-picker[data-month-pending="true"]) .home-charts,
+main:has(.month-picker[data-month-pending="true"]) .home-side,
+main:has(.month-picker[data-month-pending="true"]) .recent-card,
+main:has(.month-picker[data-month-pending="true"]) .group-detail,
+main:has(.month-picker[data-month-pending="true"]) #group-activity > :not(.section-heading),
+.insights-page:has(.month-picker[data-month-pending="true"]) > :not(.insights-heading),
+main:has(.page-tabs[data-pending="true"]) .directory-grid,
+main:has(.page-tabs[data-pending="true"]) .directory-filters,
+main:has(.page-tabs[data-pending="true"]) #group-activity,
+main:has(.page-tabs[data-pending="true"]) .empty { visibility:hidden; }
+.freshness-controls { display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted); }
+.freshness-controls button { min-height:44px; }
+.spending-hero .local-navigation-status { color:#fff; }
+.topbar > div:first-child { min-width:0; }
+.topbar h1 { overflow-wrap:anywhere; }
+@media (max-width:360px) { .topbar h1 { font-size:20px; } }
+main:has(.page-tabs[data-pending="true"]) .group-detail,
+main:has(.page-tabs[data-pending="true"]) .contact-detail,
+main:has(.page-tabs[data-pending="true"]) .personal-entry { visibility:hidden; }
 @media (print) {
   .sidebar,
   .topbar,

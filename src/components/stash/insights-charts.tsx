@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/stash/pending-link";
 import { useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
