@@ -15,7 +15,7 @@ export type DebtIntent = { kind: "lend" | "borrow" | "receive" | "repay"; date: 
 export type FinancialIntent = SplitIntent | DebtIntent | { kind: "settle" | "balance"; person: string; note: string | null };
 const self = /^(?:i|me|myself)$/iu;
 const money = "(₹?\\s*\\d[\\d,]*(?:\\.\\d+)?)";
-const financialWords = /\b(?:split|borrow(?:ed|ing)?|lent|lend(?:ing)?|repay(?:ment|ing)?|repaid|returned|settle(?:ment)?|balance|paid\s+me|owes?|owed)\b/iu;
+const financialWords = /\b(?:split|borrow(?:ed|ing)?|lent|lend(?:ing)?|repay(?:ment|ing)?|repaid|returned|settle(?:ment)?|balance|paid\s+me|i\s+paid|owes?|owed)\b/iu;
 const personName = (name: string) => self.test(name.trim()) ? null : name.trim();
 
 function names(text: string) {
@@ -111,10 +111,8 @@ export function parseFinancialIntent25(input: string, instant: Date, context: Ca
     }
     const extracted = extractNote(input.trim());
     const note = extracted.note;
-    const categoryInfo = /\bsplit\b/iu.test(extracted.financial) ? sharedCategory(extracted.financial, context) : { financial: extracted.financial };
-    const { financial, ...category } = categoryInfo;
-    assertINRClause(financial);
-    let text = financial, date = localDate(instant);
+    const rawFinancial=extracted.financial;
+    let text = rawFinancial, date = localDate(instant);
     const prefix = /^(today|yesterday|\d{4}-\d{2}-\d{2})\s+/iu.exec(text);
     if (prefix) {
       const day = prefix[1].toLowerCase();
@@ -122,34 +120,59 @@ export function parseFinancialIntent25(input: string, instant: Date, context: Ca
       if (!isCalendarDate(date)) throw Error("Use a valid date.");
       text = text.slice(prefix[0].length);
     }
-    const head = new RegExp("^" + money + "\\s+(.+)$", "iu").exec(text);
+    const head = new RegExp("^(?:paid\\s+)?" + money + "\\s+(.+)$", "iu").exec(text);
     const allocationTail = head?.[2].includes(",") ? head[2].slice(head[2].indexOf(",") + 1) : "";
     const possibleExact = allocationTail !== "" && names(allocationTail).some(part => /^.+\s+₹?\s*\d[\d,]*(?:\.\d+)?$/u.test(part));
-    if (!financialWords.test(financial) && !possibleExact) return null;
+    if (!financialWords.test(rawFinancial) && !possibleExact) return null;
     if (pieces.length !== 1) throw Error("Send one split or debt action at a time.");
     const read = /^(settle|balance)\s+(.+)$/iu.exec(text);
-    if (read) return { status: "valid", value: validate({ kind: read[1].toLowerCase() as "settle" | "balance", person: read[2].trim(), note }) };
+    if (read) { assertINRClause(rawFinancial); return { status: "valid", value: validate({ kind: read[1].toLowerCase() as "settle" | "balance", person: read[2].trim(), note }) }; }
+    // Amount/preposition forms bind the complete recipient before shared syntax.
+    for(const [pattern,kind]of [
+      [new RegExp('^I paid\\s+'+money+'\\s+to\\s+(.+)$','iu'),'repay'],
+      [new RegExp('^I lent\\s+'+money+'\\s+to\\s+(.+)$','iu'),'lend'],
+      [new RegExp('^(?:I )?borrowed\\s+'+money+'\\s+from\\s+(.+)$','iu'),'borrow'],
+      [new RegExp('^I (?:returned|repaid)\\s+'+money+'\\s+to\\s+(.+)$','iu'),'repay'],
+    ] as const){const match=pattern.exec(text);if(match){assertINRClause(rawFinancial);return {status:'valid',value:validate({kind,date,person:match[2].trim(),amount:parseGroupedMoney(match[1]).toString(),note})};}}
+    // A numeric purchase cannot become a debt merely because a participant's
+    // saved name ends with borrowed/returned/paid me. Ambiguous numeric-leading
+    // recipients can use the explicit amount/preposition forms above.
+    const purchase=new RegExp('^(?:(?:.{1,80}?)\\s+paid\\s+|paid\\s+)?'+money+'\\s+','iu').test(text);
     let legacy;
-    try { legacy = parsePhase2Text(financial, instant); }
+    try { legacy = parsePhase2Text(rawFinancial, instant); }
     catch { /* Try the approved shortcut grammars, never the personal route. */ }
-    if (legacy) {
-        const converted: FinancialIntent = legacy.kind === "shared" ? { ...legacy, ...category, amount: legacy.amount.toString(), note, method: "equal",
-          participants: legacy.participants.map(name => ({ name, value: "1" })) }
-          : { ...legacy, amount: legacy.amount.toString(), note };
-        return { status: "valid", value: validate(converted) };
+    const debtCandidates:DebtIntent[]=[];
+    if (!purchase && legacy && legacy.kind!=='shared') {
+        assertINRClause(rawFinancial);
+        debtCandidates.push({ ...legacy, amount: legacy.amount.toString(), note });
     }
-    for (const [pattern, kind, nameFirst] of [
+    if(!purchase)for (const [pattern, kind, nameFirst] of [
       [new RegExp("^lent\\s+(.+?)\\s+" + money + "$", "iu"), "lend", true],
       [new RegExp("^(.+?)\\s+borrowed\\s+" + money + "$", "iu"), "lend", true],
       [new RegExp("^borrowed\\s+" + money + "\\s+from\\s+(.+)$", "iu"), "borrow", false],
       [new RegExp("^repaid\\s+(.+?)\\s+" + money + "$", "iu"), "repay", true],
       [new RegExp("^(.+?)\\s+paid me\\s+" + money + "$", "iu"), "receive", true],
+      [new RegExp("^I paid\\s+(.+?)\\s+"+money+"$","iu"), "repay", true],
     ] as const) {
       const match = pattern.exec(text);
-      if (match) return { status: "valid", value: validate({ kind, date, person: match[nameFirst ? 1 : 2].trim(), amount: parseGroupedMoney(match[nameFirst ? 2 : 1]).toString(), note }) };
+      if (match) { assertINRClause(rawFinancial); debtCandidates.push({ kind, date, person: match[nameFirst ? 1 : 2].trim(), amount: parseGroupedMoney(match[nameFirst ? 2 : 1]).toString(), note }); }
     }
+    const debts=new Map(debtCandidates.map(d=>[JSON.stringify([d.kind,normalizeLabel(d.person),d.amount]),d]));
+    if(debts.size>1)throw Error('Clarify the recipient and direction. Use an explicit amount/preposition form such as I paid 100 to NAME, I lent 100 to NAME, or borrowed 100 from NAME. Nothing was saved.');
+    if(debts.size===1)return {status:'valid',value:validate([...debts.values()][0])};
+    // Recipient roles take precedence over category syntax inside saved names.
+    const categoryInfo=/\bsplit\b/iu.test(rawFinancial)?sharedCategory(rawFinancial,context):{financial:rawFinancial};
+    const {financial,...category}=categoryInfo;
+    assertINRClause(financial);
+    text=prefix?financial.slice(prefix[0].length):financial;
+    try{legacy=parsePhase2Text(financial,instant);}catch{legacy=null;}
+    if(legacy?.kind==='shared')return {status:'valid',value:validate({...legacy,...category,amount:legacy.amount.toString(),note,method:'equal',participants:legacy.participants.map(name=>({name,value:'1'}))})};
     let payer: string | null = null;
-    const paid = /^(.+?)\s+paid\s+/iu.exec(text);
+    let paid = /^(.+?)\s+paid\s+(?=₹?\s*\d)/iu.exec(text);
+    if(paid&&new RegExp('^'+money+'\\s+','iu').test(text.replace(/^paid\s+/iu,''))){
+      if(/\bsplit\b/iu.test(paid[1])||paid[1].includes(','))paid=null;
+      else throw Error('Clarify the payer or description. Start with Me paid, or use a saved non-numeric payer alias. Nothing was saved.');
+    }
     if (paid) { payer = personName(paid[1]); text = text.slice(paid[0].length); }
     else text = text.replace(/^paid\s+/iu, "");
     const split = new RegExp("^" + money + "\\s+(.+?)\\s+split\\s+(.+)$", "iu").exec(text);

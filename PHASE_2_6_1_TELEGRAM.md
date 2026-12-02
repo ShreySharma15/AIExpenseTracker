@@ -29,3 +29,15 @@ Select a previously allocated obligation to change/remove it. Edit allocations o
 Advanced `/value 1=100;2=50` still uses the global numbers shown on the obligation pages. Internal database IDs are hidden. Maximum20 outstanding obligations in Telegram; use the dashboard beyond that limit. Long original descriptions are shown on selection pages; final review uses marked abbreviated labels with unchanged exact money. Drafts expire after30minutes. Changed balances/source metadata/group labels invalidate stale reviews; resend and review current values. No AI is used.
 
 Migration019 enriches the existing read RPC and uses small durable action pointers for interaction state, keeping existing size limits and bot-only authorization. Old returned state and RPC signatures remain compatible; no financial tables/rows or recovery inventory are changed.
+
+## Settlement shortcuts
+
+Send `settle Yash` using a saved name or alias. If Yash owes you416 and you owe nothing, the menu offers Receive full416, Receive custom amount and Cancel. If you owe money instead, it offers the corresponding Pay choices. Both directions stay separate; only when both exist is Explicitly net opposite debts offered.
+
+Full shows every affected obligation and its exact proposed allocation, then requires final Save. No FIFO guess or automatic netting occurs. A lost-response retry recovers the same complete proposal before showing Save. Custom opens an amount prompt: enter `100` or `/value 100`, choose its obligations and review. Plain numbers are accepted only in explicitly selected custom/partial amount prompts. Overpayment and zero-balance contacts cannot create hidden credit.
+
+Natural repayment inputs include `Shubhang paid me 300`, `I paid Prisha 259`, `I paid 259 to Prisha`, and `yesterday I paid 100 to Room 103: cash`. Explicit amount-to-person syntax preserves numeric-ending contact names and aliases. A note may contain literal financial words; it is not another transaction.
+
+Use Cancel on the current review; `/cancel` closes an active input interaction. Saved repayment Undo uses the existing guarded reversal and restores the affected debts. Full shortcuts are limited to20 outstanding obligations and the existing maximum single-payment amount; use a custom payment or dashboard for larger totals. No Gemini request is made.
+
+Use explicit amount/preposition wording when a recipient name could also describe a purchase: `I paid 100 to NAME`, `I lent 100 to NAME`, or `borrowed 100 from NAME`. Conflicting interpretations ask for clarification and save nothing. A numeric-leading payer/name ambiguity also asks for clarification; use Me paid or a saved non-numeric payer alias. Financial words inside valid split participant names remain participant names.

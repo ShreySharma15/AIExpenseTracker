@@ -19,8 +19,8 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |V02|Same underlying detail from Home/group/contact/search/reports regardless Home month; full allocations/settlement status/edit/history|VERIFIED LOCAL: sameID/all-dateolderother-payerbill, statuspartial/settled/reversed, axe0; Stage3 edit/history proof retained|
 |T01|Descriptive obligation buttons opaque durable IDs/source/date/group/outstanding, exact match suggestion explicit only|VERIFIED LOCAL: actual fakeTelegram+RPC descriptions/group/exactchoice/pagination20; no liveTelegramUI claim|
 |T02|Full/partial/multi allocations/edit/cancel/remaining/final impact; /value fallback; auth/expiry/replay/concurrency|VERIFIED LOCAL:57suite/native29, stale/group/source/balance guards, oldSaveclosed, concurrentonce/Undo,20Unicode/largepaise/noteedit|
-|S01|Relevant direction/full/custom/zero-contact shortcuts; both sides/net explicit, displayed proposals/no FIFO|PENDING|
-|S02|Contact/before/after/cash/personal/obligation final confirmation; success/cancel/Undo/duplicates/stale tests|PENDING|
+|S01|Relevant direction/full/custom/zero-contact shortcuts; both sides/net explicit, displayed proposals/no FIFO|VERIFIED LOCAL:4actualRPCtests; full proposal pages recovered after lostresponse; no liveTelegramUI claim|
+|S02|Contact/before/after/cash/personal/obligation final confirmation; success/cancel/Undo/duplicates/stale tests|VERIFIED LOCAL: current61 full suite,12 focused parser/routing/settlement tests, independent18 role probes; direction/net/zero/overpay/Undo/replay/alias/source caps; current default build/HTTPsmoke and390/1440 axe0 compatibility PASS|
 |D01|Contacts-Groups-Activity order/default Contacts, preserve links/search/filter/archive/summary, responsive pending UI|PENDING stage7|
 |G01|Preserve financial/security/quota/replay/recovery invariants and real data; isolated synthetic only|REQUIRED EVERY STAGE|
 |G02|Additive justified DB migrations independently reviewed + isolated native restored-copy test; never production|018/019 source-independent reviews and native encrypted synthetic restore/upgrade29 checks PASS; no hosted application|

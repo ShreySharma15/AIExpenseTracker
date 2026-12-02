@@ -34,7 +34,7 @@ export type Options25 = {
   now?: () => Date; ai: (input: string, date: string, context: CategoryContext) => Promise<{ kind: string; items?: unknown[]; text?: string }>;
 };
 const money = (value: string) => formatPaise(BigInt(value));
-const help25 = "Personal: 150 lunch · 200 groceries: bread · yesterday 80 auto\nBatch: 150 lunch; 80 auto\nSplit: 900 dinner split Rahul, Karan\nExact: 900 dinner split exact me 300, Rahul 400, Karan 200\nPercent: 1000 dinner split percent me 50%, Rahul 30%, Karan 20%\nWeights: 600 dinner split weights me 1, Rahul 2\nDebt: lent Rahul 500 · borrowed 400 from Rahul · Rahul returned 200 · repaid Rahul 100 · settle Rahul\n/today /yesterday /week /month /last /balance /people /groups /categories /quota\nUse /ai explicitly for personal parsing. /cancel closes an active interaction. /value TEXT answers a requested field; /clear removes a requested note. /add, /edit and /undo remain supported.";
+const help25 = "Personal: 150 lunch · 200 groceries: bread · yesterday 80 auto\nBatch: 150 lunch; 80 auto\nSplit: 900 dinner split Rahul, Karan\nExact: 900 dinner split exact me 300, Rahul 400, Karan 200\nPercent: 1000 dinner split percent me 50%, Rahul 30%, Karan 20%\nWeights: 600 dinner split weights me 1, Rahul 2\nDebt: lent Rahul 500 · borrowed 400 from Rahul · Rahul returned 200 · repaid Rahul 100 · I paid Rahul 100 · settle Rahul\n/today /yesterday /week /month /last /balance /people /groups /categories /quota\nRepayments offer debt buttons and full/custom choices; review before Save. Use /ai explicitly for personal parsing. /cancel closes an active interaction. /value TEXT answers a requested field; /clear removes a requested note. /add, /edit and /undo remain supported.";
 const eventSchema = z.object({ from: z.object({ id: z.number().int() }), chat: z.object({ id: z.number().int(), type: z.literal("private") }), message_id: z.number().int(), date: z.number().int(), text: z.string() });
 const updateSchema = z.object({ update_id: z.number().int(), message: eventSchema.optional(), edited_message: eventSchema.optional(), callback_query: z.object({ id: z.string(), from: z.object({ id: z.number().int() }), data: z.string(), message: z.object({ chat: z.object({ id: z.number().int(), type: z.literal("private") }) }) }).optional() });
 const uuid = (hex: string) => hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
@@ -185,9 +185,14 @@ export class Telegram25 {
     }
     const p = person(intent.person);
     if (intent.kind === "balance") return this.say(`${p.display_name}\nOwes you: ${money(p.receivable_paise ?? "0")}\nYou owe: ${money(p.payable_paise ?? "0")}`);
-    if (intent.kind === "settle") return this.flow(source, { kind: "settle", person: p, intent, await_input: true, choices: [
-      { key: "receive", label: "Receive repayment" }, { key: "repay", label: "Pay repayment" }, { key: "net", label: "Explicitly net opposite debts" }, { key: "cancel", label: "Cancel" },
-    ] }, `${p.display_name}: owes you ${money(p.receivable_paise ?? "0")}; you owe ${money(p.payable_paise ?? "0")}. Choose a direction; nothing is automatically netted.`, parent);
+    if (intent.kind === "settle") {
+      const receive=BigInt(p.receivable_paise??'0'),pay=BigInt(p.payable_paise??'0'),both=receive>0n&&pay>0n,choices:Choice[]=[];
+      if(receive===0n&&pay===0n)return this.say(`${p.display_name}: all settled. No outstanding balance in either direction. No payment or hidden credit was created.`);
+      if(receive>0n){if(!both&&receive<=999999999999n)choices.push({key:'receive_full',label:'Receive full '+formatPaise(receive)});choices.push({key:'receive',label:both?'Receive repayment':'Receive custom amount'});}
+      if(pay>0n){if(!both&&pay<=999999999999n)choices.push({key:'repay_full',label:'Pay full '+formatPaise(pay)});choices.push({key:'repay',label:both?'Pay repayment':'Pay custom amount'});}
+      if(both)choices.push({key:'net',label:'Explicitly net opposite debts'});choices.push({key:'cancel',label:'Cancel'});
+      return this.flow(source,{kind:'settle',person:p,intent,await_input:true,choices},`${p.display_name}: owes you ${money(p.receivable_paise??'0')}; you owe ${money(p.payable_paise??'0')}. Choose explicitly; no automatic netting. Full proposals are displayed before Save.`,parent,this.allocationGuard(p,[]));
+    }
     if (intent.kind === "receive" || intent.kind === "repay") return this.debtFlow(source, p, intent, parent);
     if (!("date" in intent)) throw Error("Choose a loan direction and amount.");
     const description = `${intent.kind === "lend" ? "Loan given to" : "Loan received from"} ${p.display_name}`;
@@ -203,8 +208,38 @@ export class Telegram25 {
     if (!page.total) throw Error("No eligible debt. No repayment or hidden credit was created.");
     if (page.total > 20) throw Error("More than 20 outstanding debts. Use the dashboard to choose explicit allocations.");
     const debts = page.items.map(({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version})=>({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version}));
+    if(!net&&'amount' in intent&&BigInt(intent.amount)>debts.reduce((n,d)=>n+BigInt(d.remaining_paise),0n))throw Error('Repayment exceeds the outstanding balance. No payment or hidden credit was created.');
     if (!net && debts.length === 1 && "amount" in intent) return this.settlement(source, person, intent, debts, [{ obligation_id: debts[0].id, paise: intent.amount }], parent);
     return this.allocationList(source,{kind:'allocate',await_input:true,choices:[],person,intent,debts,direction:net?'net':direction,allocations:[],offset:0},parent);
+  }
+  private async fullSettlement(source:string,person:Person,kind:'receive'|'repay',note:string|null,parent:string):Promise<Message25>{
+    const replay=await this.call<Result|null>('phase25_replay',{p_source:source});
+    if(replay){
+      const current=replay.status==='pending'&&replay.token?{...replay,...await this.call<Result>('phase25_action',{p_token:replay.token})}:replay;
+      const reply=await this.render(current,source);
+      if(current.status!=='pending')return reply;
+      const context=current.guard?.allocation_context as Flow|undefined;
+      if(!context?.person||!context.debts||!context.allocations)return this.say('The full proposal is unavailable. Cancel and start a fresh settlement. No new payment was saved.');
+      return this.fullProposal(reply,context.person,context.debts,context.allocations,kind);
+    }
+    person={id:person.id,display_name:person.display_name,receivable_paise:person.receivable_paise,payable_paise:person.payable_paise};
+    const page=await this.call<Page<Debt>>('phase25_debts',{p_person:person.id,p_direction:kind==='receive'?'receivable':'payable',p_limit:20});
+    if(!page.total||page.total>20)throw Error('Full repayment needs one to twenty current obligations. Use the dashboard for more; no payment was saved.');
+    const debts=page.items.map(({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version})=>({id,direction,remaining_paise,occurred_on,event_id,description,kind,group_id,group_name,metadata_version}));
+    const amount=debts.reduce((n,d)=>n+BigInt(d.remaining_paise),0n);
+    if(amount>999999999999n||amount!==BigInt((kind==='receive'?person.receivable_paise:person.payable_paise)??'0'))throw Error('Balance changed or exceeds the single-payment limit. Start a fresh custom review; no payment was saved.');
+    const intent:FinancialIntent={kind,person:person.display_name,date:localDate(this.config.now?.()),amount:amount.toString(),note};
+    const reply=await this.settlement(source,person,intent,debts,debts.map(d=>({obligation_id:d.id,paise:d.remaining_paise})),parent);
+    return this.fullProposal(reply,person,debts,debts.map(d=>({obligation_id:d.id,paise:d.remaining_paise})),kind);
+  }
+  private fullProposal(reply:Message25,person:Person,debts:Debt[],allocations:Allocation[],kind:'receive'|'repay'){
+    if(reply.reply_markup?.inline_keyboard.flat().some(b=>b.text==='Save')){
+      const pages:Message25[]=[];
+      const selected=allocations.map(a=>({allocation:a,debt:debts.find(d=>d.id===a.obligation_id)!}));
+      for(let offset=0;offset<selected.length;offset+=4)pages.push(this.say(`Full ${kind==='receive'?'receipt':'payment'} proposal · ${person.display_name}\n`+selected.slice(offset,offset+4).map(({allocation:a,debt:d},i)=>`${offset+i+1}. ${this.debtText(d)}\nAllocate ${money(a.paise)} → remaining ${formatPaise(BigInt(d.remaining_paise)-BigInt(a.paise))}`).join('\n\n')+'\nNo payment is posted until final Save.'));
+      return {...reply,additional:[...(reply.additional??[]),...pages]};
+    }
+    return reply;
   }
   private debtText(d:Debt,short=false){
     const description=short?[...d.description].slice(0,12).join('')+([...d.description].length>12?'…':''):d.description;
@@ -305,8 +340,11 @@ export class Telegram25 {
     if (f.kind === "settle") {
       const kind = selected.key;
       if (kind === "net") return this.debtFlow(row.source!, f.person!, f.intent!, parent, true);
-      return this.flow(row.source!, { kind: "settle_amount", await_input: true, choices: [{ key: "cancel", label: "Cancel" }], person: f.person, intent: f.intent, direction: kind }, "Enter the repayment amount with /value 100. Optional note is offered before Save.", parent);
+      if(kind==='receive_full'||kind==='repay_full')return this.fullSettlement(row.source!,f.person!,kind==='receive_full'?'receive':'repay',f.intent!.note,parent);
+      const amount=BigInt((kind==='receive'?f.person!.receivable_paise:f.person!.payable_paise)??'0');
+      return this.flow(row.source!, { kind: "settle_amount", await_input: true, choices: [...(amount>0n&&amount<=999999999999n?[{key:'full',label:(kind==='receive'?'Receive full ':'Pay full ')+formatPaise(amount)}]:[]),{ key: "cancel", label: "Cancel" }], person: f.person, intent: f.intent, direction: kind }, "Enter the custom amount, for example 100 (or /value 100), or choose the displayed full proposal. Nothing is saved before review and Save.", parent,this.allocationGuard(f.person!,[]));
     }
+    if(f.kind==='settle_amount'&&selected.key==='full')return this.fullSettlement(row.source!,f.person!,f.direction as 'receive'|'repay',f.intent!.note,parent);
     return this.say("Use /value for the requested input or /cancel.");
   }
   private async input(source: string, raw: string, clear: boolean): Promise<Message25> {
@@ -557,7 +595,10 @@ export class Telegram25 {
             const active = await this.call<Result>("phase25_input_value", { p_source: source, p_op: "get" });
             if (replay) reply = await this.render(replay, source);
             else if(active.status==='stale')reply=this.say('The previous interaction changed or expired. Nothing new was saved. Send this entry again to start a fresh review.');
-            else if (active.status === "input") reply = this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
+            else if (active.status === "input") {
+              const f=active.state?.kind==='flow'?active.state.payload as Flow:undefined;
+              reply=f&&['settle_amount','allocation_amount'].includes(f.kind)&&/^₹?\s*\d[\d,]*(?:\.\d+)?$/u.test(text)?await this.input(source,text,false):this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
+            }
             else {
               const context = await this.context();
               const intent = parseFinancialIntent25(text, instant, context);

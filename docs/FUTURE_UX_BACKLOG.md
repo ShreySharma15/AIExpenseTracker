@@ -37,3 +37,5 @@ Phase261 UX002/UX003: shared metadata editor and reviewed financial replacement 
 Phase261 UX004: compact shared marker, same-record all-date source links, category-report drill-through and named exact settlement status verified locally on mobile/desktop; no new ledger rows or migrations. Not deployed.
 
 Phase261 UX006: explicit durable Telegram allocation buttons/full/partial/multi/edit/review/remaining/cancel and /value fallback verified locally with real isolated RPCs; auth/expiry/replay/native races and Unicode limits passed. Live Telegram pending controlled release; not deployed.
+
+Phase261 UX007: direction-aware full/custom/zero settlement shortcuts and deterministic repayment wording verified locally; all proposals explicit, stale/replay/Undo protected, no automatic netting. Full61tests/current build/mobile-desktop compatibility PASS; live Telegram pending release. Not deployed.

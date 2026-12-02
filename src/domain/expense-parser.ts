@@ -12,7 +12,7 @@ export type ParseResult<T> = { status: "valid"; value: T }
   | { status: "ambiguous" | "invalid" | "unsupported"; message: string };
 
 class Clarification extends Error {}
-const debtIntent = /\b(?:split|borrow(?:ed|ing)?|lent|lend(?:ing)?|repay(?:ment|ing)?|repaid|returned|settle(?:ment)?|balance|paid\s+me|owes?|owed)\b/i;
+const debtIntent = /\b(?:split|borrow(?:ed|ing)?|lent|lend(?:ing)?|repay(?:ment|ing)?|repaid|returned|settle(?:ment)?|balance|paid\s+me|i\s+paid|owes?|owed)\b/i;
 const numeric = "₹?\\s*\\d[\\d,]*(?:\\.\\d+)?";
 
 export function parseGroupedMoney(raw: string) {
