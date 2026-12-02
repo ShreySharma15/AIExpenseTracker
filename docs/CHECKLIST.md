@@ -160,28 +160,23 @@ Gate passed: backup/approval/deployment/mandatory hosted acceptance and cleanup 
 
 Gate: all three phases tested, remaining limitations documented, live behavior verified. Never equate a passing build with production readiness.
 
-## Phase 2.6 - refined local review checkpoint (December 1, 2026)
+## Phase 2.6 — production release concluded December 2, 2026
 
-- [x] All primary and secondary Stash screens implemented locally; original brand/assets, Light/Dark/System/privacy, organic proportional glass bubbles, compact dashboard/history, People/groups and financial forms, catalog/learning/settings/export/help.
-- [x] Actual four-method splits/non-owner payer/explicit netting/partial repayment/overpay rejection/replacement/archived category/stale source browser cases; long/max money reflow. Canonical integer-paise financial behavior preserved.
-- [x] Current regression45/45; native synthetic PostgreSQL22/22; lint/types/default production build; dependency audit0. Final current-source route/theme screenshots and80axe variants refreshed; zero violations and no runtime errors.
-- [x] Actual loading/offline/partial/error/retry/zero/single states. Fixed real Try again recovery to request fresh server data while preserving filters. PWA manifest/actual worker update/public-only offline tests pass. Browser9width/200%text/reduced-motion/privacy and prior logout/expiry/SPA8 tests pass.
-- [x] Genuine independent source/visual review and scoped retry recheck; no unresolved demonstrated mandatory finding in reviewed scope. Source/history/personal-email/configured-secret/real client-artifact audit passes; private evidence ignored.
-- [x] Reproducible separate visual versus technical fixtures; actual screen gallery/artwork/short interaction recording and release/rollback/manual steps documented.
-- [ ] Physical installation/standalone/splash/rotation/keyboard check (W01); actual Narrator/NVDA/TalkBack check (W02). Not proven by Chromium emulation/axe.
-- [ ] Owner visual acceptance (R03). Strict matrix57/63 fully local groups=90% rounded;2 partial,4 owner/release gates. This is not90% production acceptance.
-- [ ] Separate production authorization, fresh backup/isolated restore and014-016 preservation, off-device archive/key confirmation, push/deploy/hosted acceptance. None authorized/performed; Phase3 unstarted.
+**CONCLUDED WITH OWNER-ACCEPTED DEFERRALS**, not all manual acceptance passed. [Production evidence](../PHASE_2_6_PRODUCTION_ACCEPTANCE.md) is authoritative. Phase1/2/2.5 preserved; Phase3 unstarted.
 
-See ../PHASE_2_6_PROGRESS.md, ../PHASE_2_6_REQUIREMENTS_MATRIX.md, ../PHASE_2_6_INDEPENDENT_AUDIT.md, ../PHASE_2_6_RELEASE.md and USER_GUIDE.md section16. Historical Phase1/2/2.5 completion above is unchanged.
+- [x] All Stash screens/branding/icons/Light-Dark-System/privacy/charts/search/catalog/People/financial forms/mobile refinements implemented and owner visually approved.
+- [x] Universal website Review→Confirm with no financial post before confirmation, current duplicate acknowledgement, correction/history/guarded void; exact paise/splits/obligations/cash semantics retained.
+- [x] Final48/48 tests/lint/typecheck; unchanged-app production build/native24 restored catalog/mobile14 and96 unique zero-violation axe variants with affected rechecks. Physical/AT not inferred.
+- [x] Independent source/visual/safety findings remediated; exact cleanup body/script/journal/snapshot bound and isolated rollback/authorization/idempotency tested. Source/history/client secret/email audit passed; final checkpoint audited separately.
+- [x] Fresh encrypted native backup175600/isolated restore014–017/original/catalog/RLS/quota and compatible export-safe rollback verified. Owner retained new archive/key separately off-device, accepted explicit managed-platform exclusions.
+- [x] Authorized non-force main release push, production014→015→016→017 once and actual Vercel Ready/application verified; no reset/configuration/billing changes.
+- [x] Actual owner login/logout/Back/private denial, personal confirmation/duplicate/correction/void/history, four shared methods/non-owner payer, loans/partial/full repayment/overpay rejection, design/search/catalog/report/export checks.
+- [x] Read-only bot/private chat/exact webhook/zero pending/no error; schema/RLS/security rejections; correct Vault and automatic one-minute Cron/five recentHTTP200.
+- [x] Actual Settings model Gemini3.5Flash-Lite/Free-only10/day15seconds; owner privately reconfirmed unbilled write-only key binding. No live generation or quota changes during this acceptance.
+- [x] Approved guarded cleanup committed10 canonical voids;3contacts/1group/category archived; zero active synthetic finances/balances, all original/unrelated rows/quota/replay/audit preserved and independently checked read-only. No further manual cleanup.
+- [x] Owner explicitly accepts deferring remaining manual tests; removed obsolete transaction-creation checklist. Four UX001–004 remain pending unchanged.
+- [ ] **DEFERRED, NOT PASSED:** current-release production manual net confirmation; genuine Telegram add/edit/undo/replay and AI Cancel/old-Save taps. No additional synthetic creation required.
+- [ ] **UNVERIFIED optional:** installed Android/IME/rotation/Back/OS splash; actual TalkBack/Narrator. Browser/axe evidence is distinct.
+- [ ] **UNVERIFIED:** naturally elapsed hosted session; actual logout/Back and local expiry tests passed.
 
-## Phase2.6 mobile-first refinement - local owner review
-
-- [x] Preserve accepted Desktop page composition; compact mobile pages/optional controls/secondary charts/grouped Profile, anchored safe-area sheets/internal scroll/background lock and clear five-action Add.
-- [x] Every financial type uses Review > explicit Confirm > server success; review makes no financial entry. Edit retains input; current duplicate acknowledgement, guarded Undo and existing history/reversal dependencies preserved. Local017 only.
-- [x] Settlement required/amount/contact/direction/allocation/loading/stale/error explanations; full/partial/multiple/opposite/overpay/zero/net scenarios. Both independent readiness defects fixed: authoritative per-debt review and recovered pagination enabling valid Review.
-- [x] Final48 tests, native23, workflow14, financial4, Stage3 six, SPA8, replacement3, state3/PWA4, lint/types/default build/dependency0 and real nonempty-client security audit.96 unique axe variants zero,8+6 scoped affected rechecks,15width/allsix phone widths/coarse landscape/zoom/keyboard emulation.
-- [x] Actual before-after gallery/screens/review-success/error-loading-offline states; independent48-image/source review mandatory findings closed. Reports retain whole ordinary decimals and Help correctly says Confirm saves.
-- [ ] Actual installed Android/real IME/Back/rotation/safe area/splash and actual TalkBack/Narrator. Emulation/axe are not these tests. Owner mobile visual/functional approval pending.
-- [ ] Separate production release approval/backup/recovery/drift/Free binding/off-device retention/014-017 upgrade/hosted acceptance. Nothing pushed, merged, migrated or deployed to production; no Phase3.
-
-Current source b11768c; see ../PHASE_2_6_MOBILE_REFINEMENT.md, progress/matrix/audit/release and USER_GUIDE section16. Earlier57/63 percentages are historical local evidence, not full production completion.
+No unresolved known critical financial/security/data-integrity defect in reviewed scope. Remaining optional/manual gaps are accepted deferrals, not concealed successes. Release concluded; Phase3 requires a separate request.

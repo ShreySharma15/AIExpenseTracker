@@ -230,24 +230,14 @@ After explicit production approval:
 3. Verify an owner-only People & Groups session and a synthetic split, loan, and repayment in production. Verify one Telegram draft saves once, a cancelled draft saves nothing, and ledger totals reconcile. Void the synthetic repayment first, then its source.
 4. To pause the rollout, unset the flag and redeploy. Keep the additive migrations and all recorded audit history.
 
-## Stash Phase 2.6 local preview - refined owner review
+## Stash Phase 2.6 — released December 2, 2026
 
-No production migration/deployment is authorized. Open http://127.0.0.1:3101/session (app http://127.0.0.1:3100/), or start the disposable synthetic preview:
+Production https://expensetracker-psi-bay.vercel.app/ serves approved Stash.014→015→016→017 applied once after encrypted backup/isolated restore/original preservation/off-device archive+key retention. **Do not reapply.** No new environment value/webhook/Cron/paid service. Owner/Auth/RLS/security/bot/flags/Gemini3.5Flash-Lite Free-only10/day15seconds/LA reset preserved.
 
-```powershell
-node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --visual-fixtures
-```
+Release concluded with owner-accepted **deferred**, not passed, manual net/genuine current-release Telegram add/edit/undo/AI cancellation taps. Physical Android/IME/splash/actual AT remain optional unverified coverage. Actual login/logout/Back/private denial/automatic Cron/VaultHTTP200 verified. Test finances canonically voided, settlements first;3contacts/1group/category archived; zero active synthetic finances/balances; every original/quota/replay/audit row preserved. No essential manual cleanup. Never repeat historical reset/cleanup apply. [Production evidence](../PHASE_2_6_PRODUCTION_ACCEPTANCE.md), [release/compatible rollback](../PHASE_2_6_RELEASE.md), [progress](../PHASE_2_6_PROGRESS.md), [guide](USER_GUIDE.md#16-stash-phase-26--current-production).
 
-Wait for **Visual preview ready**. This mode uses ordinary synthetic people/groups/varied-date records and pauses local AI; it blanks hosted credentials and binds only to loopback. Do not expose ports. The separate --phase26-fixtures mode is for technical regression/write tests, never the owner visual gallery. New source requires rebuild. Browser sessions expire24h after fixture startup. Restarting clears only disposable data.
+Final48tests/lint/types PASS; unchanged-app build/native24/mobile14/96axe with affected rechecks retain exact scopes, not physical/genuine hosted tap equivalence. UX001–004 pending in FUTURE_UX_BACKLOG.md. Phase3 unstarted.
 
-Current evidence: regression45/45, native22/22, lint/types/default build, dependency0, source/history/nonempty client audit, actual80 route/theme axe variants and state/PWA/financial/replacement/SPA checks. Full exact scopes/timestamps are recorded in progress/matrix and private/phase26/refined/evidence.json. Gallery: private/phase26/refined/index.html; short actual interaction recording under recordings/glass-privacy-theme.webm. Private artifacts remain ignored.
+### Optional isolated preview
 
-Owner approval, real device install/splash and actual screen-reader checks remain open. See [release and manual device steps](../PHASE_2_6_RELEASE.md), [progress](../PHASE_2_6_PROGRESS.md) and [local user guide](USER_GUIDE.md#16-stash-phase-26--local-preview). Production records/Auth/webhook/scheduler/Gemini model10/day15seconds and all services remain unchanged. Local014-016 migrations require a separately approved fresh production backup/recovery/preservation/release procedure. Never repeat historical clean-start reset or restore over production. Phase3 unstarted.
-
-### Phase2.6 mobile refinement checkpoint
-
-The mobile pass uses the same safe --visual-fixtures launch and automatic http://127.0.0.1:3101/session login; synthetic@example.invalid has no required test password. The technical --phase26-fixtures mode is separate and must not be used as the final owner visual dataset. Every new transaction uses Review transaction > Confirm transaction; Review creates no financial record. Success exposes Done, View and a guarded Undo confirmation.
-
-Future production release additionally requires local migration202612010017_stash_personal_confirmation.sql after014-016. Do not apply it or deploy without separate approval and the release backup/recovery/drift gates. No new environment values, Telegram webhook, billing or Gemini changes are required. Existing production model/free-only/10-day/15-second policy stays unchanged; local AI is deliberately paused. Old already-open clients must reload to acknowledge duplicate warnings after017; missing policy fails closed.
-
-See ../PHASE_2_6_MOBILE_REFINEMENT.md for current verification and ../PHASE_2_6_RELEASE.md for exact physical Android/manual steps. Actual comparison gallery is private/phase26/mobile-refinement/index.html. Physical installation/IME/TalkBack and owner acceptance are separate pending gates.
+Run node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/local-smoke.mjs --serve --visual-fixtures . Wait for **Visual preview ready**, then open http://127.0.0.1:3101/session (app http://127.0.0.1:3100/). No password required; hosted credentials blanked, AI paused. Never expose loopback ports/enter production credentials. Restart only recreates disposable data; --phase26-fixtures is a separate technical dataset. New source requires rebuilding. Every website type uses Review → Confirm → server success. Old open clients should reload for current duplicate acknowledgement policy. Gallery private/phase26/mobile-refinement/ ignored.

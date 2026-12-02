@@ -1,6 +1,22 @@
-# Stash - Phase 2.6 progress
+# Stash — Phase 2.6 progress
 
-Updated December 2, 2026 (Asia/Kolkata). **DEPLOYED3e1403e; HOSTED ACCEPTANCE IN PROGRESS, NOT COMPLETE.** Production014–017 committed with original-data preservation. Owner approved both designs and all ten mobile acceptance items. Historical local-only/preflight statements below are superseded by this current checkpoint. Physical Android/IME/AT remain explicitly unverified and optional under master plan section8.
+Updated December 2, 2026 (Asia/Kolkata). **PRODUCTION RELEASE CONCLUDED WITH OWNER-ACCEPTED MANUAL DEFERRALS.** Source3e1403e deployed Ready;014–017 applied once. No Phase3. Historical pending/mandatory manual instructions below are superseded by this current checkpoint and PHASE_2_6_PRODUCTION_ACCEPTANCE.md.
+
+## Final current state
+
+- Owner deferred manual net/genuine Telegram acceptance: NOT PASSED; no additional synthetic creation. Four UX items unchanged. Physical Android/IME/actual AT and natural hosted expiry unverified.
+- Exact cleanup body independently reviewed and rehearsed against fresh encrypted snapshot; authorization/rollback/idempotency/original/quota/replay preservation PASS. First apply failed before mutation at group row lock; corrected admin read-lock → authenticated write ordering, isolated42501 regression/fresh rehearsal/precheck/independent review PASS. No uncertain COMMIT retry.
+- Cleanup COMMITTED:10 canonical voids, settlements first;3contacts/1group archived; category already archived; personal test already voided. Zero active synthetic finances/balances, no pending marked reviews. Every original/unrelated pre-cleanup row/quota/replay/audit exact; independent post-commit read-only snapshot/inventory/reconciliation PASS. Never rerun apply.
+- Actual filtered production Transactions0results; Sign out→login, Back settled at login?expired=1, private Export denied; temporary verification session closed. No natural hosted expiry claim.
+- Final48tests/lint/types PASS; cleanup rehearsal/postcommit PASS. Unchanged app production build/native24/mobile14/96axe with scoped rechecks retained. Final operational-script lint PASS;243tracked/584reachable history objects/23actual client bundles secret/email audit PASS. Independent final document/source/artifact review closed with no demonstrated critical discrepancy; not independent production reexecution.
+- Owner/signup/bot/private-chat/exact webhook/zero pending/no last error/model metadata PASS. Actual Settings Free-only Gemini3.5Flash-Lite10/15seconds/0used, write-only unbilled binding owner confirmed. No generation/quota/config change. Correct Vault endpoint/five automatic one-minute CronHTTP200 after cleanup.
+- New cleanup review-capture/sharedSQL/guarded executor/final verifier/read-only services scripts. App logic/config unchanged; migrations in this conclusion NONE. Existing encrypted backups retained.
+
+## Final operational checkpoint and resumption
+
+Final source/UX diff against deployed3e1403e is empty; remote main verified ancestor and all checks above passed. Last operation is noreply documentation/tool commit, non-force main push and Vercel status/production-alias verification. Exact commit comes from git log; final push/deployment result is saved privately in private/phase26/release/final-github-deployment.json and final report (inspect that result rather than repeating financial tests). If missing/unsuccessful, only finish this operational check; never repeat cleanup/migrations or create optional records. No essential manual action remains; Phase3 unstarted.
+
+## Historical checkpoints — superseded where noted
 
 ## Hosted acceptance resume — December2
 

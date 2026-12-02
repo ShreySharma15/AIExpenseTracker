@@ -1,6 +1,8 @@
 # Stash Phase 2.6 — local preview and release checkpoint
 
-December 1, 2026 (Asia/Kolkata). **Controlled release is explicitly authorized; mandatory safeguards are in progress. Not yet deployed.** Owner approved mobile/desktop and all ten mobile acceptance items. Historical local-only/pending-owner language below records earlier checkpoints and does not revoke this authorization. Physical Android/IME/actual screen-reader use remain unverified, optional under master plan section8. Phase3 unstarted.
+December 2, 2026 (Asia/Kolkata). **PRODUCTION RELEASE CONCLUDED WITH OWNER-ACCEPTED DEFERRALS.** Source3e1403e deployed Ready;014–017 applied once. [Final production evidence](PHASE_2_6_PRODUCTION_ACCEPTANCE.md) records cleanup/original preservation and deferred manual net/Telegram/device/AT coverage. No essential manual cleanup remains; Phase3 unstarted.
+
+Preview/future-release instructions below are historical, superseded by this status. **Do not reapply migrations/cleanup or create more synthetic transactions.** Backup175600/key separately retained off-device; compatible rollbackb3b19ca retains schema14 exports/additive schema/all legitimate data. Final documentation identity is in Git/progress.
 
 ## Preview
 
@@ -30,9 +32,9 @@ Sanitized screenshots and machine evidence are ignored under `private/phase26/`;
 
 Only synthetic fixture data may be changed during this preview. Owner visual approval, especially secondary screen compositions and installed-device appearance, is still required.
 
-## New migrations — not applied to production
+## Migrations — applied once in the authorized release
 
-Apply **014 → 015 → 016 → 017 once, after verified backup/restore/preservation and NEW off-device retention**. Owner release authorization is recorded; it does not waive these safety gates.
+**014 → 015 → 016 → 017 applied once after verified backup/restore/preservation/off-device gates. Do not rerun.**
 
 | Migration | Purpose |
 |---|---|
@@ -43,7 +45,7 @@ Apply **014 → 015 → 016 → 017 once, after verified backup/restore/preserva
 
 Migrations 001–013 are unchanged. These migrations do not reclassify old transactions, change paise/date/owner/quota/replay data, or drop existing structures. Ephemeral web reviews are excluded from logical ledger exports; permanent terminal identities remain. Native encrypted public-schema backups include the reviews. Existing scheduler invokes review cleanup through recovery; no new hosted service, Cron job or polling is introduced.
 
-## Required future release gates
+## Historical release procedure — completed or explicitly deferred
 
 No command below is authorization to execute production changes.
 
@@ -87,7 +89,7 @@ Local source/verification checkpoint: c714c2a on codex/phase-2-6, preceded by vi
 
 Owner accepted Desktop design and requested mobile-first usability. Current local source adds compact mobile Profile/secondary disclosures, bottom-anchored dynamic-viewport sheets, background locking, clear readiness and universal Review > Confirm > server-confirmed success. Existing Desktop compositions, integer-paise calculations, Telegram and Gemini configuration are retained. See PHASE_2_6_MOBILE_REFINEMENT.md for the exact new requirements and scoped evidence.
 
-**017:202612010017_stash_personal_confirmation.sql is LOCAL and unapplied to production.** Future authorized release requires014 >015 >016 >017 in order. It replaces only guarded review functions and adds a policy marker: personal Prepare no longer posts, confirmation rechecks intervening duplicates under canonical locks, and explicit duplicate-ID acknowledgement prevents lost-warning retries from becoming consent. There is no new table/export format or financial data migration. New clients fail closed if the confirmation policy is missing. Older already-open web clients can cancel/replay/save nonduplicates, but must reload the new app to acknowledge a duplicate; legacy three-argument confirmation intentionally fails closed. Apply the migration before serving the new client only after the separately approved backup/recovery/preservation/production gates. Do not deploy now.
+**017:202612010017_stash_personal_confirmation.sql is applied to production.** The following compatibility explanation predates release: Future authorized release requires014 >015 >016 >017 in order. It replaces only guarded review functions and adds a policy marker: personal Prepare no longer posts, confirmation rechecks intervening duplicates under canonical locks, and explicit duplicate-ID acknowledgement prevents lost-warning retries from becoming consent. There is no new table/export format or financial data migration. New clients fail closed if the confirmation policy is missing. Older already-open web clients can cancel/replay/save nonduplicates, but must reload the new app to acknowledge a duplicate; legacy three-argument confirmation intentionally fails closed. Apply the migration before serving the new client only after the separately approved backup/recovery/preservation/production gates. Do not deploy now.
 
 Full-outstanding is an explicit shortcut, not FIFO: load all current debts and keep at most20 selected allocations. Partial/multiple-debt payments remain explicit; netting requires matching positive directions and no cash. Current per-debt review amounts come from the authoritative Prepare snapshot. A recovered debt-pagination read clears its error, and stale refresh preserves entered values for correction. Success Undo opens the existing guarded reversal and preserves history/dependency ordering.
 

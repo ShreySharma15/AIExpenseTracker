@@ -1,8 +1,8 @@
 # Phase 2.6 traceability matrix
 
-**Active mobile refinement:** owner accepted Desktop design and requested the dedicated usability pass documented in PHASE_2_6_MOBILE_REFINEMENT.md (M01-M14). Earlier57/63 evidence is a historical baseline, not certification of unfinished new work. Physical/owner/production gates remain open.
+**Historical mobile refinement baseline:** owner accepted Desktop design and requested the dedicated usability pass documented in PHASE_2_6_MOBILE_REFINEMENT.md (M01-M14). Earlier57/63 evidence is a historical baseline, not certification of unfinished new work. Owner approved designs/release; final production evidence/deferrals supersede old statuses.
 
-Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation brief. Status is evidence-based: PENDING is not acceptance. Production gates remain pending until separately authorized. Each row includes the detailed requirements in its source section, including states and edge cases.
+Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation brief. Status is evidence-based: PENDING is not acceptance. Production release is deployed; manual net/Telegram acceptance explicitly deferred, not passed. Each row includes the detailed requirements in its source section, including states and edge cases.
 
 | ID / plan | Requirement | Implementation / verification target | Status |
 |---|---|---|---|
@@ -66,9 +66,9 @@ Source: complete `PHASE_2_6_IMPLEMENTATION_PLAN.md` and owner implementation bri
 | R01 §7–10 | Continuous progress/matrix/frequent verified commits/docs/commands/rollback | Progress/release/user guide/handoff | VERIFIED LOCAL - refinement evidence below |
 | R02 §8–10 | Genuine independent review/remediation exact commit | Audit handoff/reviewer evidence; source c714c2a | VERIFIED LOCAL - refinement evidence below |
 | R03 §9–10 | Owner preview all primary+secondary/themes/assets approval | Owner explicitly approved mobile/desktop and all ten mobile acceptance items | VERIFIED OWNER; optional physical/AT evidence remains separate |
-| R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Fresh175600 archive/restored014–017/exact original rows/catalog/RLS/quota,24 native restored checks, compatible rollback JSON/allCSV/build; owner reconfirmed unbilled binding and new off-device archive/key retention | VERIFIED RELEASE PREFLIGHT; final tooling audit in progress |
-| R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | Explicit release authorization received; strengthened exact-transaction rehearsal passed; production not yet changed | AUTHORIZED IN PROGRESS |
-| R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | Actual deployed-candidate acceptance and cleanup pending; no fabricated production acceptance | PENDING HOSTED |
+| R04 §9 | Fresh verified backup/restore/current production state/Free binding/offdevice | Fresh175600 archive/restored014–017/exact original rows/catalog/RLS/quota,24 native restored checks, compatible rollback JSON/allCSV/build; owner reconfirmed unbilled binding and new off-device archive/key retention | VERIFIED RELEASE; archive/restore/off-device/compatible rollback passed |
+| R05 §9 | Explicit push/merge/migrate/deploy/synthetic smoke/cleanup preservation | Authorized014–017/push/Ready deployment and guarded cleanup/original preservation | VERIFIED RELEASE WITH MANUAL DEFERRALS |
+| R06 §9–10 | Hosted acceptance record only when actually occurs; Phase3 unstarted | Actual core hosted flows/cleanup verified; owner explicitly deferred manual net/genuine Telegram tests | CONCLUDED WITH ACCEPTED DEFERRALS |
 
 ## Refined local review checkpoint - December 1, 2026
 
@@ -107,3 +107,8 @@ The original57/63 checkpoint is historical evidence, not production completion. 
 Local gates: full48/48; native23/23; workflow14; Stage3 six; financial4; SPA8; replacement3; state3; PWA4;96 unique route/theme axe variants with8 and6 scoped affected rechecks (not a fabricated uninterrupted run),15-width geometry plus all23 routes at320/360/375/390/412/430 and coarse-pointer landscape; current build/types/lint/dependency/security audit. Individual artifact timestamps/scope are authoritative. Source changes after an earlier gate get focused current-build rechecks; no physical-device claim is inferred.
 
 W01/W02 remain partial for actual installation/standalone/OS splash/real IME/rotation/Back and actual assistive technology. M02/M10 have browser verification with the same device gap; M14/R03 owner mobile acceptance is pending. R04-R06 production backup/release/hosted acceptance remain unauthorized. Local017 is not applied to production; there is no Phase2.6 production acceptance or Phase3 implementation. No remaining demonstrated mandatory source/visual finding may be marked closed until its current recheck evidence and independent conclusion are recorded.
+
+
+## Final release disposition — December 2, 2026
+
+Supersedes earlier local-only/unapplied/unauthorized/pending-owner text. R03 owner approval received; R04 backup/restore/current-state/Free-binding/off-device verified; R05 production014–017/Ready deployment/hosted core flows/guarded cleanup verified. Every original/quota/replay row preserved; zero active synthetic finances/balances. Hosted acceptance **CONCLUDED WITH OWNER-ACCEPTED DEFERRALS**, not every interaction passed. Logout/Back/private denial passed; natural hosted expiry unmeasured. Manual net/genuine Telegram/AI taps deferred. W01/W02 physical/actual AT remain unverified optional. Final48tests/lint/types PASS; unchanged app build/native/browser evidence retained. See PHASE_2_6_PRODUCTION_ACCEPTANCE.md. UX001–004 pending; Phase3 unstarted.
