@@ -35,6 +35,10 @@ if(process.argv.includes('--phase26-fixtures')){
   for(let i=0;i<21;i++)await value("select public.phase25_mutate($1,$2,'lend',$3::jsonb) as v",[owner,'phase26-debt-fixture-'+i,JSON.stringify({date:today,amount:'1',description:'Phase26Directory debt '+i,person})]);
 }
 }
+if(process.argv.includes('--phase261-categories')){
+ const {seedCategoryFixture}=await import('./phase261-category-fixture.mjs');
+ const evidence=await seedCategoryFixture(db,owner,today);await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/category-fixture.json',JSON.stringify(evidence,null,2));
+}
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";
 const jwtHead=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
@@ -152,7 +156,7 @@ async function run(){
   assert.equal((await fetch(app+"/api/phase25/history")).status,401);
   const get=async(path="/")=>{const r=await fetch(app+path,{headers:{cookie}});assert.equal(r.status,200);assert.match(r.headers.get("Cache-Control"),/no-store/u);return r.text();};
   if(visual){const home=await get('/?month='+visualData.month);assert.match(home,/Monthly flat share|Coffee and breakfast/u);assert.match(await get('/people'),/Flatmates/u);console.log('Visual preview ready: realistic isolated data only, no technical regression records. '+app+'/?month='+visualData.month);if(!process.argv.includes('--serve'))await stop();return;}
-  stage="dashboard";const home=await get();assert.match(home,/Synthetic smoke tea/u);assert.match(home,/local note search marker/u);assert.match(home,/Personal spending/u);
+  stage="dashboard";const home=await get();assert.match(home,process.argv.includes('--phase261-categories')?/vim\+scrubber/u:/Synthetic smoke tea/u);assert.match(home,process.argv.includes('--phase261-categories')?/Stage261 category fixture/u:/local note search marker/u);assert.match(home,/Personal spending/u);
   assert.match(await get("/transactions?q=local+note+search+marker"),/Synthetic smoke tea/u);
   const entryPage=await get('/add?kind=personal_add');assert.match(entryPage,process.argv.includes('--phase26-fixtures')?/Flat/u:/Rent &amp; Housing/u);
   stage="people";const people=await get("/people?tab=activity");assert.match(people,/People &amp; groups/u);assert.match(people,/shared smoke note/u);assert.match(people,/Shared ledger reconciled/u);

@@ -118,6 +118,20 @@ export class Telegram25 {
   }
   private async advance(source: string, ctx: Context, parent?: string): Promise<Message25> {
     let intent = ctx.intent;
+    if (intent.kind === "shared" && intent.categoryCheck) {
+      const label = intent.categoryCheck;
+      const [people, groups] = await Promise.all([this.directory<Person>("people", label), this.directory<Group>("groups", label)]);
+      if (!people.items.some(p => p.exact) && !groups.items.some(g => g.exact)) {
+        throw Error(`Clarify “${label}”: it resembles a category but has no exact saved contact or group match. Use an active category before split or | category, or save the intended contact explicitly. Nothing saved.`);
+      }
+    }
+    if (intent.kind === "shared" && intent.categoryTail) {
+      const label = intent.categoryTail;
+      const [people, groups] = await Promise.all([this.directory<Person>("people", label), this.directory<Group>("groups", label)]);
+      if (people.items.some(p => p.exact) || groups.items.some(g => g.exact)) {
+        throw Error(`“${label}” matches a category and a saved contact or group. Nothing saved. Put the category before split (900 dinner, Food split Rahul, Karan), or use | Food after the complete participant list to clarify.`);
+      }
+    }
     if (intent.kind === "shared" && !ctx.targetChecked && (intent.target || intent.groupCandidate)) {
       const name = intent.target ?? intent.groupCandidate!;
       const groups = (await this.directory<Group>("groups", name)).items.filter(g => g.exact);
@@ -152,7 +166,10 @@ export class Telegram25 {
       const payer = intent.payer === null ? null : person(intent.payer).id;
       if (new Set(ids).size !== ids.length || !ids.includes(null) || !ids.includes(payer)) throw Error("Choose unique participants including Me and the payer; aliases cannot duplicate a participant.");
       const shares = allocateShares(BigInt(intent.amount), intent.method, intent.participants.map(p => BigInt(p.value)));
-      const category = inferCategory(intent.description, await this.context());
+      const categories = await this.context();
+      const category = intent.category
+        ? categories.categories.find(c => !c.archived && c.id === intent.category!.id && c.name === intent.category!.name)
+        : inferCategory(intent.description, categories);
       if (!category) throw Error("Choose an active Other category before continuing.");
       guard.categories = [{ id: category.id, name: category.name }];
       if (ctx.group) guard.group = { id: ctx.group.id, name: ctx.group.name, members: ctx.group.members.map(p => p.id) };
@@ -469,12 +486,13 @@ export class Telegram25 {
             if (replay) reply = await this.render(replay, source);
             else if (active.status === "input") reply = this.say("An interaction is active. Use the offered buttons, /value TEXT, or /cancel. This message was not saved.");
             else {
-              const intent = parseFinancialIntent25(text, instant);
+              const context = await this.context();
+              const intent = parseFinancialIntent25(text, instant, context);
               if (intent) reply = !this.config.phase2 ? this.say("Phase 2 is disabled.") : intent.status !== "valid" ? intent.status==='ambiguous'&&/\bsplit\b/iu.test(extractNote(text).financial)
                 ? await this.flow(source,{kind:"nav",await_input:false,choices:["equal","exact","percent","weights"].map(method=>({key:method,label:method,command:"split_"+method}))},intent.message+"\nChoose a split method for an exact supported example; no entry has been saved.")
                 : this.say(intent.message) : intent.value.kind === "balance" ? await this.command(source,"balance",intent.value.person) : await this.advance(source, { intent: intent.value, resolved: {}, new_people: [] });
               else {
-                const items = parsePersonalInput(text, instant, await this.context());
+                const items = parsePersonalInput(text, instant, context);
                 if (items.status !== "valid") reply=this.say(items.message);
                 else {
                   const preview=personalPreview(items.value);

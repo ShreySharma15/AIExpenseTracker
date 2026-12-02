@@ -29,3 +29,5 @@ Local-only authorized work; none deployed. UX001–004 above remain pending prod
 |UX-009|Contacts-first People order/default|Stage7 pending; current order/default intentionally unchanged|
 
 See ../PHASE_2_6_1_PROGRESS.md, ../PHASE_2_6_1_REQUIREMENTS_MATRIX.md and ../PHASE_2_6_1_PERFORMANCE.md. No Phase3, production migrations/push/deployment or billing authorized.
+
+Phase261 UX001: implemented and verified locally (explicit shared categories/directory clarification, all methods/legacy/notes, zero AI); not deployed. Stage2 evidence/checkpoint in PHASE_2_6_1_PROGRESS.md.

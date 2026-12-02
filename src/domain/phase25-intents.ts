@@ -1,5 +1,5 @@
 import { isCalendarDate, localDate } from "./dates.ts";
-import { normalizeLabel } from "./categories.ts";
+import { categoryMatches, defaultCategoryContext, normalizeLabel, resemblesCategory, type CategoryContext } from "./categories.ts";
 import { parseGroupedMoney, type ParseResult } from "./expense-parser.ts";
 import { extractNote, splitOutsideQuotes } from "./notes.ts";
 import { parsePhase2Text } from "./phase2-text.ts";
@@ -9,6 +9,7 @@ import { assertINRClause } from "./currency.ts";
 export type SplitIntent = {
   kind: "shared"; date: string; amount: string; description: string; note: string | null; payer: string | null;
   method: SplitMethod; participants: { name: string | null; value: string }[]; target?: string; count?: number; groupCandidate?: string;
+  category?: { id: string; name: string }; categoryTail?: string; categoryCheck?: string;
 };
 export type DebtIntent = { kind: "lend" | "borrow" | "receive" | "repay"; date: string; person: string; amount: string; note: string | null };
 export type FinancialIntent = SplitIntent | DebtIntent | { kind: "settle" | "balance"; person: string; note: string | null };
@@ -55,15 +56,63 @@ function allocations(text: string, method: SplitMethod) {
   });
 }
 
-export function parseFinancialIntent25(input: string, instant: Date): ParseResult<FinancialIntent> | null {
+/** Extract only exact active categories. Trailing name collisions require directory clarification. */
+function sharedCategory(text: string, context: CategoryContext) {
+  let financial = text;
+  let selected: SplitIntent["category"], categoryTail: string | undefined, categoryCheck: string | undefined;
+  const choose = (label: string, required: boolean, mayBeName = false) => {
+    const matches = categoryMatches(label, context);
+    if (matches.length === 1) {
+      if (selected) throw Error("Choose one explicit shared category.");
+      selected = { id: matches[0].id, name: matches[0].name };
+      return true;
+    }
+    const suspicious = resemblesCategory(label, context)
+      || context.categories.some(c => c.archived && [c.name, ...c.aliases].some(n => normalizeLabel(n) === normalizeLabel(label)));
+    if (mayBeName && matches.length === 0 && suspicious) { categoryCheck = label; return false; }
+    if (required || matches.length > 1 || suspicious) {
+      throw Error("Clarify the shared category; choose one active category name or alias.");
+    }
+    return false;
+  };
+  const pipe = financial.split("|");
+  if (pipe.length > 1) {
+    if (pipe.length !== 2) throw Error("For a shared expense use one | category, then an optional : note.");
+    choose(pipe[1].trim(), true); financial = pipe[0].trim();
+  }
+  const marker = /\s+split\s+/iu.exec(financial);
+  if (marker) {
+    const before = financial.slice(0, marker.index), comma = before.lastIndexOf(",");
+    if (comma >= 0 && choose(before.slice(comma + 1).trim(), false)) {
+      financial = before.slice(0, comma).trim() + financial.slice(marker.index);
+    }
+    const last = financial.lastIndexOf(",");
+    const splitAt = /\s+split\s+/iu.exec(financial)!.index;
+    // An explicit pipe/before-split category makes every tail token a participant.
+    if (last > splitAt && !selected) {
+      const label = financial.slice(last + 1).trim();
+      // A complete allocation belongs to the explicit method, even if its
+      // name/value happens to match a saved category (for example Food 1).
+      const allocation = /\bsplit\s+(?:exact|percent|weights)\s/iu.test(financial)
+        && /^.+\s+₹?\s*\d[\d,]*(?:\.\d+)?%?$/u.test(label);
+      if (!allocation && choose(label, false, true)) { categoryTail = label; financial = financial.slice(0, last).trim(); }
+    }
+  }
+  return { financial, ...(selected ? { category: selected } : {}), ...(categoryTail ? { categoryTail } : {}), ...(categoryCheck ? { categoryCheck } : {}) };
+}
+
+export function parseFinancialIntent25(input: string, instant: Date, context: CategoryContext = defaultCategoryContext): ParseResult<FinancialIntent> | null {
   try {
     if(input.trim().startsWith('/'))return null;
     const pieces=splitOutsideQuotes(input,c=>c===';'||c==='\n');
     if(pieces.length>1){
-      if(pieces.some(piece=>parseFinancialIntent25(piece,instant)!==null))throw Error('Send one split or debt action at a time.');
+      if(pieces.some(piece=>parseFinancialIntent25(piece,instant,context)!==null))throw Error('Send one split or debt action at a time.');
       return null;
     }
-    const { financial, note } = extractNote(input.trim());
+    const extracted = extractNote(input.trim());
+    const note = extracted.note;
+    const categoryInfo = /\bsplit\b/iu.test(extracted.financial) ? sharedCategory(extracted.financial, context) : { financial: extracted.financial };
+    const { financial, ...category } = categoryInfo;
     assertINRClause(financial);
     let text = financial, date = localDate(instant);
     const prefix = /^(today|yesterday|\d{4}-\d{2}-\d{2})\s+/iu.exec(text);
@@ -84,7 +133,7 @@ export function parseFinancialIntent25(input: string, instant: Date): ParseResul
     try { legacy = parsePhase2Text(financial, instant); }
     catch { /* Try the approved shortcut grammars, never the personal route. */ }
     if (legacy) {
-        const converted: FinancialIntent = legacy.kind === "shared" ? { ...legacy, amount: legacy.amount.toString(), note, method: "equal",
+        const converted: FinancialIntent = legacy.kind === "shared" ? { ...legacy, ...category, amount: legacy.amount.toString(), note, method: "equal",
           participants: legacy.participants.map(name => ({ name, value: "1" })) }
           : { ...legacy, amount: legacy.amount.toString(), note };
         return { status: "valid", value: validate(converted) };
@@ -110,17 +159,17 @@ export function parseFinancialIntent25(input: string, instant: Date): ParseResul
       const methodPrefix = /^(exact|percent|weights)\s+/iu.exec(tail);
       if (methodPrefix) {
         const method = methodPrefix[1].toLowerCase() as "exact" | "percent" | "weights";
-        return { status: "valid", value: validate({ kind: "shared", date, amount, description, note, payer, method,
+        return { status: "valid", value: validate({ kind: "shared", ...category, date, amount, description, note, payer, method,
           participants: allocations(tail.slice(methodPrefix[0].length), method) }) };
       }
       const countPrefix = /^(\d{1,2})\s+with\s+/iu.exec(tail);
       let count: number | undefined;
       if (countPrefix) { count = Number(countPrefix[1]); tail = tail.slice(countPrefix[0].length); }
       const list = names(tail).map(personName);
-      if (list.length === 1 && list[0] !== null) return { status: "valid", value: validate({ kind: "shared", date, amount, description, note, payer,
+      if (list.length === 1 && list[0] !== null) return { status: "valid", value: validate({ kind: "shared", ...category, date, amount, description, note, payer,
         method: "equal", participants: [], target: list[0], ...(count === undefined ? {} : { count }) }) };
       if (!list.includes(null)) list.unshift(null);
-      return { status: "valid", value: validate({ kind: "shared", date, amount, description, note, payer, method: "equal",
+      return { status: "valid", value: validate({ kind: "shared", ...category, date, amount, description, note, payer, method: "equal",
         participants: list.map(name => ({ name, value: "1" })), ...(tail.length <= 80 ? { groupCandidate: tail } : {}), ...(count === undefined ? {} : { count }) }) };
     }
     const exact = new RegExp("^" + money + "\\s+([^,]+),\\s*(.+)$", "iu").exec(text);

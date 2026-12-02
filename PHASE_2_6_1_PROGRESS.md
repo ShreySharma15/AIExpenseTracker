@@ -8,9 +8,9 @@ December2,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest mai
 
 | Stage | Status | Checkpoint |
 |---|---|---|
-|1 Performance | COMPLETE LOCAL; hosted/device timing limitations retained | next Stage1 checkpoint |
-|2 Telegram categories | IN PROGRESS: investigation follows Stage1 checkpoint | pending |
-|3 Shared edit | PENDING stage2 gate | pending |
+|1 Performance | COMPLETE LOCAL; hosted/device timing limitations retained | 6674f80 |
+|2 Telegram categories | COMPLETE LOCAL; final audit recheck scope recorded below | next Stage2 checkpoint |
+|3 Shared edit | NEXT: begin investigation after Stage2 commit | pending |
 |4 Shared visibility | PENDING stage3 gate | pending |
 |5 Repayment allocation buttons | PENDING stage4 gate | pending |
 |6 Settlement shortcuts | PENDING stage5 gate | pending |
@@ -26,7 +26,7 @@ Inspecting actual server request graph before selecting changes. Existing stashD
 
 ## Exact next steps
 
-Stage1 local gate passed. Record its checkpoint hash from git log, then investigate and implement Stage2 deterministic Telegram category grammar/resolution using actual saved category/group/contact contexts. Do not repeat completed performance/browser suites. No production changes/push/deployment. Stages3–7 follow sequentially.
+Stage1 checkpoint6674f80. Stage2 tests/build/browser/audit passed; save its checkpoint then implement Stage3 shared metadata/revision and safe replacement UX. Independent final recheck was interrupted by service usage limit, retried after user resumed; do not label it passed until received. No paid credits, production changes or push. Preserve strict stage gates and remaining4–7 pending.
 
 
 ## Stage1 measured baseline / chosen solution
@@ -77,3 +77,21 @@ Independent final review identified one accepted-discard edge case: same-month A
 ## Stage1 gate closed
 
 Independent mandatory findings all CLOSED by source/artifact review (not independently executed browser tests). Current source-bound default build thK13B-dYFwbuNS9RsKwa / SHA2569a9313d164258fd1d924027e953d72d1553de598028666e8ea85c6fad059a687; final16 navigation regressions PASS including same-range accepted metadata discard. Earlier unchanged financial14/layout48+System/reduced-motion/keyboard evidence retains its recorded build scope.48 automated regressions, lint, types, default build/technical HTTP smoke passed. Release audit PASS:254 tracked files,635 reachable history blobs/commits,23 actual client bundles; no configured secrets/credential patterns/personal emails found. Heuristic audit is not a guarantee. No schema/dependency/production change. Private hosted timing, region confirmation, real Android and before/after bundle/hydration timings remain unverified limitations, not claimed. Stage2 begins after checkpoint.
+
+
+## Stage2 investigation and proposed solution
+
+Stage1 checkpoint6674f80; latest lint rerun passed. Root cause: parseFinancialIntent25 has no category context/field and treats trailing category as participant; shared advance always inferCategory(description). Personal exact-category shorthand already works (retain regression). Add context-aware shared category extraction before grammar parsing, support before-split/trailing/explicit pipe category, preserve notes/legacy/payer/method. Resolve actual active category IDs/names; reject duplicate aliases/archived/typo categories. For a trailing category that is also an exact saved contact/group, ask explicit resubmission using category before split or pipe rather than silently removing participant. Continue existing group/contact explicit choices; never AI or historical rewrite. Tests use actual isolated RPCs and fake Telegram; no migration required.
+
+
+## Stage2 implementation and gate evidence
+
+Implemented optional explicit category ID/name in shared intents, dynamic active saved-category context, comma category before/after split and unambiguous pipe delimiter. Exact explicit beats inference/learning; notes, legacy equal/payer/all four methods preserved. Trailing exact contact/group/category collisions ask explicit correction before any write. Independent review found fuzzy-name compatibility regression (Rene vs rent); fixed by preserving suspicious tail and checking actual saved directory first, tested Rene/Foods and unknown foood clarification. Pipe/before-split category leaves the full remaining participant list intact. Category rename/archive after review refuses Save without write; replay Save saves once. No AI calls/history rewrite/migrations.
+
+Tests:50/50 full regressions passed before last focused candidate fix; final4 focused parser/legacy/actual Telegram tests, then final2 expanded tests (including stale category/rename/archive) PASS, types PASS. Current default isolated production build and technical HTTP smoke PASS. Actual fresh Chromium390/1440 shared detail, category/group/gross/personal amounts, geometry and axe scans0 violations PASS; evidence private/phase261/category-browser.json with build identity and screenshots stage2-category-detail-*.png. This is dashboard browser + separately mocked Telegram transport, not live Telegram UI. Lint final pending. Harness fixes: obligation column is paise (not amount_paise); explicit pipe keeps category-named participant; isolated fixture people IDs require explicit UUID; new26th fixture row correctly paginated old tea off Home, so dashboard smoke checks new row while note-search still checks tea. No defects or retries against production. Pending Stage2 final independent closure/audit/checkpoint; then Stage3 metadata edit investigation.
+
+
+Stage2 final review also caught allocation-role ambiguity: a category named Food1 could consume the complete final Food1 allocation in exact/weights grammar. Complete syntactic allocations now take priority before category lookup; actual saved Food+custom Food1 exact/weights/percent and three-way weight regressions PASS. Current rebuilt technical HTTP smoke and390/1440 detail/axe0 rechecks PASS. Final lint PASS; source build includes typecheck. Earlier50 full suite plus latest expanded2 focused tests passed in their recorded scopes. Source/history/client audit passed before final method classification refinement; final staged audit/checkpoint follows. No production changes.
+
+
+Stage2 final staged audit PASS258files/656reachable history blobs/commits/23clientbundles; final lint PASS. Final source build zFPt6hXCQt2MEKV8RMUJv/SHA256417e4455ba87f56f41f3fb5bb9f2c2cacaa8f4bf8774b6b2f3ba0051429a749e; browser evidence source-bound. Independent final recheck hit service usage limit; no credits purchased, reattempted after user resumed. Findings fixed and actual routing regressions pass; final reviewer closure still pending until received. No Stage2 migration.

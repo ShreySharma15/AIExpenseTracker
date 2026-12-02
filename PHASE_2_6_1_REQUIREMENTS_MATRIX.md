@@ -10,8 +10,8 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |P04|Navigation/search/filter/detail/forms/reports feedback and server-confirmed idempotent saves|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
 |P05|Freshness on focus/reconnect/mutation/revisit/refresh; no persistent cross-session private/offline-write cache|VERIFIED LOCAL: built16-navigation; earlier unchanged-scope14-financial/48-layout evidence; no hosted/device claim|
 |P06|Before/after timing + slow/failure/race/auth/browser/theme/reduced motion tests; Stage1 commit|VERIFIED LOCAL; checkpoint follows|
-|C01|Shared category before/after split, actual groups/payer/method/notes/legacy, aliases/renames/case/custom|PENDING|
-|C02|Ambiguous contact/category requires clarification; explicit wins;10 food: biscuit and batch regression; no AI/history rewrite|PENDING|
+|C01|Shared category before/after split, actual groups/payer/method/notes/legacy, aliases/renames/case/custom|VERIFIED LOCAL parser/real isolated Telegram RPCs and390/1440 dashboard detail|
+|C02|Ambiguous contact/category requires clarification; explicit wins;10 food: biscuit and batch regression; no AI/history rewrite|VERIFIED LOCAL: saved Rene/Foods preserved, category contact collision asks clarification, stale category no-write; zero AI|
 |E01|Accessible shared metadata edit description/category/date/note/applicable coverage with audit/atomic stale guard; no obligation/cash change|PENDING|
 |E02|Financial replacement amount/payer/participants/group/method/allocations; dependencies restrict unsafe edit; original/proposed/impact review|PENDING|
 |E03|Consistent Home/activity/Insights/reports/exports; all methods/auth/rollback/concurrent/settled tests|PENDING|
