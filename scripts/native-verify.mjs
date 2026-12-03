@@ -8,7 +8,7 @@ import {encryptBackup,decryptBackup} from '../src/server/exports/encryption.ts';
 const restoredStamp=process.argv[2]==='--restored'?process.argv[3]:null;
 assert.ok(process.argv.length===2||process.argv.length===4&&/^\d{8}T\d{6}Z$/u.test(restoredStamp??''),'Use no arguments or --restored YYYYMMDDTHHMMSSZ');
 const restoredInfo=restoredStamp?JSON.parse(await readFile(resolve('private/production-recovery/'+restoredStamp+'/restore-evidence.json'),'utf8')):null;
-if(restoredInfo)assert.match(restoredInfo.target,new RegExp('^phase(?:25|26)_production_restore_'+restoredStamp.toLowerCase()+'$','u'));
+if(restoredInfo)assert.match(restoredInfo.target,new RegExp('^phase(?:25|26|26_1)_production_restore_'+restoredStamp.toLowerCase()+'$','u'));
 const bin=resolve('private/postgresql17/pgsql/bin'),stamp=Date.now().toString(36),source='phase25_synthetic_source_'+stamp,target=restoredInfo?restoredInfo.target:'phase25_synthetic_target_'+stamp;
 const folder=resolve('private/native-drills/'+stamp);await mkdir(folder,{recursive:true});
 const env={...process.env,PGPASSFILE:resolve('private/native-pg17/pgpass.conf'),PGSERVICE:'',PGDATABASE:'',PGHOST:'127.0.0.1',PGPORT:'55432',PGUSER:'expense_local_admin',PGPASSWORD:'',PGSSLMODE:'disable',PGCLIENTENCODING:'UTF8',PGAPPNAME:'phase25-isolated-verification',PGOPTIONS:'-c statement_timeout=20000 -c lock_timeout=12000'};

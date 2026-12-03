@@ -8,19 +8,20 @@ import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {encryptBackup,decryptBackup} from '../src/server/exports/encryption.ts';
 const bin=resolve('private/postgresql17/pgsql/bin');
 const mode=process.argv[2],stamp=process.argv[3];
-const phase26=process.argv.includes('--phase26');
+const phase261=process.argv.includes('--phase261'),phase26=phase261||process.argv.includes('--phase26');
+const releasePhase=phase261?'26_1':phase26?'26':'25';
 assert.ok(['capture','restore','verify'].includes(mode)&&/^\d{8}T\d{6}Z$/u.test(stamp??''),'Use capture|restore|verify YYYYMMDDTHHMMSSZ');
-const folder=resolve('private/production-recovery/'+stamp),archive=resolve('backups/pre-phase'+(phase26?'26':'25')+'-'+stamp+'.dump.enc');
+const folder=resolve('private/production-recovery/'+stamp),archive=resolve('backups/pre-phase'+releasePhase+'-'+stamp+'.dump.enc');
 const keyFolder=join(process.env.LOCALAPPDATA,'ExpenseTrackerRecoveryKeys',stamp),keyPath=join(keyFolder,'archive.key'),copyPath=join(keyFolder,'verified-copy.key');
-const env={...process.env,PGSERVICEFILE:resolve('private/pg_service.conf'),PGPASSFILE:resolve('private/pgpass.conf'),PGAPPNAME:'expense-read-only-backup',PGOPTIONS:'-c default_transaction_read_only=on -c statement_timeout=60000 -c lock_timeout=10000'};
+const env={...process.env,PGSERVICEFILE:resolve('private/pg_service.conf'),PGPASSFILE:resolve('private/pgpass.conf'),PGAPPNAME:'expense-read-only-backup',PGCLIENTENCODING:'UTF8',PGOPTIONS:'-c default_transaction_read_only=on -c statement_timeout=60000 -c lock_timeout=10000'};
 for(const key of ['PGPASSWORD','PGSERVICE','PGDATABASE','PGHOST','PGPORT','PGUSER'])delete env[key];
 const localEnv={...env,PGPASSFILE:resolve('private/native-pg17/pgpass.conf'),PGAPPNAME:'expense-isolated-restoration',PGOPTIONS:'-c statement_timeout=60000 -c lock_timeout=15000'};
-const target='phase'+(phase26?'26':'25')+'_production_restore_'+stamp.toLowerCase(),local=db=>['-h','127.0.0.1','-p','55432','-U','expense_local_admin','-d',db];
+const target='phase'+releasePhase+'_production_restore_'+stamp.toLowerCase(),local=db=>['-h','127.0.0.1','-p','55432','-U','expense_local_admin','-d',db];
 const q=v=>"'"+String(v).replaceAll("'","''")+"'",ident=v=>'"'+String(v).replaceAll('"','""')+'"';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 let stage='initialization';
 function run(name,args,input,settings=localEnv){return new Promise((resolve,reject)=>{
-  const child=spawn(join(bin,name+'.exe'),args,{env:settings,windowsHide:true,stdio:['pipe','pipe','pipe']});let out='',err='';
+  const child=spawn(join(bin,name+'.exe'),args,{env:settings,windowsHide:true,stdio:['pipe','pipe','pipe']});let out='',err='';child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
   child.stdout.on('data',v=>{out+=v;if(out.length>256*1024*1024)child.kill();});child.stderr.on('data',v=>err+=v);
   child.once('error',()=>reject(Error('tool-start')));child.once('close',code=>code===0?resolve(out.trim()):reject(Object.assign(Error('native-tool'),{state:/ERROR:\s*([A-Z0-9]{5})/u.exec(err)?.[1]??'not-reported'})));
   child.stdin.end(input??'');
@@ -29,7 +30,7 @@ const sql=(db,body)=>run('psql',['-X','-w','-qAt','-v','ON_ERROR_STOP=1','-v','V
 const json=async(query,body)=>JSON.parse(await query(body));
 async function restricted(file,bytes){await mkdir(resolve(file,'..'),{recursive:true});await writeFile(file,bytes,{flag:'wx',mode:0o600});if(process.platform==='win32'){const user=execFileSync('whoami',[],{encoding:'utf8',windowsHide:true}).trim();execFileSync('icacls',[file,'/inheritance:r','/grant:r',user+':(F)'],{stdio:'pipe',windowsHide:true});}}
 function sourceSession(){
-  const child=spawn(join(bin,'psql.exe'),['-X','-w','-qAt','-v','ON_ERROR_STOP=1','-v','VERBOSITY=sqlstate','--dbname=service=expensetracker_source'],{env,windowsHide:true,stdio:['pipe','pipe','pipe']});let output='',pending,closed=false;
+  const child=spawn(join(bin,'psql.exe'),['-X','-w','-qAt','-v','ON_ERROR_STOP=1','-v','VERBOSITY=sqlstate','--dbname=service=expensetracker_source'],{env,windowsHide:true,stdio:['pipe','pipe','pipe']});let output='',pending,closed=false;child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
   child.stdout.on('data',v=>{output+=v;if(pending&&output.includes(pending.marker)){const body=output.slice(0,output.indexOf(pending.marker)).trim();output=output.slice(output.indexOf(pending.marker)+pending.marker.length).trimStart();const done=pending;pending=null;done.resolve(body);}});
   child.stderr.on('data',()=>{});child.on('error',()=>{closed=true;pending?.reject(Error('source-start'));});child.on('close',code=>{closed=true;pending?.reject(Error('source-connection-'+code));});
   return {query:body=>new Promise((resolve,reject)=>{assert.ok(!pending&&!closed,'Source connection unavailable');const marker='DONE_'+randomUUID().replaceAll('-','');pending={marker,resolve,reject};child.stdin.write(body+'\n\\echo '+marker+'\n');}),close:()=>{if(!closed)child.stdin.end('rollback;\n\\q\n');}};
@@ -78,7 +79,8 @@ async function main(){
       snapshot=await json(session.query,`select jsonb_build_object('id',pg_export_snapshot(),'capturedAt',clock_timestamp(),'major',current_setting('server_version_num')::int/10000,'readOnly',current_setting('transaction_read_only'),'fingerprintAlgorithm','jsonb-text-UTC-byte-C-v1')::text;`);assert.equal(snapshot.major,17);assert.equal(snapshot.readOnly,'on');assert.match(snapshot.id,/^[0-9A-F-]+$/u);
       stage='snapshot inventory';const inventory=await json(session.query,inventorySql);
       assert.equal(inventory.relations.some(r=>r.name==='phase25_actions'),phase26,'Unexpected source schema: stop');
-      assert.ok(!inventory.relations.some(r=>r.name==='phase26_web_reviews'),'Unexpected already-upgraded source: stop');
+      assert.equal(inventory.relations.some(r=>r.name==='phase26_web_reviews'),phase261,'Unexpected source baseline: stop');
+      if(phase261){assert.ok(!inventory.columns.some(c=>c.table==='phase2_events'&&c.name==='coverage'),'018 already applied; stop');assert.ok(!inventory.functions.some(f=>f.signature.startsWith('phase261_capture_shared(')),'018 helper already applied; stop');}
       const owners=await json(session.query,"select coalesce(jsonb_agg(id order by id),'[]')::text from auth.users;");
       const roles=await json(session.query,"select jsonb_agg(rolname order by rolname)::text from pg_roles where rolname !~ '^pg_';");
       const extensions=await json(session.query,"select jsonb_agg(jsonb_build_object('name',extname,'version',extversion) order by extname)::text from pg_extension;");
@@ -105,10 +107,11 @@ async function main(){
   stage='restored catalog';const restored=await json(body=>sql(target,body),inventorySql);await writeFile(join(folder,'restored-catalog.enc'),encryptBackup(Buffer.from(JSON.stringify(restored)),key));
   const catalog={};for(const name of Object.keys(capture.inventory)){try{assert.deepEqual(normalize(restored[name]),normalize(capture.inventory[name]));catalog[name]='equivalent (explicit owner/grantor mapping, ACL order/default equivalence, phase2_postings cosmetic text alias)';}catch{catalog[name]='DIFFERENT: inspect encrypted catalogs';}}assert.ok(Object.values(catalog).every(v=>!v.startsWith('DIFFERENT')),'Catalog difference; inspect privately before proceeding');
   stage='restored roles and reconciliation';await verifyRoles(capture.owners);
-  stage='isolated pending migrations';const files=(await readdir('supabase/migrations')).filter(f=>f>=(phase26?'202611300014':'202611290010')&&f<(phase26?'202612010018':'202611300014')&&f.endsWith('.sql')).sort();assert.equal(files.length,4);for(const file of files)await sql(target,await readFile('supabase/migrations/'+file,'utf8'));
+  if(phase261&&mode==='restore'){stage='immutable isolated pre-upgrade baseline';await sql('postgres',`create database ${ident('phase26_1_baseline_'+stamp.toLowerCase())} template ${ident(target)};`);}
+  stage='isolated pending migrations';const files=(await readdir('supabase/migrations')).filter(f=>f>=(phase261?'202612020018':phase26?'202611300014':'202611290010')&&f<(phase261?'202612030020':phase26?'202612010018':'202611300014')&&f.endsWith('.sql')).sort();assert.equal(files.length,phase261?2:4);for(const file of files)await sql(target,await readFile('supabase/migrations/'+file,'utf8'));
   stage='original financial and quota preservation';assert.deepEqual(await fingerprints(body=>sql(target,body),capture.inventory),capture.original);await verifyRoles(capture.owners);await sql(target,await readFile('supabase/ops/verify-phase25.sql','utf8'));
   stage='post-upgrade private grants';await assert.rejects(sql(target,'set role authenticated;select * from public.phase25_actions;'));assert.equal(await sql(target,"select bool_and(relrowsecurity) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r';"),'t');
-  await restricted(join(folder,'restore-evidence.json'),JSON.stringify({capturedAt:evidence.capturedAt,verifiedAt:new Date().toISOString(),target,identity,encryptedSHA256:evidence.encryptedSHA256,sourceSchema:phase26?'001–013':'001–009',localMigrations:files,catalog,exactOriginalTableAndViewFingerprints:true,quotaPreserved:true,ownerReconciliation:true,nonSuperuserDenial:true,allPublicTablesRLS:true,exclusions:evidence.exclusions,independentConcurrency:'PENDING on restored catalog'},null,2));
+  await restricted(join(folder,'restore-evidence.json'),JSON.stringify({capturedAt:evidence.capturedAt,verifiedAt:new Date().toISOString(),target,identity,encryptedSHA256:evidence.encryptedSHA256,sourceSchema:phase261?'001–017':phase26?'001–013':'001–009',localMigrations:files,catalog,exactOriginalTableAndViewFingerprints:true,quotaPreserved:true,ownerReconciliation:true,nonSuperuserDenial:true,allPublicTablesRLS:true,exclusions:evidence.exclusions,independentConcurrency:'PENDING on restored catalog'},null,2));
   for(const file of [plain,toc])await unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});console.log('PASS isolated production public-schema restore, exact original tables/views/catalog, real role denial and reconciliation, pending migration preservation. Plaintext removed.');
 }
 main().catch(error=>{console.error('Recovery stopped safely at '+stage+'; code='+(error.state??error.code??'not-reported')+'. Private diagnostics only; no automatic retry.');process.exitCode=1;});
