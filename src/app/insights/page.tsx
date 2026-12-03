@@ -362,7 +362,7 @@ export default async function Insights({
                 )}
               </nav>
             )}
-            <Link href="/people" className="text-link">
+            <Link href="/people?tab=groups" className="text-link">
               All groups →
             </Link>
           </section>

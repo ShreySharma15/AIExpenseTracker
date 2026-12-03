@@ -155,7 +155,7 @@ async function run(){
   const anonymous=await fetch(app,{redirect:"manual"});assert.equal(anonymous.status,307);assert.ok(anonymous.headers.get("location").endsWith("/login"));
   assert.equal((await fetch(app+"/api/phase25/history")).status,401);
   const get=async(path="/")=>{const r=await fetch(app+path,{headers:{cookie}});assert.equal(r.status,200);assert.match(r.headers.get("Cache-Control"),/no-store/u);return r.text();};
-  if(visual){const home=await get('/?month='+visualData.month);assert.match(home,/Monthly flat share|Coffee and breakfast/u);assert.match(await get('/people'),/Flatmates/u);console.log('Visual preview ready: realistic isolated data only, no technical regression records. '+app+'/?month='+visualData.month);if(!process.argv.includes('--serve'))await stop();return;}
+  if(visual){const home=await get('/?month='+visualData.month);assert.match(home,/Monthly flat share|Coffee and breakfast/u);assert.match(await get('/people?tab=groups'),/Flatmates/u);console.log('Visual preview ready: realistic isolated data only, no technical regression records. '+app+'/?month='+visualData.month);if(!process.argv.includes('--serve'))await stop();return;}
   stage="dashboard";const home=await get();assert.match(home,process.argv.includes('--phase261-categories')?/vim\+scrubber/u:/Synthetic smoke tea/u);assert.match(home,process.argv.includes('--phase261-categories')?/Stage261 category fixture/u:/local note search marker/u);assert.match(home,/Personal spending/u);
   assert.match(await get("/transactions?q=local+note+search+marker"),/Synthetic smoke tea/u);
   const entryPage=await get('/add?kind=personal_add');assert.match(entryPage,process.argv.includes('--phase26-fixtures')?/Flat/u:/Rent &amp; Housing/u);

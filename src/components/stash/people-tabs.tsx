@@ -7,7 +7,7 @@ export function PeopleTabs({tab,month}:{tab:string;month:string}){
  const selected=pending?requested:tab;
  return <div className="people-view-navigation">
   <nav className="page-tabs" aria-label="People views" data-pending={pending||undefined} aria-busy={pending}>
-   {["groups","contacts","activity"].map(t=><Link key={t} href={"/people?"+new URLSearchParams({tab:t,month})} aria-current={selected===t?"page":undefined}
+   {["contacts","groups","activity"].map(t=><Link key={t} href={"/people?"+new URLSearchParams({tab:t,month})} aria-current={selected===t?"page":undefined}
     onNavigate={event=>{event.preventDefault();setRequested(t);start(()=>router.push("/people?"+new URLSearchParams({tab:t,month}),{scroll:false}));}}>{t[0].toUpperCase()+t.slice(1)}</Link>)}
   </nav>
   {pending&&<small role="status" className="local-navigation-status">Loading {selected}…</small>}

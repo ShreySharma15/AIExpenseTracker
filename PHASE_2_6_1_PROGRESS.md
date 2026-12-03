@@ -13,12 +13,12 @@ December3,2026 (Asia/Kolkata). Branch codex/phase-2-6-1 from verified latest mai
 |3 Shared edit | COMPLETE LOCAL: metadata/history/replacement/recovery and gates passed | 409abda |
 |4 Shared visibility | COMPLETE LOCAL: same-ID/filters/status/browser gates passed | 428c614 |
 |5 Repayment allocation buttons | COMPLETE LOCAL: explicit allocation/replay/expiry/Unicode/races | 31b7d8c |
-|6 Settlement shortcuts | IN PROGRESS: relevant directions/full/custom and explicit proposals | pending |
-|7 Contacts-first | PENDING stage6 gate | pending |
+|6 Settlement shortcuts | COMPLETE LOCAL:61tests/build/HTTP/mobile-desktop and independent findings closed | b604e3e |
+|7 Contacts-first | COMPLETE LOCAL: default/order/group returns/filter/archive/pending/axe390,1440 verified | checkpoint follows |
 
 Completed: read complete authorized brief/current release/acceptance/UX backlog and architecture; clean main equals fetched origin/main9da198c; requested branch created. Previous Phase2.6 manual net/Telegram deferrals remain unpassed, not undone by this phase.
 
-Files created: implementation plan/progress/requirements matrix. Migrations:018 created, applied only to disposable isolated tests; NONE hosted. Commits: baseline9da198c; run git log for subsequent checkpoints. Tests: prior production48/native24/browser14 evidence only; new baseline pending. Known blockers: none; physical Android/private hosted performance access not established, will remain unverified if unavailable.
+Current files: per-stage source/test/scripts and documentation tracked in checkpoint commits; run git status for uncommitted Stage7 changes. Migrations018/019 created and tested ONLY in disposable PGlite/native synthetic databases; NONE hosted. Latest61 automated tests PASS before the final Stage7 group-link refinement; current lint/types/build/browser rerun pending. Final production-dependency audit zero vulnerabilities. Independent source review has no mandatory findings; latest Stage7 runtime, native rerun and final evidence reconciliation remain verification gates. Physical Android/AT/live Telegram/private hosted timing remain unverified. Historical entries below retain their original intermediate scope.
 
 ## Stage1 investigation
 
@@ -26,9 +26,7 @@ Inspecting actual server request graph before selecting changes. Existing stashD
 
 ## Exact next steps
 
-Stages1–5 checkpointed (6674f80,df45f46,409abda,428c614,31b7d8c). Finish Stage6 current fullsuite/lint/build/mobile-desktopcompatibility/audit/checkpoint; both independent parser/replay findings are fixed and4 focusedtests pass. Then Stage7 Contacts-first order/default and finalall-stage tests/native/browser/theme/performance/dependency/secret audits, realistic localpreview/release handoff. No production migration/deploy/push authority.018/019 remain pending hosted.
-
-Stages1–3 locally verified and checkpointed (read gitlog for Stage3 hash). Next: Stage4 investigation of compact shared indicators and same-record detail entry points; implement only missing requirements, verify browser/DB/filter consistency, document and checkpoint before Stage5. Migration018 is created and applied ONLY to disposable isolated test databases. No hosted/deploy/push authority. Stages5–7 remain pending; final all-stage preview/release gate not reached.
+Stages1–6 checkpointed through b604e3e. Finish Stage7 current source build/types/lint/mobile-desktop default/order/filter/archive/group return/pending tests and commit. Native first final run timed out creating its fresh synthetic database under simultaneous workload (57014); rerun unchanged after build completes. Then final current-source nav/financial/layout/themes/reduced-motion/performance evidence, full regressions if source changes, dependency/secret/client audits, realistic visual preview and release documentation. No production migration/deploy/push authority;018/019 pending hosted. No paid continuation. Independent final source review CLOSED all mandatory findings; actual Stage7 browser still pending.
 
 ## Stage1 measured baseline / chosen solution
 
@@ -153,3 +151,16 @@ Stage6 latest parser guard gate: 12/12 focused tests PASS plus types. Numeric-le
 Stage6 final gate update: lint and typecheck PASS. First full run59 passed/1 worker failed opening installed zod/locales/it.js with filesystem EPERM before that file's tests ran; approved isolated full rerun is running, not counted as a product failure or pass. First preview restart could not inspect the sandbox-hidden existing listener and stopped EADDRINUSE before build; approved process inspection identified only the existing loopback helper/Next child, which were stopped and rebuilt. No unrelated process/production target touched. Latest12 focused tests and independent18 parser probes PASS.
 
 Stage6 final current-source gate PASS:61/61 full regressions (approved retry after filesystem dependency-read EPERM), lint/types/default isolated production build and technicalHTTPsmoke,390/1440 canonical detail/axe0/geometry compatibility (private/phase261/stage6-final-compat-browser.json).12 focused and independent18 parser probes PASS; all mandatory Stage6 findings closed. No new migration (018/019 still pending hosted). Staged source/history/client audit and checkpoint follow; Stage7 starts only afterward.
+
+
+## Stage7 investigation and implementation
+
+Stage6 checkpoint b604e3e; staged audit268files/702history/24clientbundles PASS. Current PeopleTabs renders Groups first and PeoplePage defaults invalid/missing tab to Groups. Change only the tab order/default to Contacts and make new Group link explicitly select Groups; preserve tab-specific query/filter/archive/read plans and detail routes. Update isolated visual smoke expectation to request Groups explicitly rather than infer old default. Add actual mobile/desktop default/order/directlink/filter/archive/summary/pending tests before checkpoint. No migration, financial operation or production change.
+
+Stage7 independent P2 found group-specific All groups/Cancel/Insights links inheriting the new Contacts default; corrected explicit Groups destinations and implicit group-detail active tab, added actual click assertions. Reviewer then hit service usage limit; no paid credits or substitute independent-completion claim. Final comprehensive reviewer closure pending availability. Final61tests PASS before link refinement; final native first run stopped safely SQLSTATE57014 (statement timeout) under simultaneous build/tests; inspecting isolated evidence before rerun, no row values logged or production access.
+
+Native timeout localized to creating a fresh synthetic database (CREATE DATABASE checkpoint), before migrations/financial tests; prior29native evidence remains valid in its recorded scope, latest rerun not counted passed. Will rerun after build settles without changing SQL timeouts. Interrupted foreground preview no longer listening; starting only a hidden loopback helper with ignored PID/log metadata to survive session interruption.
+
+Independent final baseline9da→current SOURCE review completed: no mandatory source finding remains; independently reran parser/category/recovery/status probes, not DB/native/build/browser. Stage7 group-return source finding CLOSED; root-run browser remains required. Authoritative final runtime evidence and owner/device/hosted limitations will be in release document.
+
+Stage7 gate PASS: current default isolated production build/HTTPsmoke/lint/types; actual390Light/1440Dark default/order/explicit routes/details/filters/archive/unchanged summary/pending feedback/groupAllgroups/Cancel/Insights click-through andaxe0/nooverflow. Evidence private/phase261/people-browser.json, source9789ea216f0c2485d60a23772a92bccf9fd9b279419eaeb3dabb31ec7edcb464. Two harness issues fixed: hidden mobile panel must be expanded before role query, desktop boolean open attribute must be tested as property (empty string is true). No application defect inferred from harness timeouts. Final independent source P2 group links CLOSED; no mandatory source finding. Stage7 audit/checkpoint follows. Final native retry found stopped local cluster after interruption; restarting existing isolated cluster now performing its own safe crash recovery, no hosted target. All-stage final verification/release/realistic preview remain in progress.

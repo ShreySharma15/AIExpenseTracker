@@ -84,9 +84,9 @@ export default async function PeoplePage({
   const range = stashRange(query),
     tab =
       typeof query.tab === "string" &&
-      ["groups", "contacts", "activity"].includes(query.tab)
+      ["contacts", "groups", "activity"].includes(query.tab)
         ? query.tab
-        : "groups";
+        : groupId || query.new === "group" ? "groups" : "contacts";
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "",
     page =
       typeof query.page === "string" && /^\d{1,4}$/u.test(query.page)
@@ -320,7 +320,7 @@ export default async function PeoplePage({
             <Plus size={17} />
             Contact
           </Link>
-          <Link className="primary" href="/people?new=group">
+          <Link className="primary" href="/people?tab=groups&new=group">
             <Plus size={17} />
             Group
           </Link>
@@ -387,7 +387,7 @@ export default async function PeoplePage({
         <section className="card personal-entry">
           <header className="section-heading">
             <h2>Create reusable group</h2>
-            <Link className="text-link" href="/people">
+            <Link className="text-link" href="/people?tab=groups">
               Cancel
             </Link>
           </header>
@@ -528,7 +528,7 @@ export default async function PeoplePage({
                 </small>
               </div>
             </div>
-            <Link className="text-link" href="/people">
+            <Link className="text-link" href="/people?tab=groups">
               All groups
             </Link>
           </header>
