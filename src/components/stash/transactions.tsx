@@ -1,8 +1,9 @@
 import Link from "@/components/stash/pending-link";
-import { ChevronRight, ArrowDownLeft, ArrowUpRight, Users } from "lucide-react";
+import { ChevronRight, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { dayLabel, transactionNames, type Entry } from "@/domain/stash";
 import { Money } from "./preferences";
 import { CategoryIcon } from "./category-icon";
+import { TransactionMetadata } from "./transaction-metadata";
 export function Transactions({
   entries,
   today,
@@ -85,14 +86,16 @@ export function Transactions({
                   )}
                   <div className="transaction-copy">
                     <strong>{row.description}</strong>
-                    <small>
-                      {row.kind==='shared'&&<span className="shared-inline"><Users size={12} aria-hidden="true" /> Shared · </span>}
-                      {row.current_category ??
+                    <TransactionMetadata
+                      shared={row.kind === "shared"}
+                      category={
+                        row.current_category ??
                         row.category ??
-                        transactionNames[row.kind]}
-                      {row.group_name ? " · " + row.group_name : ""}
-                      {row.voided ? " · Voided" : ""}
-                    </small>
+                        transactionNames[row.kind]
+                      }
+                      group={row.group_name}
+                      voided={row.voided}
+                    />
                     {row.note && <p className="note-preview">{row.note}</p>}
                   </div>
                   <div className="transaction-amount">

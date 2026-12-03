@@ -32,6 +32,7 @@ import { usePreferences } from "./preferences";
 import { DialogViewport } from "./dialog-viewport";
 import { useDiscardGuard, hasUnsavedChanges } from "./use-discard-guard";
 import { QueryForm } from "./query-form";
+import { NavigationPending } from "./navigation-pending";
 
 const destinations = [
   ["/", "Home", House],
@@ -70,8 +71,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { hidden, setHidden } = usePreferences();
   const [collapsed, setCollapsed] = useState(false);
   const [online, setOnline] = useState(true);
-  const [refreshing,startRefresh]=useTransition();
-  const [freshness,setFreshness]=useState("");
+  const [refreshing, startRefresh] = useTransition();
+  const [freshness, setFreshness] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -88,7 +89,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     if (pathname === "/login") return;
     let disposed = false,
       timer: ReturnType<typeof setTimeout> | undefined;
-    let checking=false,wantsRefresh=false;
+    let checking = false,
+      wantsRefresh = false;
     const hide = () => {
       const root = document.querySelector<HTMLElement>(".stash-shell");
       if (root) root.style.visibility = "hidden";
@@ -99,11 +101,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         window.location.reload();
       }
     };
-    async function verify(refresh=false) {
+    async function verify(refresh = false) {
       wantsRefresh ||= refresh;
       if (document.visibilityState !== "visible") return;
-      if(checking)return;
-      checking=true;
+      if (checking) return;
+      checking = true;
       try {
         const response = await fetch("/api/stash/session", {
           cache: "no-store",
@@ -114,7 +116,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
           window.location.replace("/login?expired=1");
           return;
         }
-        if(!response.ok){if(wantsRefresh)setFreshness("Refresh unavailable. Check your connection and retry.");return;}
+        if (!response.ok) {
+          if (wantsRefresh)
+            setFreshness(
+              "Refresh unavailable. Check your connection and retry.",
+            );
+          return;
+        }
         if (response.ok) {
           const session = await response.json();
           if (typeof session.expires_at === "number") {
@@ -130,27 +138,36 @@ export function Shell({ children }: { children: React.ReactNode }) {
               ),
             );
           }
-          if(wantsRefresh){
-            if(hasUnsavedChanges()){setFreshness("Finish or discard your changes before refreshing.");return;}
-            setFreshness("");startRefresh(()=>router.refresh());
+          if (wantsRefresh) {
+            if (hasUnsavedChanges()) {
+              setFreshness("Finish or discard your changes before refreshing.");
+              return;
+            }
+            setFreshness("");
+            startRefresh(() => router.refresh());
           }
         }
       } catch {
         /* Offline is displayed separately; never retry a financial write. */
-        if(wantsRefresh&&!disposed)setFreshness("Could not refresh. Check your connection and retry.");
-      }finally{
-        checking=false;wantsRefresh=false;
+        if (wantsRefresh && !disposed)
+          setFreshness("Could not refresh. Check your connection and retry.");
+      } finally {
+        checking = false;
+        wantsRefresh = false;
       }
     }
     const focus = () => void verify(true);
-    const explicit = () => {setFreshness("Checking session…");void verify(true);};
+    const explicit = () => {
+      setFreshness("Checking session…");
+      void verify(true);
+    };
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", pageShow);
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
-    window.addEventListener("online",focus);
-    window.addEventListener("popstate",focus);
-    window.addEventListener("stash-refresh",explicit);
+    window.addEventListener("online", focus);
+    window.addEventListener("popstate", focus);
+    window.addEventListener("stash-refresh", explicit);
     void verify();
     return () => {
       disposed = true;
@@ -159,11 +176,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pageshow", pageShow);
       window.removeEventListener("focus", focus);
       document.removeEventListener("visibilitychange", focus);
-      window.removeEventListener("online",focus);
-      window.removeEventListener("popstate",focus);
-      window.removeEventListener("stash-refresh",explicit);
+      window.removeEventListener("online", focus);
+      window.removeEventListener("popstate", focus);
+      window.removeEventListener("stash-refresh", explicit);
     };
-  }, [pathname,router]);
+  }, [pathname, router]);
   function openAdd() {
     opener.current = document.activeElement as HTMLElement;
     dialog.current?.showModal();
@@ -173,7 +190,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     opener.current?.focus();
   }
   if (pathname === "/login") return children;
-  const title = destinations.find(([url]) => url === pathname)?.[1] ?? "Stash";
+  const destinationPath =
+    pathname === "/notifications" ? "/settings" : pathname;
+  const title =
+    pathname === "/notifications"
+      ? "Notifications"
+      : (destinations.find(([url]) => url === pathname)?.[1] ?? "Stash");
   return (
     <div className={`stash-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       <DialogViewport />
@@ -204,8 +226,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={url}
               href={url}
               title={collapsed ? label : undefined}
-              className={`nav-link ${pathname === url ? "selected" : ""}`}
-              aria-current={pathname === url ? "page" : undefined}
+              className={`nav-link ${destinationPath === url ? "selected" : ""}`}
+              aria-current={destinationPath === url ? "page" : undefined}
             >
               <Icon aria-hidden="true" size={21} />
               <span>{label}</span>
@@ -242,8 +264,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               maxLength={80}
             />
           </QueryForm>
-          <button className="icon-button" aria-label="Refresh current page" aria-busy={refreshing} disabled={!online||refreshing} onClick={()=>window.dispatchEvent(new Event("stash-refresh"))}>
-            <RefreshCw size={19}/>
+          <button
+            className="icon-button"
+            aria-label="Refresh current page"
+            aria-busy={refreshing}
+            disabled={!online || refreshing}
+            onClick={() => window.dispatchEvent(new Event("stash-refresh"))}
+          >
+            <RefreshCw size={19} />
           </button>
           <button
             className="icon-button"
@@ -265,7 +293,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             Add transaction
           </button>
         </header>
-        {(freshness||refreshing)&&<div className="freshness-controls" role="status">{refreshing?"Refreshing current ledger…":freshness}</div>}
+        {(freshness || refreshing) && (
+          <div className="freshness-controls" role="status">
+            {refreshing ? "Refreshing current ledger…" : freshness}
+          </div>
+        )}
         {!online && (
           <div className="offline-banner" role="status">
             You’re offline. Financial changes need an internet connection.{" "}
@@ -273,7 +305,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <div id="main-content" className="page-content" tabIndex={-1}>
-          {children}
+          <NavigationPending>{children}</NavigationPending>
         </div>
       </div>
       <nav className="mobile-nav" aria-label="Mobile navigation">
@@ -283,7 +315,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link
               key={url}
               href={url}
-              aria-current={pathname === url ? "page" : undefined}
+              aria-current={destinationPath === url ? "page" : undefined}
             >
               <Icon aria-hidden="true" size={21} />
               <span>{label}</span>
@@ -305,7 +337,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Link>
         <Link
           href="/settings"
-          aria-current={pathname === "/settings" ? "page" : undefined}
+          aria-current={destinationPath === "/settings" ? "page" : undefined}
         >
           <Settings aria-hidden="true" size={21} />
           <span>Profile</span>

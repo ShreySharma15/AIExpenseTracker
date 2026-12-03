@@ -25,11 +25,22 @@ export async function signOut() {
 
 export async function signOutForStash() {
   const db = await sessionClient();
-  try { await db.auth.signOut({ scope: "local" }); }
+  try {
+    // Best effort only: notification storage must never prevent owner logout.
+    if(process.env.STASH_NOTIFICATIONS_ENABLED === "true") {
+      const device=(await cookies()).get("stash-push-device")?.value;
+      const user=await db.auth.getUser();
+      if(device&&user.data.user&&user.data.user.id===process.env.APP_OWNER_USER_ID) {
+        try {await db.rpc("notification_control",{p_owner:user.data.user.id,p_action:"revoke",p_value:{device}}).abortSignal(AbortSignal.timeout(2000));}catch{ /* Local browser unsubscribe is also attempted. */ }
+      }
+    }
+    await db.auth.signOut({ scope: "local" });
+  }
   catch { /* Local cookie removal still ends this browser session. */ }
   finally {
     const jar=await cookies();
     for(const cookie of jar.getAll())if(cookie.name.startsWith("sb-"))jar.delete(cookie.name);
+    jar.delete("stash-push-device");
     revalidatePath("/","layout");
   }
   return true;

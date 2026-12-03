@@ -1,3 +1,8 @@
+import { Suspense } from "react";
+import {
+  DestinationSkeleton,
+  destinationHeading,
+} from "@/components/stash/destination-skeleton";
 import { PeopleTabs } from "@/components/stash/people-tabs";
 import { QueryForm } from "@/components/stash/query-form";
 import Link from "@/components/stash/pending-link";
@@ -68,6 +73,32 @@ export default async function PeoplePage({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const query = await searchParams;
+  return (
+    <Suspense
+      key={JSON.stringify(query)}
+      fallback={
+        <DestinationSkeleton
+          heading={destinationHeading(
+            "/people?" +
+              new URLSearchParams(
+                Object.entries(query).filter(
+                  (e): e is [string, string] => typeof e[1] === "string",
+                ),
+              ),
+          )}
+        />
+      }
+    >
+      <PeoplePageContent searchParams={Promise.resolve(query)} />
+    </Suspense>
+  );
+}
+async function PeoplePageContent({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
   const { db, owner } = await ownerSession(),
     query = await searchParams;
   if (!phase2Enabled())
@@ -86,7 +117,9 @@ export default async function PeoplePage({
       typeof query.tab === "string" &&
       ["contacts", "groups", "activity"].includes(query.tab)
         ? query.tab
-        : groupId || query.new === "group" ? "groups" : "contacts";
+        : groupId || query.new === "group"
+          ? "groups"
+          : "contacts";
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "",
     page =
       typeof query.page === "string" && /^\d{1,4}$/u.test(query.page)
@@ -106,51 +139,59 @@ export default async function PeoplePage({
     contactsForGroups,
     activity,
   ] = await Promise.all([
-    needsContacts ? db.rpc("phase26_people", {
-      p_owner: owner,
-      p_query: q,
-      p_settled: settled,
-      p_archived: archived,
-      p_limit: 20,
-      p_offset: page * 20,
-    }) : emptyDirectory,
-    needsGroups ? db.rpc("phase26_groups", {
-      p_owner: owner,
-      p_start: range.start,
-      p_end: range.end,
-      p_limit: 20,
-      p_offset: groupId ? 0 : page * 20,
-      p_group: groupId ?? null,
-      p_query: groupId ? "" : q,
-      p_archived: archived,
-      p_settled: groupId || settled ? true : false,
-    }) : emptyDirectory,
+    needsContacts
+      ? db.rpc("phase26_people", {
+          p_owner: owner,
+          p_query: q,
+          p_settled: settled,
+          p_archived: archived,
+          p_limit: 20,
+          p_offset: page * 20,
+        })
+      : emptyDirectory,
+    needsGroups
+      ? db.rpc("phase26_groups", {
+          p_owner: owner,
+          p_start: range.start,
+          p_end: range.end,
+          p_limit: 20,
+          p_offset: groupId ? 0 : page * 20,
+          p_group: groupId ?? null,
+          p_query: groupId ? "" : q,
+          p_archived: archived,
+          p_settled: groupId || settled ? true : false,
+        })
+      : emptyDirectory,
     db.rpc("phase25_balances", { p_owner: owner, p_limit: 20 }),
     db.rpc("phase2_reconcile"),
-    groupId || query.new === "group" ? db.rpc("phase25_directory", {
-      p_owner: owner,
-      p_kind: "people",
-      p_limit: 20,
-    }) : emptyDirectory,
-    needsActivity ? db.rpc("phase26_read", {
-      p_owner: owner,
-      p_start: range.start,
-      p_end: range.end,
-      p_filter: {
-        ...(personId ? { person: personId } : {}),
-        ...(groupId ? { group: groupId } : {}),
-        ...(query.unassigned === "true" ? { unassigned: true } : {}),
-        type:
-          typeof query.type === "string" &&
-          ["all", "expenses", "splits", "loans", "settlements"].includes(
-            query.type,
-          )
-            ? query.type
-            : "all",
-      },
-      p_limit: 25,
-      p_offset: tab === "activity" ? page * 25 : 0,
-    }) : null,
+    groupId || query.new === "group"
+      ? db.rpc("phase25_directory", {
+          p_owner: owner,
+          p_kind: "people",
+          p_limit: 20,
+        })
+      : emptyDirectory,
+    needsActivity
+      ? db.rpc("phase26_read", {
+          p_owner: owner,
+          p_start: range.start,
+          p_end: range.end,
+          p_filter: {
+            ...(personId ? { person: personId } : {}),
+            ...(groupId ? { group: groupId } : {}),
+            ...(query.unassigned === "true" ? { unassigned: true } : {}),
+            type:
+              typeof query.type === "string" &&
+              ["all", "expenses", "splits", "loans", "settlements"].includes(
+                query.type,
+              )
+                ? query.type
+                : "all",
+          },
+          p_limit: 25,
+          p_offset: tab === "activity" ? page * 25 : 0,
+        })
+      : null,
   ]);
   if (
     [
@@ -176,7 +217,10 @@ export default async function PeoplePage({
   if (personId) {
     const [outstanding, person, aliases, balance] = await Promise.all([
       db.rpc("phase25_debts", {
-        p_owner: owner, p_person: personId, p_limit: 20, p_offset: debtPage * 20,
+        p_owner: owner,
+        p_person: personId,
+        p_limit: 20,
+        p_offset: debtPage * 20,
       }),
       db
         .from("people")
@@ -261,7 +305,19 @@ export default async function PeoplePage({
     typeof query.status === "string" ? messages[query.status] : null;
   if (legacyEdit) redirect("/add?kind=shared&replaces=" + legacyEdit);
   return (
-    <main key={[personId, groupId, query.new, personId || groupId ? JSON.stringify(Object.entries(query).sort(([a],[b])=>a.localeCompare(b))) : ""].join(":")} className="stack">
+    <main
+      key={[
+        personId,
+        groupId,
+        query.new,
+        personId || groupId
+          ? JSON.stringify(
+              Object.entries(query).sort(([a], [b]) => a.localeCompare(b)),
+            )
+          : "",
+      ].join(":")}
+      className="stack"
+    >
       {query.changed === "true" && (
         <p className="notice" role="status">
           The ledger changed. Activity restarted at page one to prevent skipped
@@ -327,7 +383,11 @@ export default async function PeoplePage({
         </div>
       </div>
       {!personId && !groupId && tab !== "activity" && (
-        <QueryForm key={[tab,q,settled,archived].join(":")} action="/people" className="card directory-filters">
+        <QueryForm
+          key={[tab, q, settled, archived].join(":")}
+          action="/people"
+          className="card directory-filters"
+        >
           <input type="hidden" name="tab" value={tab} />
           <label>
             Search {tab}
@@ -602,8 +662,19 @@ export default async function PeoplePage({
                 <span>
                   {d.name}
                   <small>
-                    <Link href={'/transactions?'+new URLSearchParams({period:'day',day:d.occurred_on,detail:d.event_id})}>{d.description}</Link> ·{" "}
-                    {d.direction === "receivable" ? "Owes you" : "You owe"}
+                    <Link
+                      href={
+                        "/transactions?" +
+                        new URLSearchParams({
+                          period: "day",
+                          day: d.occurred_on,
+                          detail: d.event_id,
+                        })
+                      }
+                    >
+                      {d.description}
+                    </Link>{" "}
+                    · {d.direction === "receivable" ? "Owes you" : "You owe"}
                   </small>
                 </span>
                 <strong>
@@ -786,7 +857,11 @@ export default async function PeoplePage({
             {range.label}. Spending is your personal share. Balances above
             always include the whole ledger.
           </p>
-          <QueryForm key={[range.start,range.end,query.type].join(":")} action="/people" className="filter-grid">
+          <QueryForm
+            key={[range.start, range.end, query.type].join(":")}
+            action="/people"
+            className="filter-grid"
+          >
             <input type="hidden" name="tab" value="activity" />
             {personId && (
               <input type="hidden" name="person" value={personId} />

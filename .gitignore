@@ -33,3 +33,25 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Internal development tracking and raw evidence (maintained privately)
+/PHASE_*.md
+/docs/PHASE*.md
+/private-archive/
+/*-PrivateArchive/
+artifacts/
+blob-report/
+*.webm
+*.trace.zip
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+*.dump.enc
+*.pgpass
+pgpass.conf
+*.p12
+*.pfx
+*.swp
+*.tmp
+# Curated synthetic product screenshots and app assets remain eligible for Git.

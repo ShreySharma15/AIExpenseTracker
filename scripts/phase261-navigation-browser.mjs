@@ -2,6 +2,7 @@
 import {chromium,expect} from '@playwright/test';
 import {readFile,writeFile} from 'node:fs/promises';
 import {canonical} from '../src/domain/recovery.ts';
+const output=process.argv.find(a=>a.startsWith('--output='))?.slice(9)??'private/phase261';if(!/^private\/[a-zA-Z0-9_/-]+$/u.test(output)||output.split('/').includes('..'))throw Error('Private evidence directory required');
 const artifact=process.argv.includes('--final')?'navigation-final.json':'navigation-regressions.json';
 const app='http://127.0.0.1:3100',backend='http://127.0.0.1:3101';
 const fixture=JSON.parse(await readFile('private/phase26/visual-fixture.json','utf8'));
@@ -79,7 +80,7 @@ try{
  await go('/transactions');await page.setViewportSize({width:320,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await go('/telegram');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.screenshot({path:'private/phase261/screenshots/'+(process.argv.includes('--final')?'final':'after')+'-header-320.png'});mark('320px long-title header preserves all44px controls without page overflow');
+ await page.screenshot({path:output+'/screenshots/'+(process.argv.includes('--final')?'final':'after')+'-header-320.png'});mark('320px long-title header preserves all44px controls without page overflow');
  await page.setViewportSize({width:390,height:844});await go('/?month='+fixture.month);delay=700;
  const monthRequest=page.waitForRequest(r=>r.url().includes('month=2026-10')&&r.headers().rsc==='1');
  await main().locator('.spending-hero').getByRole('link',{name:'Previous month',exact:true}).dblclick();await monthRequest;
@@ -94,7 +95,7 @@ try{
  mark('A delayed old month response cannot overwrite a newer page selection');
  await context.request.post(backend+'/fixture-read-delay?ms=0&fault=phase26_read',{headers:{authorization:'Bearer '+token}});
  await go('/?month=2026-10');await expect(main().getByRole('heading',{name:'This view is unavailable'})).toBeVisible();expect(await main().locator('.hero-finances').count()).toBe(0);
- await page.screenshot({path:'private/phase261/screenshots/after-read-error-390.png'});
+ await page.screenshot({path:output+'/screenshots/after-read-error-390.png'});
  await context.request.post(backend+'/fixture-read-delay?ms=0',{headers:{authorization:'Bearer '+token}});
  const reauthenticated=page.waitForResponse(r=>r.url()===app+'/api/stash/session'&&r.status()===200);
  await main().getByRole('button',{name:'Try again'}).click();await expect(main().locator('.spending-hero')).toBeVisible();await reauthenticated;expect(new URL(page.url()).searchParams.get('month')).toBe('2026-10');
@@ -102,6 +103,6 @@ try{
  await context.route(app+'/api/stash/session',r=>r.fulfill({status:401,body:''}));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page).toHaveURL(/\/login\?expired=1/u);
  mark('Authentication change hides private shell and redirects on refresh');
  expect(errors).toEqual([]);
- await writeFile('private/phase261/'+artifact,JSON.stringify({at:new Date().toISOString(),scope:'isolated synthetic built Chromium only; external writes simulated with local canonical RPC',checks,errors,postedSynthetic:posted.length},null,2));
-}catch(error){await writeFile('private/phase261/'+artifact,JSON.stringify({at:new Date().toISOString(),checks,errors,failure:error.message},null,2));throw error;}
+ await writeFile(output+'/'+artifact,JSON.stringify({at:new Date().toISOString(),scope:'isolated synthetic built Chromium only; external writes simulated with local canonical RPC',checks,errors,postedSynthetic:posted.length},null,2));
+}catch(error){await writeFile(output+'/'+artifact,JSON.stringify({at:new Date().toISOString(),checks,errors,failure:error.message},null,2));throw error;}
 finally{await context.close();await browser.close();}

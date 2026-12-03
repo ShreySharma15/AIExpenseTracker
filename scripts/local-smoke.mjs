@@ -9,6 +9,8 @@ import { isolatedDatabase } from "../tests/helpers/isolated-db.ts";
 const owner="ad000000-0000-4000-8000-000000000001",person="ad000000-0000-4000-8000-000000000002";
 const app="http://127.0.0.1:3100",backend="http://127.0.0.1:3101";
 const visual=process.argv.includes("--visual-fixtures");
+const phase262=process.argv.includes("--phase262-fixtures");
+if(phase262&&!visual)throw Error("Phase262 fixtures require --visual-fixtures");
 const db=await isolatedDatabase([owner]);
 const value=async(sql,args=[]) =>(await db.query(sql,args)).rows[0]?.v;
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
@@ -39,6 +41,7 @@ if(process.argv.includes('--phase261-categories')){
  const {seedCategoryFixture}=await import('./phase261-category-fixture.mjs');
  const evidence=await seedCategoryFixture(db,owner,today,process.argv.includes('--phase261-visibility'));await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/category-fixture.json',JSON.stringify(evidence,null,2));
 }
+if(phase262){const {seedPhase262Fixture}=await import("./phase262-fixture.mjs");visualData.phase262=await seedPhase262Fixture(db,owner,today);await mkdir("private/phase262",{recursive:true});await writeFile("private/phase262/visual-fixture.json",JSON.stringify(visualData,null,2));}
 await db.exec("set role authenticated;select set_config('request.jwt.claim.role','authenticated',false)");
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048}),kid="local-smoke-key";
 const jwtHead=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
@@ -62,7 +65,8 @@ const api=createServer(async(req,res)=>{
   if(serviceDelay)await new Promise(resolve=>setTimeout(resolve,serviceDelay));
   if(url.pathname==="/session"){res.writeHead(302,{"Set-Cookie":cookie+"; Path=/; HttpOnly; SameSite=Lax",Location:app+(visualData?"?month="+visualData.month:"")});res.end();return;}
   if(url.pathname==="/auth/v1/.well-known/jwks.json"){json({keys:[{...publicKey.export({format:"jwk"}),kid,alg:"RS256",use:"sig"}]});return;}
-  if(req.headers.authorization!=="Bearer "+token){json({message:"Synthetic authentication required"},401);return;}
+  const serviceRequest=phase262&&req.headers.authorization==="Bearer synthetic-secret"&&url.pathname.startsWith("/rest/v1/rpc/");
+  if(req.headers.authorization!=="Bearer "+token&&!serviceRequest){json({message:"Synthetic authentication required"},401);return;}
   // Local fixture-only fault/latency control, never part of the Next application.
   if(url.pathname==='/fixture-read-delay'&&req.method==='POST'){const ms=Number(url.searchParams.get('ms')),fault=url.searchParams.get('fault')??'';if(!Number.isInteger(ms)||ms<0||ms>3000||!['','phase25_balances','phase26_read'].includes(fault)){json({},400);return;}fixtureReadDelay=ms;fixtureFault=fault;json({configured:true});return;}
   if(url.pathname==="/auth/v1/user"){json(user);return;}
@@ -75,7 +79,7 @@ const api=createServer(async(req,res)=>{
       let body="";for await(const chunk of req)body+=chunk;const args=JSON.parse(body||"{}");const keys=Object.keys(args);if(keys.some(k=>!/^p_[a-z0-9_]+$/u.test(k)))throw Error("Invalid argument");
       const parameters=keys.map(k=>k==='p_members'&&Array.isArray(args[k])?'{'+args[k].join(',')+'}':["p_value"].includes(k)||typeof args[k]==="object"&&args[k]!==null?JSON.stringify(args[k]):args[k]);
       const invocation=`public.${name}(${keys.map((k,i)=>`${k}=>$${i+1}`).join(",")})`;
-      const result=["expense_summary","phase2_month"].includes(name)?(await db.query(`select * from ${invocation}`,parameters)).rows:await value(`select ${invocation} as v`,parameters);json(result);return;
+      const result=serviceRequest?await db.transaction(async tx=>{await tx.exec("set local role service_role;select set_config('request.jwt.claim.role','service_role',true)");return (await tx.query(`select ${invocation} as v`,parameters)).rows[0]?.v;}):["expense_summary","phase2_month"].includes(name)?(await db.query(`select * from ${invocation}`,parameters)).rows:await value(`select ${invocation} as v`,parameters);json(result);return;
     }
     const table=url.pathname.split("/").pop();if(!tables.has(table)||!['GET','POST','PATCH','DELETE'].includes(req.method)){json({message:"Unsupported local fixture route"},404);return;}
     const parameters=[],where=[];for(const [key,raw]of url.searchParams){
@@ -111,7 +115,7 @@ const api=createServer(async(req,res)=>{
     const rows=(await db.query(`select ${projection} from public.${table}${filter}${order.length?" order by "+order.join(","):""} limit ${limit} offset ${offset}`,parameters)).rows;
     for(const row of rows)if(row.occurred_on instanceof Date)row.occurred_on=row.occurred_on.toISOString().slice(0,10);
     const single=req.headers.accept?.includes("vnd.pgrst.object");json(single?rows[0]??null:rows,200,{"Content-Range":`${offset}-${offset+Math.max(0,rows.length-1)}/${total}`});
-  }catch{json({code:"LOCAL_FIXTURE",message:"Local fixture query failed"},400);}
+  }catch(error){const code=typeof error?.code==='string'&&/^[0-9A-Z]{5}$/u.test(error.code)?error.code:'LOCAL_FIXTURE';json({code,message:"Local fixture query failed"},400);}
 });
 await new Promise((resolve,reject)=>{api.once("error",reject);api.listen(3101,"127.0.0.1",resolve);});
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>["PATH","SystemRoot","WINDIR","TEMP","TMP","COMSPEC","PATHEXT","USERPROFILE","APPDATA","LOCALAPPDATA"].some(n=>n.toLowerCase()===k.toLowerCase())));
@@ -121,13 +125,13 @@ for(const file of [".env.example",".env",".env.local",".env.production",".env.pr
   const content=await readFile(resolve(file),"utf8").catch(()=>"");
   for(const line of content.split(/\r?\n/u)){const m=/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/u.exec(line);if(m)env[m[1]]="";}
 }
-Object.assign(env,{NODE_ENV:"production",NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_APP_URL:app,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"synthetic-publishable",SUPABASE_SECRET_KEY:"synthetic-secret",APP_OWNER_USER_ID:owner,EXPENSE_PHASE_2_ENABLED:"true",EXPENSE_PHASE_2_5_ENABLED:"true",AI_PROVIDER:"gemini",AI_FREE_TIER_ONLY:"true",GEMINI_TEXT_MODEL:"gemini-3.5-flash-lite",GEMINI_DAILY_REQUEST_LIMIT:"0",TELEGRAM_BOT_TOKEN:"11:synthetic",TELEGRAM_ALLOWED_USER_ID:"42",TELEGRAM_ALLOWED_CHAT_ID:"42",TELEGRAM_WEBHOOK_SECRET:"synthetic-webhook",CRON_SECRET:"synthetic-cron",APP_TIMEZONE:"Asia/Kolkata",APP_CURRENCY:"INR"});
+Object.assign(env,{NODE_ENV:"production",NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_APP_URL:app,NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"synthetic-publishable",SUPABASE_SECRET_KEY:"synthetic-secret",APP_OWNER_USER_ID:owner,EXPENSE_PHASE_2_ENABLED:"true",EXPENSE_PHASE_2_5_ENABLED:"true",AI_PROVIDER:"gemini",AI_FREE_TIER_ONLY:"true",GEMINI_TEXT_MODEL:"gemini-3.5-flash-lite",GEMINI_DAILY_REQUEST_LIMIT:"0",TELEGRAM_BOT_TOKEN:"11:synthetic",TELEGRAM_ALLOWED_USER_ID:"42",TELEGRAM_ALLOWED_CHAT_ID:"42",TELEGRAM_WEBHOOK_SECRET:"synthetic-webhook",CRON_SECRET:"synthetic-cron",APP_TIMEZONE:"Asia/Kolkata",APP_CURRENCY:"INR",STASH_NOTIFICATIONS_ENABLED:phase262?"true":"false",STASH_NOTIFICATIONS_MOCK:phase262?"true":"false"});
 await mkdir(resolve("private"),{recursive:true});const log=await open(resolve("private/phase25-local-smoke.log"),"w");
 let child,stage="startup";
 async function sourceFingerprint(){
  const hash=createHash('sha256');
  async function walk(folder){for(const item of(await readdir(folder,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))){const file=folder+'/'+item.name;if(item.isDirectory())await walk(file);else if(item.isFile()){hash.update(file);hash.update(await readFile(file));}}}
- await walk('src');await walk('public');
+ await walk('src');await walk('public');await walk('supabase/migrations');
  for(const file of(await readdir('.')).filter(f=>/^(?:package(?:-lock)?\.json|tsconfig\.json|(?:next|postcss)\.config\.[a-z]+)$/u.test(f)).sort()){hash.update(file);hash.update(await readFile(file));}
  return hash.digest('hex');
 }

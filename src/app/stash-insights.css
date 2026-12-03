@@ -250,7 +250,7 @@
   background: var(--surface-alt);
   min-width: 0;
 }
-.cash-comparison span {
+.cash-comparison > div > span {
   display: block;
   font-size: 12px;
   color: var(--muted);
@@ -456,6 +456,9 @@
   }
   .cash-comparison > div {
     padding: 15px;
+  }
+  .cash-comparison {
+    grid-template-columns: 1fr;
   }
   .cash-comparison strong {
     font-size: 24px;

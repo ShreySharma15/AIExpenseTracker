@@ -461,7 +461,7 @@ try {
   );
   await go("/add?kind=receive&person=ad000000-0000-4000-8000-000000000002");
   await fields(null, "MobileUX pagination recovery");
-  await dialog().locator(".allocation-list li input").first().fill("0.01");
+  await dialog().locator(".allocation-list li input[inputmode=decimal]").first().fill("0.01");
   let firstPageFailure = true;
   await page.route("**/api/stash/directory?**", async (route) => {
     const u = new URL(route.request().url());
@@ -541,8 +541,8 @@ try {
   );
   await page.unroute("**/api/stash/directory?**");
   mark("Rapid contact switch ignores a delayed previous-contact debt response");
-  await go('/add?kind=net&person='+person);await dialog().locator('.allocation-list li input').first().fill('1');
-  let protectedDraft=false;page.removeAllListeners('dialog');page.once('dialog',async prompt=>{protectedDraft=prompt.message().includes('Discard');await prompt.dismiss();});await page.getByRole('button',{name:'Close transaction',exact:true}).click();await expect(dialog()).toBeVisible();expect(protectedDraft).toBe(true);await expect(dialog().locator('.allocation-list li input').first()).toHaveValue('1');page.on('dialog',prompt=>prompt.accept());
+  await go('/add?kind=net&person='+person);await dialog().locator('.allocation-list li input[inputmode=decimal]').first().fill('1');
+  let protectedDraft=false;page.removeAllListeners('dialog');page.once('dialog',async prompt=>{protectedDraft=prompt.message().includes('Discard');await prompt.dismiss();});await page.getByRole('button',{name:'Close transaction',exact:true}).click();await expect(dialog()).toBeVisible();expect(protectedDraft).toBe(true);await expect(dialog().locator('.allocation-list li input[inputmode=decimal]').first()).toHaveValue('1');page.on('dialog',prompt=>prompt.accept());
   mark('Allocation-only net draft triggers discard protection and keeps entered values when closing is declined');
   await go("/add?kind=lend&person=" + person);
   await fields("10", "MobileUX keyboard");

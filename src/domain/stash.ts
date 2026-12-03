@@ -97,7 +97,11 @@ export type ReadModel = z.infer<typeof readSchema>;
 export type Query = Record<string, string | string[] | undefined>;
 const text = (query: Query, key: string) =>
   typeof query[key] === "string" ? query[key] : undefined;
-export function stashRange(query: Query, today = localDate()) {
+export function stashRange(
+  query: Query,
+  today = localDate(),
+  earliest?: string | null,
+) {
   const period = text(query, "period") ?? "month";
   let month = text(query, "month") ?? today.slice(0, 7);
   try {
@@ -106,6 +110,15 @@ export function stashRange(query: Query, today = localDate()) {
     month = today.slice(0, 7);
   }
   let [start, end] = monthRange(month);
+  if (period === "alltime") {
+    if (earliest === undefined)
+      throw Error("All-time bounds must be loaded from the ledger.");
+    if (earliest !== null && (!isCalendarDate(earliest) || earliest > today))
+      throw Error("Invalid all-time ledger bounds.");
+    start = earliest ?? today;
+    end = shiftCalendarDay(today, 1);
+    month = today.slice(0, 7);
+  }
   if (period === "day") {
     const day = text(query, "day");
     start = day && isCalendarDate(day) ? day : today;
@@ -142,16 +155,19 @@ export function stashRange(query: Query, today = localDate()) {
     (Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) /
       86400000,
   );
-  if (days < 1 || days > 36600)
+  if (days < 1 || days > (period === "alltime" ? 3652059 : 36600))
     throw Error("Choose a range of at most 100 years.");
   if (period === "day" || period === "week" || period === "custom")
     month = start.slice(0, 7);
   const previousStart =
-    period === "month"
-      ? shiftCalendarDay(start, -1).slice(0, 7) + "-01"
-      : period === "year"
-        ? (Number(start.slice(0, 4)) - 1).toString().padStart(4, "0") + "-01-01"
-        : shiftCalendarDay(start, -days);
+    period === "alltime"
+      ? start
+      : period === "month"
+        ? shiftCalendarDay(start, -1).slice(0, 7) + "-01"
+        : period === "year"
+          ? (Number(start.slice(0, 4)) - 1).toString().padStart(4, "0") +
+            "-01-01"
+          : shiftCalendarDay(start, -days);
   return {
     start,
     end,
@@ -161,13 +177,15 @@ export function stashRange(query: Query, today = localDate()) {
     period,
     today,
     label:
-      period === "month"
-        ? new Intl.DateTimeFormat("en-IN", {
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          }).format(new Date(start + "T00:00:00Z"))
-        : start + " – " + shiftCalendarDay(end, -1),
+      period === "alltime"
+        ? "All time · " + start + " – " + today
+        : period === "month"
+          ? new Intl.DateTimeFormat("en-IN", {
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(start + "T00:00:00Z"))
+          : start + " – " + shiftCalendarDay(end, -1),
   };
 }
 export function stashFilters(query: Query) {
@@ -219,6 +237,23 @@ export function changeMonth(month: string, direction: number) {
   const date = new Date(start + "T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + direction);
   return date.toISOString().slice(0, 7);
+}
+/** Calendar months touched; a partial first/current month counts as one.
+ * This is explicitly labelled in UI, not an invented full-month equivalent. */
+export function monthlyAverage(total: string, start: string, end: string) {
+  const last = shiftCalendarDay(end, -1),
+    months =
+      (Number(last.slice(0, 4)) - Number(start.slice(0, 4))) * 12 +
+      Number(last.slice(5, 7)) -
+      Number(start.slice(5, 7)) +
+      1;
+  return {
+    months,
+    paise: (
+      (BigInt(total) * 2n + BigInt(months)) /
+      (BigInt(months) * 2n)
+    ).toString(),
+  };
 }
 /** Geometry may use finite display ratios; all source/reconciliation arithmetic remains bigint paise. */
 export function ratio(

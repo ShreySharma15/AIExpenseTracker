@@ -1,3 +1,8 @@
+import { Suspense } from "react";
+import {
+  DestinationSkeleton,
+  destinationHeading,
+} from "@/components/stash/destination-skeleton";
 import Link from "@/components/stash/pending-link";
 import { stashData } from "@/server/stash";
 import type { Query } from "@/domain/stash";
@@ -9,8 +14,37 @@ export default async function Reports({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const query = await searchParams;
+  return (
+    <Suspense
+      key={JSON.stringify(query)}
+      fallback={
+        <DestinationSkeleton
+          heading={destinationHeading(
+            "/reports?" +
+              new URLSearchParams(
+                Object.entries(query).filter(
+                  (e): e is [string, string] => typeof e[1] === "string",
+                ),
+              ),
+          )}
+        />
+      }
+    >
+      <ReportsContent searchParams={Promise.resolve(query)} />
+    </Suspense>
+  );
+}
+async function ReportsContent({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
   const query = await searchParams,
-    { data, range, filter, context, options } = await stashData(query, "reports"),
+    { data, range, filter, context, options } = await stashData(
+      query,
+      "reports",
+    ),
     params = new URLSearchParams({
       ...transactionFilterQuery(filter),
       start: range.start,
@@ -43,13 +77,13 @@ export default async function Reports({
         <div className="card">
           <small>Cash paid</small>
           <strong>
-            <Money value={data.paid_paise} />
+            <Money className="financial-outgoing" value={data.paid_paise} />
           </strong>
         </div>
         <div className="card">
           <small>Cash received</small>
           <strong>
-            <Money value={data.received_paise} />
+            <Money className="financial-incoming" value={data.received_paise} />
           </strong>
         </div>
         <div className="card">
@@ -105,10 +139,16 @@ export default async function Reports({
                   <Money value={data.personal_paise} />
                 </td>
                 <td>
-                  <Money value={data.paid_paise} />
+                  <Money
+                    className="financial-outgoing"
+                    value={data.paid_paise}
+                  />
                 </td>
                 <td>
-                  <Money value={data.received_paise} />
+                  <Money
+                    className="financial-incoming"
+                    value={data.received_paise}
+                  />
                 </td>
               </tr>
             </tfoot>
@@ -123,7 +163,26 @@ export default async function Reports({
         <ul className="data-list">
           {data.categories.map((c) => (
             <li key={c.category_id ?? c.name}>
-              {c.category_id?<Link href={'/transactions?'+new URLSearchParams({...transactionFilterQuery(filter),period:'custom',from:range.start,to:new Date(Date.parse(range.end)-86400000).toISOString().slice(0,10),category:c.category_id})}>{c.name}</Link>:<span>{c.name}</span>}
+              {c.category_id ? (
+                <Link
+                  href={
+                    "/transactions?" +
+                    new URLSearchParams({
+                      ...transactionFilterQuery(filter),
+                      period: range.period === "alltime" ? "alltime" : "custom",
+                      from: range.start,
+                      to: new Date(Date.parse(range.end) - 86400000)
+                        .toISOString()
+                        .slice(0, 10),
+                      category: c.category_id,
+                    })
+                  }
+                >
+                  {c.name}
+                </Link>
+              ) : (
+                <span>{c.name}</span>
+              )}
               <Money value={c.personal_paise} />
             </li>
           ))}

@@ -875,3 +875,18 @@ main:has(.page-tabs[data-pending="true"]) .personal-entry { visibility:hidden; }
 }
 .shared-inline { display:inline-flex; align-items:center; gap:.2rem; }
 .shared-settlement-summary { padding:.75rem; border:1px solid var(--divider); border-radius:1rem; }
+
+.notification-settings{max-width:760px;margin:auto}.notification-toggle{display:flex!important;align-items:center;gap:12px;min-height:44px}.notification-toggle input{width:20px!important;height:20px;flex-shrink:0}.notification-device{display:flex;justify-content:space-between;gap:12px;align-items:center}.notification-device small,.notification-history span,.notification-history small{display:block}.notification-history{padding:12px 0;border-bottom:1px solid var(--divider)}
+
+.skeleton-label{display:block;width:40%;height:14px;margin-bottom:18px}.skeleton-amount{display:block;width:65%;height:28px}.skeleton-row{height:54px;border-radius:12px}.destination-skeleton{min-height:65vh}.destination-skeleton .eyebrow{color:var(--muted)}
+
+.allocation-check{display:flex!important;align-items:flex-start;gap:12px}.allocation-check input{width:22px!important;height:22px;flex:0 0 22px;accent-color:var(--ocean)}.allocation-entry{display:flex;gap:10px;align-items:end}.allocation-entry label{flex:1}.allocation-totals{display:flex;flex-wrap:wrap;gap:10px 20px;padding:14px 0}.allocation-totals small{flex-basis:100%}.financial-incoming{color:var(--receive)}.financial-outgoing{color:var(--pay)}.allocation-incoming{border-inline-start:3px solid var(--receive)!important}.allocation-outgoing{border-inline-start:3px solid var(--pay)!important}
+
+.transaction-metadata{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:2px 6px;line-height:1.5!important}.metadata-item{display:inline-flex;align-items:baseline;gap:6px;min-width:0;overflow-wrap:anywhere}.metadata-shared{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.metadata-shared svg,.metadata-separator{flex-shrink:0}.metadata-shared svg{align-self:center;transform:translateY(1px)}.transaction-kind-lend .transaction-amount strong,.transaction-kind-receive .transaction-amount strong{color:var(--receive)}.transaction-kind-borrow .transaction-amount strong,.transaction-kind-repay .transaction-amount strong{color:var(--pay)}.cash-comparison>div:first-child strong{color:var(--pay)}.cash-comparison>div:last-child strong{color:var(--receive)}
+
+.alltime-bars{display:flex!important;overflow-x:auto;gap:8px;padding-bottom:12px}.alltime-bars .annual-column{min-width:48px;flex:1}.alltime-bars .annual-column>span:last-child{font-size:10px}
+
+/* Existing pale semantic tones remain readable over the blue hero. */
+.spending-hero .financial-incoming{color:#e3f8f1}.spending-hero .financial-outgoing{color:#fff0e9}.hero-cash>div:first-child .cash-icon{color:#ffb18f;background:#ffb18f20}.hero-cash>div:last-child .cash-icon{color:#72e1bf;background:#72e1bf20}
+
+.monthly-average{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.monthly-average>small:first-child{flex:1;min-width:170px}.monthly-average>small:last-child{flex-basis:100%;font-size:12px}.monthly-average>strong{font-size:20px}

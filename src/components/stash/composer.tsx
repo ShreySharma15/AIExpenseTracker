@@ -5,13 +5,19 @@ import { useRouter } from "next/navigation";
 import { X, Plus, Check, ArrowLeft } from "lucide-react";
 import { submitStash } from "@/app/add/actions";
 import { allocateShares, splitValue, type SplitMethod } from "@/domain/splits";
-import { parsePaise, decimalPaise } from "@/domain/money";
+import {
+  parsePaise,
+  decimalPaise,
+  maxPaise,
+  formatPaise,
+} from "@/domain/money";
 import { shiftCalendarDay } from "@/domain/reporting";
 import {
   inferCategory,
   normalizeLabel,
   type CategoryContext,
 } from "@/domain/categories";
+import { maximumNetDraft } from "@/domain/settlement-draft";
 import type { WebKind, WebState } from "@/domain/web-entry";
 import { Money, usePreferences } from "./preferences";
 import { MobileDetails } from "./mobile-details";
@@ -53,9 +59,9 @@ export type ComposerOriginal = {
   shares: { id: string; amount: string }[];
   cash: string;
   payerName: string;
-  coverage?: string|null;
-  groupName: string|null;
-  method: SplitMethod|null;
+  coverage?: string | null;
+  groupName: string | null;
+  method: SplitMethod | null;
 };
 const titles: Record<WebKind, string> = {
   personal_add: "Add expense",
@@ -187,6 +193,7 @@ export function Composer({
   const [debts, setDebts] = useState(initialDebts),
     [debtTotal, setDebtTotal] = useState(initialDebtTotal),
     [allocations, setAllocations] = useState<Record<string, string>>({}),
+    [allocationHint, setAllocationHint] = useState(""),
     [search, setSearch] = useState(""),
     [directoryError, setDirectoryError] = useState(""),
     [directoryBusy, setDirectoryBusy] = useState(false),
@@ -320,6 +327,10 @@ export function Composer({
         if (debt.direction === "receivable") receiveTotal += n;
         else payTotal += n;
       }
+      if (receiveTotal > maxPaise || payTotal > maxPaise)
+        throw Error(
+          "Selected allocations exceed the supported per-transaction amount. Choose smaller partial allocations.",
+        );
       if (
         kind !== "net" &&
         amount.trim() &&
@@ -342,11 +353,18 @@ export function Composer({
     warning = e instanceof Error ? e.message : "Check the amounts.";
   }
   const meShare = shares?.[chosen.indexOf("self")] ?? 0n;
-  const eligible = debts.filter(
-    (d) =>
-      kind === "net" ||
-      d.direction === (kind === "receive" ? "receivable" : "payable"),
-  );
+  const eligible = debts
+    .filter(
+      (d) =>
+        kind === "net" ||
+        d.direction === (kind === "receive" ? "receivable" : "payable"),
+    )
+    .sort((a, b) =>
+      kind === "net"
+        ? (a.direction === "receivable" ? 0 : 1) -
+          (b.direction === "receivable" ? 0 : 1)
+        : 0,
+    );
   const readiness = entryReadiness({
     kind,
     amount,
@@ -422,7 +440,19 @@ export function Composer({
         eligible.reduce((n, d) => n + BigInt(d.remaining_paise), 0n),
       ),
     );
-    amountExplicit.current = true;
+    amountExplicit.current = false;
+  }
+  function clearAllocations() {
+    setAllocations({});
+    setAmount("");
+    amountExplicit.current = false;
+    setAllocationHint("");
+  }
+  function proposeMaximumNet() {
+    if (debtTotal > debts.length || directoryBusy) return;
+    const draft = maximumNetDraft(eligible);
+    setAllocations(draft.allocations);
+    setAllocationHint(draft.reason);
   }
   useEffect(() => {
     if (!review && wasReview.current) {
@@ -1217,10 +1247,19 @@ export function Composer({
                     ? "Choose equal amounts from both directions. No money moves."
                     : eligible.length === 1
                       ? "One debt: your payment is applied to it below."
-                      : "Choose how much of this payment applies to each debt below. Nothing is allocated automatically."}
+                      : "Choose how much of this payment applies to each debt below. Use checkboxes for full amounts, or enter a partial amount."}
                 </p>
                 {personRow && (
-                  <div className="settlement-summary">
+                  <div
+                    className={
+                      "settlement-summary " +
+                      (kind === "receive"
+                        ? "financial-incoming"
+                        : kind === "repay"
+                          ? "financial-outgoing"
+                          : "")
+                    }
+                  >
                     <strong>
                       {kind === "net"
                         ? "Balances available to net"
@@ -1270,36 +1309,188 @@ export function Composer({
                       : "Choose a contact to see their outstanding debts."}
                   </p>
                 )}
+                <div className="button-row allocation-shortcuts">
+                  {kind === "net" && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={
+                        directoryBusy ||
+                        debtTotal > debts.length ||
+                        eligible.length > 20
+                      }
+                      onClick={proposeMaximumNet}
+                    >
+                      Use maximum nettable amount
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={
+                      directoryBusy ||
+                      debtTotal > debts.length ||
+                      eligible.length > 20
+                    }
+                    onClick={() => {
+                      if (kind !== "net") fullSettlement();
+                      else {
+                        setAllocations(
+                          Object.fromEntries(
+                            eligible.map((d) => [
+                              d.id,
+                              decimalPaise(d.remaining_paise),
+                            ]),
+                          ),
+                        );
+                        setAllocationHint(
+                          "All obligations selected. Both directions must total the same amount before Review.",
+                        );
+                      }
+                    }}
+                  >
+                    Select all
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={clearAllocations}
+                  >
+                    Clear selection
+                  </button>
+                </div>
+                {allocationHint && (
+                  <p role="status" className="notice">
+                    {allocationHint}
+                  </p>
+                )}
+                <div className="allocation-totals" aria-live="polite">
+                  <span className="financial-incoming">
+                    Selected owed to you <Money value={receiveTotal} />
+                  </span>
+                  <span className="financial-outgoing">
+                    Selected you owe <Money value={payTotal} />
+                  </span>
+                  <small>
+                    After this draft: owed to you{" "}
+                    <Money value={receivable - receiveTotal} /> · you owe{" "}
+                    <Money value={payable - payTotal} />.{" "}
+                    {kind === "net"
+                      ? "Cash movement ₹0.00 · personal spending ₹0.00."
+                      : "Repayment changes cash and outstanding debts, not personal spending."}
+                  </small>
+                </div>
                 <ul className="allocation-list">
-                  {eligible.map((d) => (
-                    <li key={d.id}>
-                      <label>
-                        {d.description}
-                        <small>
-                          {d.occurred_on} ·{" "}
-                          {d.direction === "receivable"
-                            ? "You are owed"
-                            : "You owe"}{" "}
-                          <Money value={d.remaining_paise} />
-                        </small>
+                  {eligible.map((d, index) => (
+                    <li
+                      key={d.id}
+                      className={
+                        d.direction === "receivable"
+                          ? "allocation-incoming"
+                          : "allocation-outgoing"
+                      }
+                    >
+                      {kind === "net" &&
+                        (index === 0 ||
+                          eligible[index - 1].direction !== d.direction) && (
+                          <h3>
+                            {d.direction === "receivable"
+                              ? "Owed to you"
+                              : "You owe"}
+                          </h3>
+                        )}
+                      <label className="allocation-check">
                         <input
-                          name={"allocation_" + d.id}
-                          value={allocations[d.id] ?? ""}
+                          type="checkbox"
+                          checked={Boolean(allocations[d.id]?.trim())}
                           onChange={(e) =>
-                            changeAllocation(d.id, e.target.value)
+                            changeAllocation(
+                              d.id,
+                              e.target.checked
+                                ? decimalPaise(d.remaining_paise)
+                                : "",
+                            )
                           }
-                          aria-invalid={Boolean(
-                            touched.allocations && readiness.fields.allocations,
-                          )}
-                          aria-describedby={
-                            touched.allocations && readiness.fields.allocations
-                              ? "error-allocations"
-                              : undefined
+                          aria-label={
+                            "Select full amount: " +
+                            d.description +
+                            ", " +
+                            d.occurred_on +
+                            ", " +
+                            (d.direction === "receivable"
+                              ? "owed to you"
+                              : "you owe") +
+                            ", remaining " +
+                            formatPaise(BigInt(d.remaining_paise))
                           }
-                          inputMode="decimal"
-                          placeholder="Allocate rupees (leave blank to skip)"
                         />
+                        <span>
+                          <strong>{d.description}</strong>
+                          <small>
+                            {d.occurred_on} ·{" "}
+                            {d.direction === "receivable"
+                              ? "You are owed"
+                              : "You owe"}{" "}
+                            <Money value={d.remaining_paise} />
+                          </small>
+                        </span>
                       </label>
+                      <div className="allocation-entry">
+                        <label>
+                          Apply rupees
+                          <input
+                            name={"allocation_" + d.id}
+                            value={allocations[d.id] ?? ""}
+                            onChange={(e) =>
+                              changeAllocation(d.id, e.target.value)
+                            }
+                            aria-label={
+                              "Partial amount for " +
+                              d.description +
+                              ", " +
+                              d.occurred_on +
+                              ", " +
+                              (d.direction === "receivable"
+                                ? "owed to you"
+                                : "you owe")
+                            }
+                            aria-invalid={Boolean(
+                              touched.allocations &&
+                              readiness.fields.allocations,
+                            )}
+                            aria-describedby={
+                              touched.allocations &&
+                              readiness.fields.allocations
+                                ? "error-allocations"
+                                : undefined
+                            }
+                            inputMode="decimal"
+                            placeholder="Partial amount"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="secondary"
+                          aria-label={
+                            "Use full outstanding for " +
+                            d.description +
+                            ", " +
+                            d.occurred_on +
+                            ", " +
+                            (d.direction === "receivable"
+                              ? "owed to you"
+                              : "you owe")
+                          }
+                          onClick={() =>
+                            changeAllocation(
+                              d.id,
+                              decimalPaise(d.remaining_paise),
+                            )
+                          }
+                        >
+                          Full
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -1613,34 +1804,125 @@ export function Composer({
                         <Money value={meShare} />
                       </dd>
                     </div>
-                    <div><dt>Previous cash movement</dt><dd><Money value={original.cash} /></dd></div>
-                    <div><dt>Replacement cash movement</dt><dd><Money value={payer==='self'?-parsed:0n} /></dd></div>
+                    <div>
+                      <dt>Previous cash movement</dt>
+                      <dd>
+                        <Money value={original.cash} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Replacement cash movement</dt>
+                      <dd>
+                        <Money value={payer === "self" ? -parsed : 0n} />
+                      </dd>
+                    </div>
                   </dl>
                   <p>
-                    {original.description} · {original.date} · Paid by {original.payerName}
+                    {original.description} · {original.date} · Paid by{" "}
+                    {original.payerName}
                   </p>
                   <dl className="detail-values">
-                    <div><dt>Previous group</dt><dd>{original.groupName??'Unassigned'}</dd></div>
-                    <div><dt>Replacement group</dt><dd>{groups.find(g=>g.id===group)?.name??'Unassigned'}</dd></div>
-                    <div><dt>Previous split method</dt><dd>{original.method??'Not recorded (saved shares retained)'}</dd></div>
-                    <div><dt>Replacement split method</dt><dd>{method}</dd></div>
-                    <div><dt>Previous payer</dt><dd>{original.payerName}</dd></div>
-                    <div><dt>Replacement payer</dt><dd>{selected.find(p=>p.id===payer)?.name??'Me'}</dd></div>
+                    <div>
+                      <dt>Previous group</dt>
+                      <dd>{original.groupName ?? "Unassigned"}</dd>
+                    </div>
+                    <div>
+                      <dt>Replacement group</dt>
+                      <dd>
+                        {groups.find((g) => g.id === group)?.name ??
+                          "Unassigned"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Previous split method</dt>
+                      <dd>
+                        {original.method ??
+                          "Not recorded (saved shares retained)"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Replacement split method</dt>
+                      <dd>{method}</dd>
+                    </div>
+                    <div>
+                      <dt>Previous payer</dt>
+                      <dd>{original.payerName}</dd>
+                    </div>
+                    <div>
+                      <dt>Replacement payer</dt>
+                      <dd>
+                        {selected.find((p) => p.id === payer)?.name ?? "Me"}
+                      </dd>
+                    </div>
                   </dl>
                   <h4>Affected participants and balances</h4>
                   <ul className="data-list">
-                    {[...new Set([...original.shares.map(s=>s.id),...selected.map(p=>p.id)])].map(id=>{
-                      const oldShare=splitValue('exact',original.shares.find(s=>s.id===id)?.amount??'0');
-                      const nextIndex=selected.findIndex(p=>p.id===id),nextShare=nextIndex<0?0n:shares?.[nextIndex]??0n;
-                      const name=id==='self'?'Me':people.find(p=>p.id===id)?.display_name??newPeople.find(p=>p.id===id)?.name??'Contact';
-                      const oldMe=splitValue('exact',original.shares.find(s=>s.id==='self')?.amount??'0');
-                      const oldReceivable=original.payer==='self'?oldShare:0n,oldPayable=original.payer===id?oldMe:0n;
-                      const newReceivable=payer==='self'?nextShare:0n,newPayable=payer===id?meShare:0n;
-                      const balances=state.balances?.find(b=>b.id===id),contact=people.find(p=>p.id===id);
-                      const beforeR=BigInt(balances?.receivable??contact?.receivable_paise??'0'),beforeP=BigInt(balances?.payable??contact?.payable_paise??'0');
-                      return <li key={id} className="stack"><strong>{name}</strong><span>Share: <Money value={oldShare} /> → <Money value={nextShare} /></span>
-                        {id!=='self'&&<><span>Owes you: <Money value={beforeR} /> → <Money value={beforeR-oldReceivable+newReceivable} /></span><span>You owe: <Money value={beforeP} /> → <Money value={beforeP-oldPayable+newPayable} /></span></>}
-                      </li>;
+                    {[
+                      ...new Set([
+                        ...original.shares.map((s) => s.id),
+                        ...selected.map((p) => p.id),
+                      ]),
+                    ].map((id) => {
+                      const oldShare = splitValue(
+                        "exact",
+                        original.shares.find((s) => s.id === id)?.amount ?? "0",
+                      );
+                      const nextIndex = selected.findIndex((p) => p.id === id),
+                        nextShare =
+                          nextIndex < 0 ? 0n : (shares?.[nextIndex] ?? 0n);
+                      const name =
+                        id === "self"
+                          ? "Me"
+                          : (people.find((p) => p.id === id)?.display_name ??
+                            newPeople.find((p) => p.id === id)?.name ??
+                            "Contact");
+                      const oldMe = splitValue(
+                        "exact",
+                        original.shares.find((s) => s.id === "self")?.amount ??
+                          "0",
+                      );
+                      const oldReceivable =
+                          original.payer === "self" ? oldShare : 0n,
+                        oldPayable = original.payer === id ? oldMe : 0n;
+                      const newReceivable = payer === "self" ? nextShare : 0n,
+                        newPayable = payer === id ? meShare : 0n;
+                      const balances = state.balances?.find((b) => b.id === id),
+                        contact = people.find((p) => p.id === id);
+                      const beforeR = BigInt(
+                          balances?.receivable ??
+                            contact?.receivable_paise ??
+                            "0",
+                        ),
+                        beforeP = BigInt(
+                          balances?.payable ?? contact?.payable_paise ?? "0",
+                        );
+                      return (
+                        <li key={id} className="stack">
+                          <strong>{name}</strong>
+                          <span>
+                            Share: <Money value={oldShare} /> →{" "}
+                            <Money value={nextShare} />
+                          </span>
+                          {id !== "self" && (
+                            <>
+                              <span className="financial-incoming">
+                                Owes you: <Money value={beforeR} /> →{" "}
+                                <Money
+                                  value={
+                                    beforeR - oldReceivable + newReceivable
+                                  }
+                                />
+                              </span>
+                              <span className="financial-outgoing">
+                                You owe: <Money value={beforeP} /> →{" "}
+                                <Money
+                                  value={beforeP - oldPayable + newPayable}
+                                />
+                              </span>
+                            </>
+                          )}
+                        </li>
+                      );
                     })}
                   </ul>
                 </section>
@@ -1662,14 +1944,14 @@ export function Composer({
               <section className="balance-preview">
                 <h3>{personRow.display_name}</h3>
                 <div>
-                  <span>Owes you now</span>
+                  <span className="financial-incoming">Owes you now</span>
                   <Money value={receivable} />
                 </div>
                 <div>
-                  <span>You owe now</span>
+                  <span className="financial-outgoing">You owe now</span>
                   <Money value={payable} />
                 </div>
-                <div>
+                <div className="financial-incoming">
                   <strong>Owes you after this</strong>
                   <Money
                     value={
@@ -1679,7 +1961,7 @@ export function Composer({
                     }
                   />
                 </div>
-                <div>
+                <div className="financial-outgoing">
                   <strong>You owe after this</strong>
                   <Money
                     value={

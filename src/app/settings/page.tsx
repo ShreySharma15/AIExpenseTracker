@@ -57,6 +57,7 @@ export default async function Settings() {
         </section>
         <section className="card settings-links">
           <h2>Telegram &amp; AI</h2>
+          <Link href="/notifications"><Smartphone size={21}/><strong>Smart notifications</strong><ChevronRight size={18}/></Link>
           <Link href="/telegram">
             <Send size={21} />
             <strong>Telegram bot &amp; commands</strong>
@@ -234,6 +235,7 @@ export default async function Settings() {
         <div className="stack">
           <section className="card settings-links">
             <h2>Your workspace</h2>
+            <Link href="/notifications"><Smartphone size={21}/><span><strong>Smart notifications</strong><small>Privacy, channels, devices and delivery history</small></span><ChevronRight size={18}/></Link>
             {[
               [
                 "/categories",

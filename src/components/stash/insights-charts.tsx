@@ -4,8 +4,13 @@ import { useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { changeMonth, ratio, type ReadModel } from "@/domain/stash";
-import { calendarCells, cumulativePoints,categoryChartColor } from "@/domain/insights";
+import {
+  calendarCells,
+  cumulativePoints,
+  categoryChartColor,
+} from "@/domain/insights";
 import { formatPaise } from "@/domain/money";
+import { shiftCalendarDay } from "@/domain/reporting";
 import { Money, usePreferences } from "./preferences";
 import { ChartPrivacy } from "./chart-privacy";
 const url = (params: Record<string, string>) =>
@@ -113,30 +118,49 @@ export function CumulativeChart({
 export function AnnualChart({
   data,
   year,
+  allTime = false,
   filters = {},
 }: {
   data: ReadModel;
   year: string;
+  allTime?: boolean;
   filters?: Record<string, string>;
 }) {
   const { hidden } = usePreferences();
   if (hidden) return <ChartPrivacy />;
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    month: year + "-" + String(i + 1).padStart(2, "0"),
-    name: new Intl.DateTimeFormat("en-IN", {
-      month: "short",
-      timeZone: "UTC",
-    }).format(
-      new Date(year + "-" + String(i + 1).padStart(2, "0") + "-01T00:00:00Z"),
-    ),
-  }));
+  const months = allTime
+    ? Array.from(
+        {
+          length:
+            (Number(data.end.slice(0, 4)) - Number(data.start.slice(0, 4))) *
+              12 +
+            Number(data.end.slice(5, 7)) -
+            Number(data.start.slice(5, 7)) +
+            1,
+        },
+        (_, i) => {
+          const month = changeMonth(data.start.slice(0, 7), i);
+          return { month, name: month };
+        },
+      ).filter((m) => m.month + "-01" < data.end)
+    : Array.from({ length: 12 }, (_, i) => ({
+        month: year + "-" + String(i + 1).padStart(2, "0"),
+        name: new Intl.DateTimeFormat("en-IN", {
+          month: "short",
+          timeZone: "UTC",
+        }).format(
+          new Date(
+            year + "-" + String(i + 1).padStart(2, "0") + "-01T00:00:00Z",
+          ),
+        ),
+      }));
   const maximum = data.monthly.reduce(
     (n, m) => (BigInt(m.personal_paise) > n ? BigInt(m.personal_paise) : n),
     0n,
   );
   return (
     <div>
-      <div className="annual-bars">
+      <div className={allTime ? "annual-bars alltime-bars" : "annual-bars"}>
         {months.map((m) => {
           const amount =
             data.monthly.find((x) => x.month === m.month)?.personal_paise ??
@@ -145,8 +169,25 @@ export function AnnualChart({
             <Link
               key={m.month}
               className="annual-column"
-              href={url({ ...filters, month: m.month })}
-              aria-label={`${m.name} ${year}, recorded spending ${formatPaise(BigInt(amount))}`}
+              href={url(
+                allTime
+                  ? {
+                      ...filters,
+                      period: "custom",
+                      from:
+                        m.month + "-01" < data.start
+                          ? data.start
+                          : m.month + "-01",
+                      to: shiftCalendarDay(
+                        changeMonth(m.month, 1) + "-01" < data.end
+                          ? changeMonth(m.month, 1) + "-01"
+                          : data.end,
+                        -1,
+                      ),
+                    }
+                  : { ...filters, month: m.month },
+              )}
+              aria-label={`${m.name}${allTime ? "" : " " + year}, recorded spending ${formatPaise(BigInt(amount))}`}
             >
               <span className="annual-bar-track">
                 <span
@@ -166,7 +207,8 @@ export function AnnualChart({
           {months.map((m) => (
             <li key={m.month}>
               <span>
-                {m.name} {year}
+                {m.name}
+                {allTime ? "" : " " + year}
               </span>
               <Money
                 value={

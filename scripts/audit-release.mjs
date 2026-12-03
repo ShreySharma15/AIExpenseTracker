@@ -4,7 +4,8 @@ import { join } from "node:path";
 const git=(...args)=>execFileSync("git",args,{encoding:"utf8",maxBuffer:64*1024*1024,windowsHide:true});
 const findings=[];
 const sourceOnly=process.argv.includes('--source-only');
-if(process.argv.slice(2).some(arg=>arg!=='--source-only'))throw Error('Unknown audit option.');
+const staged=process.argv.includes('--staged');
+if(process.argv.slice(2).some(arg=>!['--source-only','--staged'].includes(arg)))throw Error('Unknown audit option.');
 const files=git("ls-files","-z").split("\0").filter(Boolean);
 const privateValues=[];
 try{for(const line of (await readFile(".env.local","utf8")).split(/\r?\n/u)){
@@ -22,7 +23,7 @@ function inspect(text,label){
 }
 for(const file of files){
   if(/^(?:private|backups|uploads|\.vercel|\.supabase|node_modules|\.next)\//u.test(file)||/^\.env(?:\.|$)/u.test(file)&&file!==".env.example"||/\.(?:dump|pem|key|enc)$/u.test(file))findings.push(`Tracked sensitive/generated path: ${file}`);
-  try{inspect(await readFile(file,"utf8"),file);}catch{findings.push(`Unable to read tracked file: ${file}`);}
+  try{inspect(staged?git('show',':'+file):await readFile(file,"utf8"),file);}catch{findings.push(`Unable to read ${staged?'index':'tracked'} file: ${file}`);}
 }
 let clientFiles=0;
 async function inspectClient(dir){

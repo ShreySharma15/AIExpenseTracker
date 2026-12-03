@@ -1,3 +1,8 @@
+import { Suspense } from "react";
+import {
+  DestinationSkeleton,
+  destinationHeading,
+} from "@/components/stash/destination-skeleton";
 import { QueryForm } from "@/components/stash/query-form";
 import Link from "@/components/stash/pending-link";
 import { redirect } from "next/navigation";
@@ -25,7 +30,7 @@ import { sharedStatus } from "@/domain/shared-status";
 export const dynamic = "force-dynamic";
 type Detail = {
   entry: Entry;
-  shares: { person_id:string|null; name_snapshot: string; paise: string }[];
+  shares: { person_id: string | null; name_snapshot: string; paise: string }[];
   revisions: {
     version: number;
     action: string;
@@ -35,8 +40,21 @@ type Detail = {
     note?: string | null;
     occurred_on: string;
   }[];
-  notes: { version: number; note: string | null; description?:string|null; category?:string|null; occurred_on?:string|null; coverage?:string|null }[];
-  obligations: { id: string; person_id:string; direction: string; original_paise:string; remaining_paise: string }[];
+  notes: {
+    version: number;
+    note: string | null;
+    description?: string | null;
+    category?: string | null;
+    occurred_on?: string | null;
+    coverage?: string | null;
+  }[];
+  obligations: {
+    id: string;
+    person_id: string;
+    direction: string;
+    original_paise: string;
+    remaining_paise: string;
+  }[];
   allocations: {
     obligation_id: string;
     obligation_description: string;
@@ -57,8 +75,35 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const query = await searchParams;
+  return (
+    <Suspense
+      key={JSON.stringify(query)}
+      fallback={
+        <DestinationSkeleton
+          heading={destinationHeading(
+            "/transactions?" +
+              new URLSearchParams(
+                Object.entries(query).filter(
+                  (e): e is [string, string] => typeof e[1] === "string",
+                ),
+              ),
+          )}
+        />
+      }
+    >
+      <TransactionsPageContent searchParams={Promise.resolve(query)} />
+    </Suspense>
+  );
+}
+async function TransactionsPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
   const query = await searchParams,
-    { data, range, filter, page, context, options, detailResult } = await stashData(query, "ledger");
+    { data, range, filter, page, context, options, detailResult } =
+      await stashData(query, "ledger");
   const { people, groups } = options;
   if (page > 0 && query.ledger !== data.ledger_tag) {
     const p = new URLSearchParams(
@@ -94,7 +139,10 @@ export default async function TransactionsPage({
     p.delete("detail");
     return "/transactions?" + p.toString();
   };
-  const settlement=detail?.entry.kind==='shared'&&!detail.entry.voided?sharedStatus(detail.obligations):null;
+  const settlement =
+    detail?.entry.kind === "shared" && !detail.entry.voided
+      ? sharedStatus(detail.obligations)
+      : null;
   return (
     <main className="stack">
       {query.changed === "true" && (
@@ -103,131 +151,137 @@ export default async function TransactionsPage({
           transactions are skipped between pages.
         </p>
       )}
-      <details className="card transaction-filter-panel"><summary>Filters · {range.label} · {filter.type} · {filter.status}{filter.q?" · "+filter.q:""}</summary>
-      <QueryForm action="/transactions"
-        key={JSON.stringify({ range, filter })}
-        className="transaction-filters"
-      >
-        <div className="filter-grid">
-          <label>
-            Period
-            <select name="period" defaultValue={range.period}>
-              <option value="month">Month</option>
-              <option value="day">Day</option>
-              <option value="week">Week (Monday–Sunday)</option>
-              <option value="year">Year</option>
-              <option value="custom">Custom inclusive range</option>
-            </select>
-          </label>
-          <label>
-            Month
-            <input name="month" type="month" defaultValue={range.month} />
-          </label>
-          <label>
-            Day / week
-            <input
-              name="day"
-              type="date"
-              defaultValue={
-                typeof query.day === "string" ? query.day : range.today
-              }
+      <details className="card transaction-filter-panel">
+        <summary>
+          Filters · {range.label} · {filter.type} · {filter.status}
+          {filter.q ? " · " + filter.q : ""}
+        </summary>
+        <QueryForm
+          action="/transactions"
+          key={JSON.stringify({ range, filter })}
+          className="transaction-filters"
+        >
+          <div className="filter-grid">
+            <label>
+              Period
+              <select name="period" defaultValue={range.period}>
+                <option value="month">Month</option>
+                <option value="day">Day</option>
+                <option value="week">Week (Monday–Sunday)</option>
+                <option value="year">Year</option>
+                <option value="alltime">All time · through today (IST)</option>
+                <option value="custom">Custom inclusive range</option>
+              </select>
+            </label>
+            <label>
+              Month
+              <input name="month" type="month" defaultValue={range.month} />
+            </label>
+            <label>
+              Day / week
+              <input
+                name="day"
+                type="date"
+                defaultValue={
+                  typeof query.day === "string" ? query.day : range.today
+                }
+              />
+            </label>
+            <label>
+              From
+              <input
+                name="from"
+                type="date"
+                defaultValue={
+                  typeof query.from === "string" ? query.from : range.start
+                }
+              />
+            </label>
+            <label>
+              Through (inclusive)
+              <input
+                name="to"
+                type="date"
+                defaultValue={
+                  typeof query.to === "string"
+                    ? query.to
+                    : shiftCalendarDay(range.end, -1)
+                }
+              />
+            </label>
+            <label>
+              Type
+              <select name="type" defaultValue={filter.type}>
+                {[
+                  "all",
+                  "expenses",
+                  "splits",
+                  "loans",
+                  "settlements",
+                  "personal",
+                  "shared",
+                  "lend",
+                  "borrow",
+                  "receive",
+                  "repay",
+                  "net",
+                ].map((type) => (
+                  <option key={type} value={type}>
+                    {type[0].toUpperCase() + type.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Category
+              <select name="category" defaultValue={filter.category ?? ""}>
+                <option value="">All categories</option>
+                {context.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.archived ? " (archived)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <DirectorySelect
+              kind="people"
+              name="person"
+              value={filter.person}
+              options={people}
             />
-          </label>
-          <label>
-            From
-            <input
-              name="from"
-              type="date"
-              defaultValue={
-                typeof query.from === "string" ? query.from : range.start
-              }
+            <DirectorySelect
+              kind="groups"
+              name="group"
+              value={filter.group}
+              options={groups}
             />
-          </label>
-          <label>
-            Through (inclusive)
-            <input
-              name="to"
-              type="date"
-              defaultValue={
-                typeof query.to === "string"
-                  ? query.to
-                  : shiftCalendarDay(range.end, -1)
-              }
-            />
-          </label>
-          <label>
-            Type
-            <select name="type" defaultValue={filter.type}>
-              {[
-                "all",
-                "expenses",
-                "splits",
-                "loans",
-                "settlements",
-                "personal",
-                "shared",
-                "lend",
-                "borrow",
-                "receive",
-                "repay",
-                "net",
-              ].map((type) => (
-                <option key={type} value={type}>
-                  {type[0].toUpperCase() + type.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Category
-            <select name="category" defaultValue={filter.category ?? ""}>
-              <option value="">All categories</option>
-              {context.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.archived ? " (archived)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <DirectorySelect
-            kind="people"
-            name="person"
-            value={filter.person}
-            options={people}
-          />
-          <DirectorySelect
-            kind="groups"
-            name="group"
-            value={filter.group}
-            options={groups}
-          />
-          <label>
-            <input
-              type="checkbox"
-              name="unassigned"
-              value="true"
-              defaultChecked={query.unassigned === "true"}
-            />
-            Only unassigned allocations (clear Group)
-          </label>
-          <label>
-            Status
-            <select name="status" defaultValue={filter.status}>
-              <option value="active">Active</option>
-              <option value="all">Include voided history</option>
-              <option value="voided">Voided only</option>
-            </select>
-          </label>
-          <Search value={filter.q} />
-        </div>
-        <div className="button-row">
-          <Button type="submit">Apply filters</Button>
-          <Link href="/transactions" className="secondary">
-            Clear filters
-          </Link>
-        </div>
-      </QueryForm>
+            <label>
+              <input
+                type="checkbox"
+                name="unassigned"
+                value="true"
+                defaultChecked={query.unassigned === "true"}
+              />
+              Only unassigned allocations (clear Group)
+            </label>
+            <label>
+              Status
+              <select name="status" defaultValue={filter.status}>
+                <option value="active">Active</option>
+                <option value="all">Include voided history</option>
+                <option value="voided">Voided only</option>
+              </select>
+            </label>
+            <Search value={filter.q} />
+          </div>
+          <div className="button-row">
+            <Button type="submit">Apply filters</Button>
+            <Link href="/transactions" className="secondary">
+              Clear filters
+            </Link>
+          </div>
+        </QueryForm>
       </details>
       <div className="history-layout">
         <section className="card">
@@ -270,7 +324,7 @@ export default async function TransactionsPage({
         )}
         {detail && (
           <section
-            key={detail.entry.id+':'+detail.entry.version}
+            key={detail.entry.id + ":" + detail.entry.version}
             className="card transaction-detail"
             aria-labelledby="detail-title"
           >
@@ -308,11 +362,22 @@ export default async function TransactionsPage({
               <p className="preserve-note">{detail.entry.note}</p>
             )}
             {detail.entry.coverage && <p>Coverage: {detail.entry.coverage}</p>}
-            {settlement&&<section className="shared-settlement-summary" aria-label="Shared settlement status">
-              <strong>{settlement.label}</strong>
-              <p>Still owed to you: <Money value={settlement.receivable} /> · You still owe: <Money value={settlement.payable} /></p>
-              <small>Only your tracked balances; other participants’ debts to each other are excluded.</small>
-            </section>}
+            {settlement && (
+              <section
+                className="shared-settlement-summary"
+                aria-label="Shared settlement status"
+              >
+                <strong>{settlement.label}</strong>
+                <p>
+                  Still owed to you: <Money value={settlement.receivable} /> ·
+                  You still owe: <Money value={settlement.payable} />
+                </p>
+                <small>
+                  Only your tracked balances; other participants’ debts to each
+                  other are excluded.
+                </small>
+              </section>
+            )}
             <dl className="detail-values">
               {detail.event?.payer_name && (
                 <div>
@@ -341,7 +406,16 @@ export default async function TransactionsPage({
               <div>
                 <dt>Cash movement</dt>
                 <dd>
-                  <Money value={detail.entry.cash_paise} />
+                  <Money
+                    className={
+                      BigInt(detail.entry.cash_paise) > 0n
+                        ? "financial-incoming"
+                        : BigInt(detail.entry.cash_paise) < 0n
+                          ? "financial-outgoing"
+                          : ""
+                    }
+                    value={detail.entry.cash_paise}
+                  />
                 </dd>
               </div>
             </dl>
@@ -365,7 +439,9 @@ export default async function TransactionsPage({
                   {detail.obligations.map((o) => (
                     <li key={o.id}>
                       <span>
-                        {detail.shares.find(s=>s.person_id===o.person_id)?.name_snapshot??'Contact'} ·{" "}
+                        {detail.shares.find((s) => s.person_id === o.person_id)
+                          ?.name_snapshot ?? "Contact"}{" "}
+                        ·{" "}
                         {o.direction === "receivable"
                           ? "You are owed"
                           : "You owe"}
@@ -402,23 +478,76 @@ export default async function TransactionsPage({
             )}
             {!detail.entry.voided && detail.entry.kind !== "personal" && (
               <>
-                {detail.entry.kind==='shared' && <details className="shared-metadata-editor">
-                  <summary>Edit shared expense details</summary>
-                  <p className="muted">Update labels and the reporting date. Amounts, participant shares and repayments stay the same.</p>
-                  <RetainedForm action={savePhase2Inline}>
-                    <input type="hidden" name="op" value="shared_metadata" />
-                    <input type="hidden" name="id" value={detail.entry.id} />
-                    <input type="hidden" name="version" value={detail.entry.version} />
-                    <label>Description<input name="description" required maxLength={200} defaultValue={detail.entry.description} /></label>
-                    <label>Category<select name="category_id" defaultValue={detail.entry.category_id??''} required>
-                      {context.categories.filter(c=>!c.archived||c.id===detail.entry.category_id).map(c=><option key={c.id} value={c.id}>{c.name}{c.archived?' (archived; retained)':''}</option>)}
-                    </select></label>
-                    <label>Date<input name="date" type="date" min="0001-01-01" max="9999-12-31" required defaultValue={detail.entry.occurred_on} /></label>
-                    <label>Coverage (optional)<input name="coverage" maxLength={120} defaultValue={detail.entry.coverage??''} placeholder="For example, December household supplies" /></label>
-                    <NoteField value={detail.entry.note} />
-                    <Button type="submit">Save shared details</Button>
-                  </RetainedForm>
-                </details>}
+                {detail.entry.kind === "shared" && (
+                  <details className="shared-metadata-editor">
+                    <summary>Edit shared expense details</summary>
+                    <p className="muted">
+                      Update labels and the reporting date. Amounts, participant
+                      shares and repayments stay the same.
+                    </p>
+                    <RetainedForm action={savePhase2Inline}>
+                      <input type="hidden" name="op" value="shared_metadata" />
+                      <input type="hidden" name="id" value={detail.entry.id} />
+                      <input
+                        type="hidden"
+                        name="version"
+                        value={detail.entry.version}
+                      />
+                      <label>
+                        Description
+                        <input
+                          name="description"
+                          required
+                          maxLength={200}
+                          defaultValue={detail.entry.description}
+                        />
+                      </label>
+                      <label>
+                        Category
+                        <select
+                          name="category_id"
+                          defaultValue={detail.entry.category_id ?? ""}
+                          required
+                        >
+                          {context.categories
+                            .filter(
+                              (c) =>
+                                !c.archived ||
+                                c.id === detail.entry.category_id,
+                            )
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                                {c.archived ? " (archived; retained)" : ""}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <label>
+                        Date
+                        <input
+                          name="date"
+                          type="date"
+                          min="0001-01-01"
+                          max="9999-12-31"
+                          required
+                          defaultValue={detail.entry.occurred_on}
+                        />
+                      </label>
+                      <label>
+                        Coverage (optional)
+                        <input
+                          name="coverage"
+                          maxLength={120}
+                          defaultValue={detail.entry.coverage ?? ""}
+                          placeholder="For example, December household supplies"
+                        />
+                      </label>
+                      <NoteField value={detail.entry.note} />
+                      <Button type="submit">Save shared details</Button>
+                    </RetainedForm>
+                  </details>
+                )}
                 <details>
                   <summary>Edit note</summary>
                   <RetainedForm action={savePhase2Inline}>
@@ -444,7 +573,7 @@ export default async function TransactionsPage({
               </>
             )}
             {!detail.entry.voided && (
-              <details id="void-transaction" open={query.undo==="1"}>
+              <details id="void-transaction" open={query.undo === "1"}>
                 <summary className="pay">Void this transaction</summary>
                 <p>
                   This reverses its financial effect and keeps the history.
@@ -507,8 +636,15 @@ export default async function TransactionsPage({
               )}
               {detail.notes.map((n) => (
                 <div key={n.version} className="revision-item">
-                  <strong>{n.description?'Shared details':'Note'} v{n.version}</strong>
-                  {n.description&&<p>{n.description} · {n.occurred_on} · {n.category}{n.coverage?' · '+n.coverage:''}</p>}
+                  <strong>
+                    {n.description ? "Shared details" : "Note"} v{n.version}
+                  </strong>
+                  {n.description && (
+                    <p>
+                      {n.description} · {n.occurred_on} · {n.category}
+                      {n.coverage ? " · " + n.coverage : ""}
+                    </p>
+                  )}
                   <p>Note: {n.note ?? "(cleared)"}</p>
                 </div>
               ))}

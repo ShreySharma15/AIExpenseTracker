@@ -68,23 +68,29 @@ export default async function Home({
               <div className="hero-cash">
                 <div>
                   <span className="cash-icon">
-                    <ArrowDownLeft size={22} />
+                    <ArrowUpRight size={22} />
                   </span>
                   <span>
                     <small>Cash paid</small>
                     <strong>
-                      <Money value={data.paid_paise} />
+                      <Money
+                        className="financial-outgoing"
+                        value={data.paid_paise}
+                      />
                     </strong>
                   </span>
                 </div>
                 <div>
                   <span className="cash-icon">
-                    <ArrowUpRight size={22} />
+                    <ArrowDownLeft size={22} />
                   </span>
                   <span>
                     <small>Cash received</small>
                     <strong>
-                      <Money value={data.received_paise} />
+                      <Money
+                        className="financial-incoming"
+                        value={data.received_paise}
+                      />
                     </strong>
                   </span>
                 </div>

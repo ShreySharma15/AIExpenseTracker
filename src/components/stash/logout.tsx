@@ -15,6 +15,7 @@ export function Logout() {
           setBusy(true);
           setError("");
           try {
+            try {const registration=await navigator.serviceWorker?.getRegistration();await (await registration?.pushManager?.getSubscription())?.unsubscribe();}catch{/* Server-side revocation still runs. */}
             await signOutForStash();
             window.location.replace("/login");
           } catch {

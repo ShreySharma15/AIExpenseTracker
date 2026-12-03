@@ -38,6 +38,7 @@ export function ReportFilters({
               <option value="week">Week · Monday–Sunday</option>
               <option value="month">Month</option>
               <option value="year">Year</option>
+              <option value="alltime">All time · through today (IST)</option>
               <option value="custom">Custom inclusive dates</option>
             </select>
           </label>

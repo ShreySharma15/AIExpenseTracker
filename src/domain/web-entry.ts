@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isCalendarDate } from "./dates.ts";
-import { parsePaise } from "./money.ts";
+import { parsePaise, maxPaise } from "./money.ts";
 import { normalizeNote } from "./notes.ts";
 import { allocateShares, splitMethods, splitValue } from "./splits.ts";
 import type { CategoryContext } from "./categories.ts";
@@ -165,7 +165,12 @@ export function webPayload(form: FormData, context: CategoryContext) {
         category: category.name,
         category_id: category.id,
         note,
-        coverage:z.string().trim().max(120).parse(form.get('coverage')??'')||null,
+        coverage:
+          z
+            .string()
+            .trim()
+            .max(120)
+            .parse(form.get("coverage") ?? "") || null,
         payer,
         group: nullableId(form.get("group")),
         replaces: nullableId(form.get("replaces")),
@@ -208,6 +213,13 @@ export function webPayload(form: FormData, context: CategoryContext) {
     new Set(allocations.map((a) => a.obligation_id)).size !== allocations.length
   )
     throw Error("Choose one to twenty distinct allocations.");
+  if (
+    allocations.reduce((n, a) => n + BigInt(a.paise), 0n) >
+    maxPaise * (kind === "net" ? 2n : 1n)
+  )
+    throw Error(
+      "Selected allocations exceed the supported per-transaction amount.",
+    );
   return {
     kind,
     payload: {

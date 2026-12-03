@@ -1,4 +1,6 @@
 const actions = {
+  notification_recovery: "Check migration 020, notification gate and queue state. Financial processing is independent; do not resend uncertain deliveries.",
+  notification_delivery: "Inspect sanitized notification history, consent, VAPID key version and provider status. Uncertain delivery may already have reached the provider.",
   phase25_storage: "Check migrations 010–013 and owner-scoped RPC grants; inspect recovery queue status. Do not resend until checking /last.",
   webhook_config: "Check Production Telegram environment settings.",
   webhook_invalid_body: "Check Telegram delivery format.",

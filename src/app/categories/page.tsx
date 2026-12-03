@@ -1,3 +1,8 @@
+import { Suspense } from "react";
+import {
+  DestinationSkeleton,
+  destinationHeading,
+} from "@/components/stash/destination-skeleton";
 import { RetainedForm } from "@/components/stash/retained-form";
 import { randomUUID } from "node:crypto";
 import Link from "@/components/stash/pending-link";
@@ -22,6 +27,32 @@ export default async function Categories({
 }: {
   searchParams: Promise<Query>;
 }) {
+  const query = await searchParams;
+  return (
+    <Suspense
+      key={JSON.stringify(query)}
+      fallback={
+        <DestinationSkeleton
+          heading={destinationHeading(
+            "/categories?" +
+              new URLSearchParams(
+                Object.entries(query).filter(
+                  (e): e is [string, string] => typeof e[1] === "string",
+                ),
+              ),
+          )}
+        />
+      }
+    >
+      <CategoriesContent searchParams={Promise.resolve(query)} />
+    </Suspense>
+  );
+}
+async function CategoriesContent({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
   const { db, owner } = await ownerSession(),
     query = await searchParams,
     { data, error } = await db.rpc("phase26_catalog", { p_owner: owner });
@@ -41,7 +72,7 @@ export default async function Categories({
           )),
     );
   return (
-    <main key={[q,showArchived].join(":")} className="stack">
+    <main key={[q, showArchived].join(":")} className="stack">
       <section>
         <p className="eyebrow">YOUR CATEGORIES, YOUR WORDS</p>
         <h2>Make Stash feel familiar</h2>
@@ -57,7 +88,11 @@ export default async function Categories({
             : "Could not update. Check name uniqueness and active records; Other must remain available."}
         </p>
       )}
-      <QueryForm key={[q,showArchived].join(":")} action="/categories" className="card directory-filters">
+      <QueryForm
+        key={[q, showArchived].join(":")}
+        action="/categories"
+        className="card directory-filters"
+      >
         <label>
           Find category or alias
           <input name="q" defaultValue={q} maxLength={80} />
