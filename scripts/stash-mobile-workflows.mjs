@@ -290,7 +290,7 @@ try {
     page.getByRole("button", { name: "Review transaction", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByText(
+    dialog().getByText(
       "Nothing is outstanding in this direction. Try another direction or contact.",
       { exact: true },
     ),

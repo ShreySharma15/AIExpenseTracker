@@ -2,6 +2,7 @@ import {chromium,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {writeFile,mkdir,readFile} from 'node:fs/promises';
 const app='http://127.0.0.1:3100',browser=await chromium.launch(),context=await browser.newContext(),page=await context.newPage(),scans=[],checks=[],errors=[];
+const tag=process.argv.includes('--final')?'final':'stage1';
 const build=JSON.parse(await readFile('private/phase25-smoke-build.json','utf8'));
 await mkdir('private/phase261/screenshots',{recursive:true});
 await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
@@ -23,7 +24,7 @@ try{
    const scan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
    scans.push({name,width,theme,violations:scan.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
    expect(scan.violations.map(v=>v.id)).toEqual([]);
-   if(['home','contacts','groups','profile','reports'].includes(name))await page.screenshot({path:`private/phase261/screenshots/stage1-${name}-${width}-${theme}.png`,fullPage:true});
+   if(['home','contacts','groups','profile','reports'].includes(name))await page.screenshot({path:`private/phase261/screenshots/${tag}-${name}-${width}-${theme}.png`,fullPage:true});
   }
  }
  checks.push('48 actual route/size/Light-Dark axe scans; zero violations and no horizontal page overflow');
@@ -32,6 +33,6 @@ try{
  checks.push('System follows browser colour preference; reduced-motion remains enabled');
  await page.goto(app+'/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();
  checks.push('Keyboard skip navigation retained');expect(errors).toEqual([]);
- await writeFile('private/phase261/layout-stage1.json',JSON.stringify({at:new Date().toISOString(),build,scope:'built isolated Chromium; no physical Android/actual screen reader claim',scans,checks,errors},null,2));console.log('PASS '+checks.join('; '));
-}catch(error){await writeFile('private/phase261/layout-stage1.json',JSON.stringify({at:new Date().toISOString(),build,scans,checks,errors,failure:error.message},null,2));throw error;}
+ await writeFile(`private/phase261/layout-${tag}.json`,JSON.stringify({at:new Date().toISOString(),build,scope:'built isolated Chromium; no physical Android/actual screen reader claim',scans,checks,errors},null,2));console.log('PASS '+checks.join('; '));
+}catch(error){await writeFile(`private/phase261/layout-${tag}.json`,JSON.stringify({at:new Date().toISOString(),build,scans,checks,errors,failure:error.message},null,2));throw error;}
 finally{await context.close();await browser.close();}

@@ -180,3 +180,18 @@ Gate: all three phases tested, remaining limitations documented, live behavior v
 - [ ] **UNVERIFIED:** naturally elapsed hosted session; actual logout/Back and local expiry tests passed.
 
 No unresolved known critical financial/security/data-integrity defect in reviewed scope. Remaining optional/manual gaps are accepted deferrals, not concealed successes. Release concluded; Phase3 requires a separate request.
+
+
+## Phase 2.6.1 — local development, not deployed
+
+All seven stages have individual verified local checkpoints through3017eaf; combined local verification passed; final source/history/client/email audit passed. Production remains9da198c with its accepted deferrals; Phase3 and UX005 remain unstarted.
+
+- [x] Performance feedback/freshness and reduced redundant reads; measured local before/after with hosted/device limits disclosed.
+- [x] Deterministic Telegram categories and protected repayment/settlement flows; isolated RPC/mocked transport, no real Telegram UI claim.
+- [x] Shared metadata/history/financial correction safeguards, compact visibility/same-record links and exact status; mobile/desktop tests.
+- [x] Contacts-first default/order and preserved group/activity/filter/archive navigation; actual390/1440 click-through/axe0.
+- [x] Additive018/019 independently reviewed and synthetic native encrypted restore/upgrade/concurrency29 checks passed; no hosted application.
+- [x] Independent source findings closed; audit scope in ../PHASE_2_6_1_AUDIT.md.
+- [x] Final61tests/native29/14financial/16navigation/48axe-theme-layout plus System/reduced-motion/keyboard; lint/types/defaultbuild/dependency audits PASS;32screens and realistic isolated preview running. Final source/history/client/email audit PASS (see ../PHASE_2_6_1_RELEASE.md).
+- [ ] Owner local visual acceptance, physical Android/AT and controlled hosted Telegram/new-feature acceptance.
+- [ ] Separate production release approval, fresh verified/off-device recovery checkpoint, pending018/019 migration and exact approved deployment. No authority granted by this checklist.

@@ -4,6 +4,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const phase=process.argv[2]??'before';assert.match(phase,/^(?:before|after)$/u);
 const app='http://127.0.0.1:3100',backend='http://127.0.0.1:3101';
 const session=await fetch(backend+'/session',{redirect:'manual'}),cookie=session.headers.get('set-cookie')?.split(';')[0];assert.ok(cookie);
+const label=process.argv.includes('--final')?'final':phase;
+const build=JSON.parse(await readFile('private/phase25-smoke-build.json','utf8'));
 const fixture=JSON.parse(await readFile('private/phase26/visual-fixture.json','utf8'));
 const measurements=[];
 for(const path of ['/?month='+fixture.month,'/people?tab=groups','/people?tab=contacts','/people?tab=activity','/transactions?month='+fixture.month,'/insights?month='+fixture.month,'/reports?month='+fixture.month,'/settings']){
@@ -24,4 +26,4 @@ for(const path of ['/?month='+fixture.month,'/people?tab=groups','/people?tab=co
  const sorted=runs.map(r=>r.completeMs).sort((a,b)=>a-b);measurements.push({path,medianCompleteMs:sorted[1],runs});
  console.log(JSON.stringify({path,medianMs:sorted[1],rpcCount:runs[2].rpcCount}));
 }
-await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/performance-'+phase+'-http.json',JSON.stringify({at:new Date().toISOString(),scope:'Local production build; synthetic in-memory DB; HTTP server timing, not UI/Android/hosted timing',phase,measurements},null,2));
+await mkdir('private/phase261',{recursive:true});await writeFile('private/phase261/performance-'+label+'-http.json',JSON.stringify({at:new Date().toISOString(),build,scope:'Local production build; synthetic in-memory DB; HTTP server timing, not UI/Android/hosted timing',phase,measurements},null,2));

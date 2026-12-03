@@ -18,15 +18,15 @@ Local-only authorized work; none deployed. UX001–004 above remain pending prod
 
 | ID | Scope | Development status |
 |---|---|---|
-|UX-001|Deterministic shared category syntax|Stage2 pending Stage1 gate|
-|UX-002|Shared detail edits|Stage3 pending|
-|UX-003|Shared category correction|Stage3 pending|
-|UX-004|Shared visibility/same-record management|Stage4 pending|
+|UX-001|Deterministic shared category syntax|Stage2 verified locally; df45f46; pending production approval|
+|UX-002|Shared detail edits|Stage3 verified locally;409abda; pending production approval|
+|UX-003|Shared category correction|Stage3 verified locally;409abda; pending production approval|
+|UX-004|Shared visibility/same-record management|Stage4 verified locally;428c614; pending production approval|
 |UX-005|PWA push/preferences|Explicitly DEFERRED, excluded|
-|UX-006|Interactive Telegram repayment allocation|Stage5 pending|
-|UX-007|Relevant settlement/full/custom shortcuts|Stage6 pending|
-|UX-008|Performance/pending/freshness/read optimization|Stage1 locally verified; final checkpoint/audit pending|
-|UX-009|Contacts-first People order/default|Stage7 pending; current order/default intentionally unchanged|
+|UX-006|Interactive Telegram repayment allocation|Stage5 verified locally;31b7d8c; pending production approval|
+|UX-007|Relevant settlement/full/custom shortcuts|Stage6 verified locally;b604e3e; pending production approval|
+|UX-008|Performance/pending/freshness/read optimization|Stage1 verified locally;6674f80; hosted/device timing pending|
+|UX-009|Contacts-first People order/default|Stage7 verified locally;3017eaf; pending production approval|
 
 See ../PHASE_2_6_1_PROGRESS.md, ../PHASE_2_6_1_REQUIREMENTS_MATRIX.md and ../PHASE_2_6_1_PERFORMANCE.md. No Phase3, production migrations/push/deployment or billing authorized.
 

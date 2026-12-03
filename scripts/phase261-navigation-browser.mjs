@@ -2,6 +2,7 @@
 import {chromium,expect} from '@playwright/test';
 import {readFile,writeFile} from 'node:fs/promises';
 import {canonical} from '../src/domain/recovery.ts';
+const artifact=process.argv.includes('--final')?'navigation-final.json':'navigation-regressions.json';
 const app='http://127.0.0.1:3100',backend='http://127.0.0.1:3101';
 const fixture=JSON.parse(await readFile('private/phase26/visual-fixture.json','utf8'));
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
@@ -78,7 +79,7 @@ try{
  await go('/transactions');await page.setViewportSize({width:320,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await go('/telegram');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.screenshot({path:'private/phase261/screenshots/after-header-320.png'});mark('320px long-title header preserves all44px controls without page overflow');
+ await page.screenshot({path:'private/phase261/screenshots/'+(process.argv.includes('--final')?'final':'after')+'-header-320.png'});mark('320px long-title header preserves all44px controls without page overflow');
  await page.setViewportSize({width:390,height:844});await go('/?month='+fixture.month);delay=700;
  const monthRequest=page.waitForRequest(r=>r.url().includes('month=2026-10')&&r.headers().rsc==='1');
  await main().locator('.spending-hero').getByRole('link',{name:'Previous month',exact:true}).dblclick();await monthRequest;
@@ -101,6 +102,6 @@ try{
  await context.route(app+'/api/stash/session',r=>r.fulfill({status:401,body:''}));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page).toHaveURL(/\/login\?expired=1/u);
  mark('Authentication change hides private shell and redirects on refresh');
  expect(errors).toEqual([]);
- await writeFile('private/phase261/navigation-regressions.json',JSON.stringify({at:new Date().toISOString(),scope:'isolated synthetic built Chromium only; external writes simulated with local canonical RPC',checks,errors,postedSynthetic:posted.length},null,2));
-}catch(error){await writeFile('private/phase261/navigation-regressions.json',JSON.stringify({at:new Date().toISOString(),checks,errors,failure:error.message},null,2));throw error;}
+ await writeFile('private/phase261/'+artifact,JSON.stringify({at:new Date().toISOString(),scope:'isolated synthetic built Chromium only; external writes simulated with local canonical RPC',checks,errors,postedSynthetic:posted.length},null,2));
+}catch(error){await writeFile('private/phase261/'+artifact,JSON.stringify({at:new Date().toISOString(),checks,errors,failure:error.message},null,2));throw error;}
 finally{await context.close();await browser.close();}

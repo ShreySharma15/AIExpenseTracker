@@ -32,3 +32,10 @@ Local fake-backend RPC medians were mostly1.5–8ms. Existing date/owner/obligat
 Public production state was checked read-only:9da198c deployment succeeded, loginHTTP200, observed Vercel trace bom1→iad1. This is not a verified database region, configured deployment-region inventory or authenticated hosted performance measurement. No region/infrastructure change was made. Client bundle totals are aggregate artifacts, not initial-page payload; before/after bundle/hydration timing has not been established.
 
 Source/build binding and exact evidence are in the progress document and ignored private/phase261 artifacts. Physical Android/IME and actual assistive technology remain unverified. No production mutation, push or deployment is authorized.
+
+
+## Final seven-stage source recheck (December3)
+
+Same source-bound isolated build PoIY7SJtTa6C7cUqqNySi, SHA2569789ea216f0c2485d60a23772a92bccf9fd9b279419eaeb3dabb31ec7edcb464. Final3-run local medians Home110ms/4RPC, Groups64/3, Contacts54/3, Activity52/3, Transactions91/4, Insights140/7, Reports72/4, Settings49/1; exactly one owner verification per request. These preserve the reduced request plans. Absolute latency is higher than earlier Stage1 samples on this laptop; fixture/workload/run conditions differ, so no end-to-end speedup is claimed from these final medians. Baseline and original after evidence are retained, not overwritten.
+
+With900ms injected navigation delay, final390/1440 click-to-month acknowledgement14.4/14.8ms, tab5.2/6.2ms; old totals hidden while pending, completion1195/1299ms month and1224/1299ms tab. Measurement artifacts performance-final-http.json/performance-final-browser.json include source/build identity. Final16navigation regressions/14financial workflows/48theme-layout-axe scans pass in their separate scopes. No hosted/private/device/bundle/hydration guarantee is inferred.
