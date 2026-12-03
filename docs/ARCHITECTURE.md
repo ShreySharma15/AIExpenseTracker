@@ -1,6 +1,6 @@
 # Architecture
 
-Stash is a single-owner Next.js App Router application and installable PWA. The released baseline is 2.6.1; 2.6.2 notification/UX changes are local until a separately approved release. See [changelog](../CHANGELOG.md) and [setup](SETUP.md).
+Stash is a single-owner Next.js App Router application and installable PWA. The released baseline is 2.6.2. Notification infrastructure is deployed; actual delivery requires explicit owner consent, with physical-device receipt still pending. See [changelog](../CHANGELOG.md) and [setup](SETUP.md).
 
 ## Request and data flow
 
@@ -21,7 +21,7 @@ Telegram's secret-checked webhook validates the authorized private sender/chat b
 
 ## Reads, navigation and exports
 
-Owner-scoped RPCs return bounded pages plus aggregate totals/category/day/month series; pagination never recalculates totals from just the visible rows. All-time candidate reads derive the earliest eligible nonfuture ledger date and current IST day, independent of the selected month. Default void/future exclusion and filters apply. Daily averages count elapsed calendar days including zeros; monthly averages explicitly count calendar months touched, including partial first/current months.
+Owner-scoped RPCs return bounded pages plus aggregate totals/category/day/month series; pagination never recalculates totals from just the visible rows. All-time reads derive the earliest eligible nonfuture ledger date and current IST day, independent of the selected month. Default void/future exclusion and filters apply. Daily averages count elapsed calendar days including zeros; monthly averages explicitly count calendar months touched, including partial first/current months.
 
 Navigation uses real framework loading boundaries, keyed Suspense for query destinations, and a pending destination shell without invented financial values. Financial forms keep dirty-navigation and authoritative confirmation guards. No persistent private API cache or offline financial writes. The service worker caches only public offline assets; installed devices still need a connection for records.
 
@@ -31,7 +31,7 @@ Financial CSV and schema-15 recovery JSON intentionally exclude operational deli
 
 Gemini is invoked only by explicit `/ai`, for allowed personal expense text, using the pinned Free-tier model/cap/spacing. Deterministic financial processing, category learning, reports and notifications use no AI. Authentication cannot change the upstream unpaid-service data-use policy; sensitive input should use manual entry.
 
-The local smart-notification subsystem adds private subscriptions, consent preferences, logged events/deliveries/attempts, fenced leases, finite retries/expiry and scheduled canonical spending reconciliation. Master/server gates default off. No external sends in financial transactions; notification failures cannot roll back an expense. Existing Cron infrastructure is reused, not a paid scheduler. See [notification architecture](NOTIFICATIONS.md) for consent, privacy, DNS pinning, timing, costs and uncertain acceptance.
+The smart-notification subsystem adds private subscriptions, consent preferences, logged events/deliveries/attempts, fenced leases, finite retries/expiry and scheduled canonical spending reconciliation. Master/server gates default off. No external sends in financial transactions; notification failures cannot roll back an expense. Existing Cron infrastructure is reused, not a paid scheduler. See [notification architecture](NOTIFICATIONS.md) for consent, privacy, DNS pinning, timing, costs and uncertain acceptance.
 
 ## Scope boundaries
 

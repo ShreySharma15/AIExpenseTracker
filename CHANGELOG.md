@@ -2,15 +2,15 @@
 
 User-facing changes only. Detailed plans, audits and acceptance evidence are retained privately. Deferred checks are not reported as passed.
 
-## Unreleased — 2.6.2
+## 2.6.2 — 2026-12-04
 
-Local candidate, not deployed or production-approved:
+Released to production with notification delivery awaiting explicit owner opt-in:
 
 - Consent-gated PWA/Web Push and optional Telegram notification foundation, daily/weekly/abnormal spending checks, privacy/settings/history/devices and deterministic message personalities.
 - All-time Insights, destination loading shells, checkbox repayment/explicit netting drafts, consistent metadata alignment and financial semantic colours.
 - Professional project documentation, curated fictional screenshots and permanent Git hygiene rules.
 
-Local automated, native PostgreSQL and browser checks passed. The independent review closed its mandatory findings; final owner visual approval is pending. Hosted notification delivery, actual Android/OS permission behaviour and final owner visual acceptance remain separate release gates. No real development notifications, billing change, Gemini request or production migration.
+Automated, native PostgreSQL, browser and independent checks passed. Production migrations, owner access, financial preservation, recovery and notification configuration were verified. Android receipt remains pending one explicit test after the owner enables notifications. Further physical-device lifecycle/OS checks and previously recorded financial/Telegram acceptance deferrals remain deferred, not passed. No production financial test records, automatic real notification, billing change or Gemini generation request were created during release.
 
 ## 2.6.1 — 2026-12-03
 

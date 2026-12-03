@@ -20,11 +20,11 @@ A privacy-focused personal finance PWA with conversational Telegram entry, exact
 - Export financial CSV/JSON and verify encrypted backups with isolated recovery tooling.
 - Optionally invoke AI explicitly in Telegram; deterministic entry, reports and calculations use no AI.
 
-**Released baseline: 2.6.1.** Phase 2.6.2 is local development: smart notifications, all-time Insights, destination skeletons, checkbox settlements, metadata alignment and semantic financial colours. Local implementation is not a production release. Notification providers in the development preview are simulated. See [CHANGELOG](CHANGELOG.md).
+**Released baseline: 2.6.2.** Smart-notification infrastructure, all-time Insights, destination skeletons, checkbox settlements, metadata alignment and semantic financial colours are deployed. Notifications require explicit owner consent; Telegram is a separate opt-in. Actual Android receipt remains pending a device test. Development-preview delivery is simulated. See [CHANGELOG](CHANGELOG.md).
 
 ## Product screenshots
 
-Curated screenshots below show the local candidate using fictional records. Notification delivery is simulated; no real account data is published.
+Curated screenshots below show the isolated preview using fictional records. Notification delivery is simulated; no real account data is published.
 
 | Mobile Home                                       | Insights                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------- |
@@ -51,9 +51,9 @@ flowchart LR
   Logic -. explicit opt-in only .-> AI[Gemini Free tier]
   Cron[Supabase Cron + pg_net] --> Recovery[Protected recovery worker]
   Recovery --> Inbox
-  DB -. local 2.6.2 candidate .-> Outbox[Consent-gated notification outbox]
-  Recovery -. local candidate .-> Outbox
-  Outbox -. not enabled in production .-> Channels[Web Push / opted-in Telegram]
+  DB -. spending signals .-> Outbox[Consent-gated notification outbox]
+  Recovery --> Outbox
+  Outbox -. explicit owner consent .-> Channels[Web Push / opted-in Telegram]
 ```
 
 Financial amounts use integer paise and Asia/Kolkata ledger dates. Shared expenses count only the owner's share as personal spending. Loans, repayments and netting have separate cash/balance effects. PostgreSQL validates ownership, allocations, versions and replay identities at confirmation. [Architecture](docs/ARCHITECTURE.md).
@@ -112,4 +112,4 @@ Gemini remains `gemini-3.5-flash-lite`, Free-tier-only, at most 10 accepted requ
 
 ## Status and contributing
 
-No production changes are authorized by cloning this repository or running tests. Pending migration/deployment and real-device acceptance gates are documented in [Setup](docs/SETUP.md). Receipt/voice ingestion, banking integrations, multi-owner collaboration and Phase 3 are not implemented. No open-source licence is added by this documentation change.
+No production changes are authorized by cloning this repository or running tests. Future migration/deployment safeguards and deferred device acceptance are documented in [Setup](docs/SETUP.md). Receipt/voice ingestion, banking integrations, multi-owner collaboration and Phase 3 are not implemented. No open-source licence is added by this documentation change.

@@ -14,11 +14,11 @@ Cookie-authenticated custom mutations require same-origin validation and bounded
 
 ## Devices and notifications
 
-The local notification candidate defaults to disabled and generic payloads without amounts/categories/descriptions/counts. Telegram notifications require separate consent. Browser permission must be requested from an explicit action; no development messages to real devices/chat. Raw endpoints, subscription auth/p256dh and VAPID private material stay out of client props, history and financial exports. Strict provider allowlists, socket-bound public DNS validation, no redirects/proxy, hard deadlines and response caps protect outbound delivery. Owner sign-out/revocation/404410 handling fences future queued work; already accepted messages cannot be recalled. OS lockscreen behaviour is outside app control.
+Owner notification consent defaults to disabled and generic payloads without amounts/categories/descriptions/counts. Telegram notifications require separate consent. Browser permission must be requested from an explicit action; no development messages to real devices/chat. Raw endpoints, subscription auth/p256dh and VAPID private material stay out of client props, history and financial exports. Strict provider allowlists, socket-bound public DNS validation, no redirects/proxy, hard deadlines and response caps protect outbound delivery. Owner sign-out/revocation/404410 handling fences future queued work; already accepted messages cannot be recalled. OS lockscreen behaviour is outside app control.
 
 ## AI and free-tier boundaries
 
-Pinned gemini-3.5-flash-lite, AI_FREE_TIER_ONLY=true, exactly10 accepted requests/day maximum, minimum15seconds and existing Los Angeles quota days. Accepted failed/cancelled requests count; no automatic provider/model/key rotation or paid fallback. Keep the Google project unbilled; an application flag cannot independently prove the provider billing account state. Free-provider terms may permit product-improvement/human review of submitted text. Redaction is not a confidentiality guarantee; use deterministic entry for sensitive material.
+Pinned gemini-3.5-flash-lite, AI_FREE_TIER_ONLY=true, at most 10 accepted requests/day maximum, minimum 15 seconds and existing Los Angeles quota days. Accepted failed/cancelled requests count; no automatic provider/model/key rotation or paid fallback. Keep the Google project unbilled; an application flag cannot independently prove the provider billing account state. Free-provider terms may permit product-improvement/human review of submitted text. Redaction is not a confidentiality guarantee; use deterministic entry for sensitive material.
 
 ## Operational hygiene
 

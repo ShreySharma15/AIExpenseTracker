@@ -1,6 +1,6 @@
 # Notifications: architecture and operations
 
-Phase 2.6.2 is a local candidate, not a production release. Development uses fictional records and mocked transports; no real-device or owner-chat delivery is authorized.
+Phase 2.6.2 infrastructure is deployed. Owner master consent and Telegram delivery remain off until explicitly enabled. Actual Android receipt awaits a device test. Development continues to use fictional records and mocked transports; development delivery to real devices/chat requires separate authorization.
 
 ## Free-tier design and capacity
 
@@ -16,7 +16,7 @@ Delivery images are not the main database cost. A conservative envelope of five 
 
 ## Consent, delivery and privacy
 
-Server and owner master gates default to off. Telegram has separate opt-in. Browser permission is requested only by an explicit user action. Logged logical events, per-destination identities, token-fenced leases and bounded attempts prevent duplicate work. Database locks are released before network I/O. “Accepted” means the provider accepted a request, not that the owner saw it. Ambiguous acceptance remains uncertain and is not blindly retried.
+Server and owner master gates default to off. Production may enable the server infrastructure gate while owner master consent remains off; that alone sends nothing. Telegram has separate opt-in. Browser permission is requested only by an explicit user action. Logged logical events, per-destination identities, token-fenced leases and bounded attempts prevent duplicate work. Database locks are released before network I/O. “Accepted” means the provider accepted a request, not that the owner saw it. Ambiguous acceptance remains uncertain and is not blindly retried.
 
 Before sending, the worker rechecks consent, privacy, channel, quiet hours, subscription generation, expiry and current financial conditions. Short lifetimes prevent stale backlogs and pre-enable reminders. Notification errors are isolated from existing recovery and Telegram processing, with a shared request deadline. Financial writes never wait for delivery; scheduled canonical reconciliation repairs missed dirty signals.
 
