@@ -1,6 +1,6 @@
-# Shared editing: local Phase 2.6.1
+# Shared editing: Phase 2.6.1 production
 
-Not deployed. Migration 018 is required; never apply to production without separate release approval and a verified recovery checkpoint.
+Released December3 after owner authorization, fresh verified recovery checkpoint and guarded018019 application. Do not reapply018. Actual financial edits were verified on the isolated restored copy; no real production record was edited for testing. Additional live financial acceptance is deferred by owner. See PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md.
 
 Open a shared transaction and expand **Edit shared expense details**. Description, category, date, coverage and note update the same record with an atomic version check and revision history. Changing date moves the entry to that reporting period. Shares, cash amounts, obligations and repayments stay unchanged, including after partial/full repayment. Repeated identical saves create one version; stale or unauthorized changes fail without a partial update.
 

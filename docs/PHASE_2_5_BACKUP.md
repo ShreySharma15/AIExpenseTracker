@@ -78,3 +78,10 @@ pg_restore --dbname="service=expensetracker_isolated" --no-owner --exit-on-error
 ## Incident recovery
 
 Pause new writes, preserve the failed database and audit history, identify the last verified backup's age, and decide the isolated recovery/cutover plan with the owner. Restore first to a separate target, reconcile financial data and any records newer than the backup, recover Auth/configuration securely, then obtain approval for cutover. A feature-flag rollback keeps new data and schema; it does not require restoring a database. Never perform unattended destructive restore or erase financial history as cleanup.
+
+
+## Phase 2.6.1 recovery compatibility — December3
+
+Production018019 is applied; current logical recovery is15. The current adapter accepts13/14 with missing fields only where new nullable metadata is absent; unexpected populated metadata is rejected. Use current15 tooling/compatible target, not an older deployed adapter, for new exports. Refreshed native public-schema archive053226Z passed encryption/separate-key verification, isolated exact catalog/record restore,018019 preservation and30native races; owner retained that new archive/key separately off-device. Managed Auth/Vault/Storage/Cron/net/platform exclusions remain unchanged. Original encrypted backups are retained.
+
+Live read-only recovery15 snapshot passed JSON/checksum/allCSV validation and encrypted-copy verification. A pre018 app cannot consume15/new pending bot states safely: retain current export/recovery/canonical mutation/bot handling in a reviewed compatibility rollback or roll forward. Do not downgrade schema/delete history/reset quota or restore over production. The version-specific pre-release `--phase261` capture refuses current upgraded production by design; future native captures need a reviewed current-schema profile. See ../PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md for exact evidence/scopes.

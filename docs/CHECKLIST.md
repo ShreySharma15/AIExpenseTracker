@@ -182,16 +182,17 @@ Gate: all three phases tested, remaining limitations documented, live behavior v
 No unresolved known critical financial/security/data-integrity defect in reviewed scope. Remaining optional/manual gaps are accepted deferrals, not concealed successes. Release concluded; Phase3 requires a separate request.
 
 
-## Phase 2.6.1 — local development, not deployed
+## Phase 2.6.1 — production release concluded December3
 
-All seven stages have individual verified local checkpoints through3017eaf; combined local verification passed; final source/history/client/email audit passed. Production remains9da198c with its accepted deferrals; Phase3 and UX005 remain unstarted.
+**RELEASED WITH OWNER-AUTHORIZED DEFERRALS.** [Production acceptance](../PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md) is authoritative; no known critical financial/security/data-integrity defect. Phase3 and UX005 are unstarted.
 
-- [x] Performance feedback/freshness and reduced redundant reads; measured local before/after with hosted/device limits disclosed.
-- [x] Deterministic Telegram categories and protected repayment/settlement flows; isolated RPC/mocked transport, no real Telegram UI claim.
-- [x] Shared metadata/history/financial correction safeguards, compact visibility/same-record links and exact status; mobile/desktop tests.
-- [x] Contacts-first default/order and preserved group/activity/filter/archive navigation; actual390/1440 click-through/axe0.
-- [x] Additive018/019 independently reviewed and synthetic native encrypted restore/upgrade/concurrency29 checks passed; no hosted application.
-- [x] Independent source findings closed; audit scope in ../PHASE_2_6_1_AUDIT.md.
-- [x] Final61tests/native29/14financial/16navigation/48axe-theme-layout plus System/reduced-motion/keyboard; lint/types/defaultbuild/dependency audits PASS;32screens and realistic isolated preview running. Final source/history/client/email audit PASS (see ../PHASE_2_6_1_RELEASE.md).
-- [ ] Owner local visual acceptance, physical Android/AT and controlled hosted Telegram/new-feature acceptance.
-- [ ] Separate production release approval, fresh verified/off-device recovery checkpoint, pending018/019 migration and exact approved deployment. No authority granted by this checklist.
+- [x] Seven incremental checkpoints and independent source/guard review closure; UX001–004/006–009 implemented and deployed. UX005 explicitly unimplemented, not implied by Telegram/Cron.
+- [x]61tests/lint/types/defaultbuild;14financial/16navigation/48axe-theme-layout/System/reduced-motion/keyboard;32actual screens; dependency0 and secret/history/client/email audits.
+- [x] Current production baseline refreshed after legitimate new activity; new encrypted053226Z archive/decryption/separate-key/isolated26tables9views/catalog/018019/native30/rollback checked; new archive/key retained separately off-device.
+- [x]018019 guarded atomic application once;35original projections/RLS/grants/reconciliation aftereach;31stable-relation immediate and final original-row/replay preservation; no financial test writes.
+- [x] Main normal push/GitHub–Vercel exact e9dff75 Ready/Production/Current verified; unchanged URL/owner/auth/env/bot/webhook/Cron/Gemini10/day15s and existing free-tier infrastructure.
+- [x] Actual owner Home/Settings/Contacts-first People/reconciliation/shared-detail controls read; anonymous/API/security/public-onlySW/manifest/icons checks; real signed nonfinancialquota+duplicate one terminal scrubbed job; recovery15 JSON/allCSV and scheduled fiveHTTP200/zero queue/error verified.
+- [x] No synthetic financial/metadata records created; no financial cleanup needed, no actual record modified. Probe replay identity retained. No AI generation/quota reset.
+- [ ] DEFERRED — NOT PASSED: additional manual financial Telegram/server-action acceptance, physical Android/IME/keyboard/TalkBack/actualAT/device timing. Owner explicitly authorized release without these; local/API proof is not manual/physical proof.
+
+No essential owner action after final documentation push verification. Resume ordinary use; do not rerun historical resets/migrations/cleanup. Future production changes/UX005/Phase3 require separate authorization.

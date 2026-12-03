@@ -1,6 +1,6 @@
 # Phase 2.6.1 requirements matrix
 
-Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passed; source observations are not performance measurements. Gates sequential; no production mutation/release.
+Production application e9dff75 released December3 on main after owner authorization;018019 applied once. Detailed scopes and DEFERRED—not passed—manual/device cases are in PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md. Local evidence below retains exact scope; no physical/real financial Telegram taps inferred.
 
 |ID|Requirement|Status/evidence|
 |---|---|---|
@@ -22,11 +22,11 @@ Baseline9da198c; local branch codex/phase-2-6-1. PENDING/UNVERIFIED is not passe
 |S01|Relevant direction/full/custom/zero-contact shortcuts; both sides/net explicit, displayed proposals/no FIFO|VERIFIED LOCAL:4actualRPCtests; full proposal pages recovered after lostresponse; no liveTelegramUI claim|
 |S02|Contact/before/after/cash/personal/obligation final confirmation; success/cancel/Undo/duplicates/stale tests|VERIFIED LOCAL: current61 full suite,12 focused parser/routing/settlement tests, independent18 role probes; direction/net/zero/overpay/Undo/replay/alias/source caps; current default build/HTTPsmoke and390/1440 axe0 compatibility PASS|
 |D01|Contacts-Groups-Activity order/default Contacts, preserve links/search/filter/archive/summary, responsive pending UI|VERIFIED LOCAL: current build/HTTP,390Light/1440Dark actual default/order/group return/filter/archive/summary/pending, axe0; no financial change|
-|G01|Preserve financial/security/quota/replay/recovery invariants and real data; isolated synthetic only|VERIFIED LOCAL:61tests/native29/replay/auth/quota/conservation; zero production changes|
-|G02|Additive justified DB migrations independently reviewed + isolated native restored-copy test; never production|018/019 source-independent reviews and native encrypted synthetic restore/upgrade29 checks PASS; no hosted application|
-|G03|Sequential verified stage commits; continuous progress/matrix/plan/backlog/release/docs|COMPLETE LOCAL:7 separate stage checkpoints; final docs/evidence handoff|
-|G04|Final48+regressions/native/build/lint/types/dependency/secret/client/browser/theme/a11y/performance/independent review|VERIFIED LOCAL:61tests/native29/14financial/16navigation/48axe/themes/performance; final source/history/client/email audit PASS272files/720history/24bundles|
-|G05|Preview/before-after/screens/timings/release rollback/pending migrations/branch/tree; local owner gate, no push|READY FOR OWNER REVIEW:32 screenshots/realistic loopback preview, before-after/perf/release/rollback documented; no push|
+|G01|Preserve financial/security/quota/replay/recovery invariants and real data; isolated synthetic only|PASS:live originals/quota/replay preserved; no production financial test writes; guarded schema changes018019 authorized/applied|
+|G02|Additive justified DB migrations independently reviewed + isolated native restored-copy test; never production|APPLIED ONCE production after refreshed053226Z native restore/30checks/rollback/offdevice; independent source review and original preservation PASS|
+|G03|Sequential verified stage commits; continuous progress/matrix/plan/backlog/release/docs|COMPLETE:7 local stage checkpoints plus guarded production migration/deployment; final documentation handoff|
+|G04|Final48+regressions/native/build/lint/types/dependency/secret/client/browser/theme/a11y/performance/independent review|PASS:exact-app61tests/30native-restored/14financial/16navigation/48axe/themes/performance/dependency/source audits; financial manual/device DEFERRED|
+|G05|Preview/before-after/screens/timings/release rollback/pending migrations/branch/tree; local owner gate, no push|RELEASED:owner waived additional visual/localTelegram review;32screens/before-after/perf/compatible rollback documented; main normal push/exact Vercel production verified|
 |X01|UX005 push notifications/media/bank/reminders/Phase3/paid services excluded|PRESERVED|
 
 
@@ -36,4 +36,8 @@ P01 measured local server/RPC graph and injected browser navigation; public host
 
 ## Final local gate (December3)
 
-All seven implementation stages locally verified through application checkpoint3017eaf. Current build/source identity, exact evidence scopes, independent source review closure and hosted/device limitations are in PHASE_2_6_1_RELEASE.md.61tests/native29/14actualfinancial/16navigation/48axe scans plus System/reduced-motion/keyboard and finalperformance checks PASS;32 actual synthetic preview screenshots captured. Final staged source/history/client/email audit PASS272files/720history/24bundles; handoff committed locally, read git log for hash. Owner review, physical Android/AT/private hosted timing and real Telegram acceptance remain pending; no production release authorization. Historical Stage1 evidence above retains its original intermediate scope.
+All seven implementation stages locally verified through application checkpoint3017eaf. Current build/source identity, exact evidence scopes, independent source review closure and hosted/device limitations are in PHASE_2_6_1_RELEASE.md.61tests/native29/14actualfinancial/16navigation/48axe scans plus System/reduced-motion/keyboard and finalperformance checks PASS;32 actual synthetic preview screenshots captured. Final staged source/history/client/email audit PASS272files/720history/24bundles; handoff committed locally, read git log for hash. Owner visual/local Telegram review was waived; production release authorized/applied/deployed. Physical Android/AT/private hosted timing/additional manual financial Telegram acceptance are DEFERRED—not passed. Historical Stage1 evidence above retains its original intermediate scope.
+
+## Production gate — December3
+
+PASS:refreshed053226Z encrypted native backup/exact isolatedrestore/native30/rollback/offdevice, guarded018019 originalpreservation, actualVercelReady/e9dff75/alias, ownerread-only Home/Settings/Contacts/sharedcontrols, auth/RLS/privategrants/security/SW, one realnonfinancialquota+duplicateAPIprobe, automaticCron5HTTP200/recovery15JSON/allCSV, final31originalfinancial/metadata/quota/permanentreplaymultisets. No production synthetic finances/metadata or AIcalls. UX001–004/006–009 released; UX005 NOT IMPLEMENTED/DEFERRED. Detailed live financial/device acceptance explicitlydeferred byowner, not passed. Seeproductionacceptance.

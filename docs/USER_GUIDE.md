@@ -685,3 +685,31 @@ After server success, Done closes, View transaction opens its history, and Undo 
 Mobile Profile groups appearance/privacy, categories/learning, Telegram/AI, data/recovery and application/account. The privacy switch masks amounts; detailed AI policy/quota and security explanations remain available when expanded. Insights keeps the main category view prominent; open the named summaries for Calendar and secondary reports. Contact/group and transaction details focus on the selected record; use All contacts/groups or Close to return.
 
 Actual before/after gallery and final mobile evidence: private/phase26/mobile-refinement/. Gallery records are local/synthetic; approved application is deployed. Physical installed Android/real keyboard/TalkBack behavior requires the separate device checklist in PHASE_2_6_RELEASE.md. Production and Gemini settings are unchanged.
+
+
+## 17. Phase 2.6.1 — current production
+
+Released December3 at the same website and @AIExpenseTeackerBot. No new login or configuration is needed. Earlier sections describing UX001–004 as planned are superseded by this section. Push notifications/preferences and Phase3 features are still not available.
+
+**People now starts with Contacts**, followed by Groups and Activity. Existing direct links, search, Show settled, Include archived and balances still work. All groups and group-form Cancel return to Groups. Month and tab changes acknowledge your choice while loading; old totals hide until the new period arrives. Refresh/return/reconnect checks current server data; offline financial saves are not supported.
+
+**Give a shared category explicitly** using your saved people/groups and active category names/aliases:
+
+- `80 vim+scrubber split W103, flat`
+- `80 vim+scrubber, flat split W103`
+- `900 dinner split Rahul, Karan | Food`
+- `900 dinner, Food split exact me 300, Rahul 400, Karan 200`
+- `1000 dinner split percent me 50%, Rahul 30%, Karan 20% | Food`
+- `600 dinner split weights me 1, Rahul 2 | Food`
+
+Names are examples: W103 must be your actual saved group; Flat must be an active category/name alias. If a trailing word could be both a category and a person/group, the bot asks for clarification and saves nothing. Put the category before split or after `|`. Explicit categories beat learning; renamed categories use their current saved labels. Old transactions are not automatically recategorized. These commands never call Gemini.
+
+**Manage a shared bill:** tap its Shared row or source link from Home, People, Search or a category report. Lists show your share; detail shows the full bill, shares, payer, group, outstanding obligations and status. Open Edit shared expense details for description/category/date/note/coverage. Save updates the same record/version and revision history; financial allocations and repayments remain unchanged. Changing date moves the reporting period. For amount/payer/participants/group/method, choose Review financial changes and compare old/new impacts. It creates a linked replacement only after confirmation. Active linked repayments block this financial correction: review and reverse them first. Never silently reallocate or remove payments.
+
+**Repayment buttons:** send `Yash paid me 300` or `I paid 259 to Prisha` using saved names/aliases. When debts need allocation, select descriptive obligations, then Full, Allocate remaining or Enter partial amount. Select several if necessary until remaining-to-allocate is zero. Review repayment shows exact allocations, before/after balances, cash movement and zero personal spending. Save is required. Edit allocations closes the earlier Save button. Cancel saves nothing; saved Undo is a guarded reversal. Advanced `/value 1=100;2=50` still works with the shown global numbers.
+
+**Settle a contact:** `settle Yash` offers only relevant positive directions. One-sided debt offers Full or Custom; both directions remain separate and show Explicitly net opposite debts as a separate choice. Full displays all proposed allocations before Save; no FIFO/netting is guessed. Custom opens a prompt accepting `100` or `/value 100`; plain numbers work only in an active amount prompt. Zero balances and overpayments are blocked. Use `I paid Prisha 259` or the clearer `I paid 259 to Prisha` for repayment; explicit amount-to wording preserves numeric-ending/complex saved names. Unclear wording asks for clarification.
+
+Telegram is limited to20 outstanding obligations and the existing maximum payment; use the dashboard beyond that. Long source names are complete on selection/proposal pages and may be marked abbreviated in final summaries; money is unchanged. Drafts expire after30minutes. Changed source metadata/group/balances invalidate stale reviews. Gemini remains explicit `/ai` only, gemini-3.5-flash-lite Free-only10/day/15seconds with the existing Los Angeles reset; at the cap use manual deterministic entry. No automatic model or paid fallback exists.
+
+For ordinary first use, try Contacts/group navigation, a month change and reading a Shared detail. Record only your own genuine next expense when ready; no extra production test expenses are required. Optional manual financial Telegram/device acceptance remains DEFERRED, not certified by API/native tests. Never rerun the historical clean-start reset or migration cleanup. If practicing with synthetic finances later, label them clearly, reverse payments before sources, void rather than erase, and archive only zero-balance test metadata. This release created no synthetic finances to clean up.

@@ -1,6 +1,6 @@
-# Stash Phase 2.6.1 — local release candidate
+# Stash Phase 2.6.1 — production release
 
-Status: **LOCAL IMPLEMENTATION VERIFIED — READY FOR OWNER REVIEW. NOT DEPLOYED.** Branch `codex/phase-2-6-1`, baseline `9da198c`. No push, merge, hosted migration, production financial test or configuration change is authorized by this work. Phase 3 and notifications remain unstarted.
+Status: **PRODUCTION RELEASED WITH OWNER-AUTHORIZED DEFERRALS — December3.** Main release e9dff75 verified Ready/Production/Current on the unchanged production URL.018019 applied once with all original records preserved. Owner waived additional visual/local Telegram review and authorized optional manual/device deferrals. [Production acceptance](PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md) supersedes historical local/future-release instructions below. Phase3 and UX005 remain unstarted.
 
 ## Implemented scope
 
@@ -48,21 +48,22 @@ Review these workflows first:
 
 ## Pending migrations and production approval gate
 
-Only these new additive files are pending hosted application, in order:
+**APPLIED ONCE IN PRODUCTION December3; DO NOT REAPPLY.** Files were applied in this order:
 
 1. `supabase/migrations/202612020018_shared_metadata.sql`: nullable shared coverage and metadata revision snapshots, compatible canonical mutation wrapper; recovery schema15 with null-only13/14 import compatibility. No financial backfill.
 2. `supabase/migrations/202612030019_telegram_debt_context.sql`: source metadata enrichment, optional group-label guards/locking, small durable interaction pointers and bot-only hydration. No new financial tables or increased payload limits.
 
-Both passed independent source review and isolated native restored-copy checks in their recorded scopes. Do not apply them merely because this document exists. No new environment variables, model, billing, webhook, Cron destination or infrastructure service is required.
+Both passed independent review, fresh-current-production isolated restore/native30 checks and exact guarded rollback/migration rehearsal before production application. Preservation after each file and immediately after commit passed. Do not rerun them. No new environment variables, model, billing, webhook, Cron destination or infrastructure service is required.
 
-After separate owner visual and release authorization:
+Completed operational release record (do not repeat):
 
-1. Inspect Git/deployment/schema drift and pending interactions. Reverify all preflight tests and current original/quota/replay fingerprints. Confirm current services remain Free tier.
-2. Capture a fresh encrypted native backup; verify decryptability and isolated restore with current tools; explain managed Auth/Vault/Storage/Cron/platform exclusions. Have the owner retain the new archive and key separately off-device. Existing historical backups remain untouched.
-3. Schedule a short write maintenance window using the existing approved operational controls; prevent old pending callbacks/flows from being processed across an incompatible version transition. Preserve permanent update identities, quota, audit history and real records. Review the exact operational procedure before changing anything.
-4. Apply only pending018 then019 once, verifying catalog/RLS/grants/reconciliation and original/quota fingerprints after each; reload the API schema. Never reapply migrations001–017, drop objects, reset data or restore over production.
-5. Audit and non-force publish only the separately approved source, deploy that exact commit, verify readiness/auth/private cache denial/old Phase1/2 flows/new server actions and Telegram/recovery compatibility. Existing feature flags and Free-only Gemini configuration remain unchanged.
-6. Perform a minimal owner-approved synthetic hosted acceptance set, distinguish UI taps from API checks, reverse synthetic payments before their sources and verify zero active synthetic balances plus unchanged original records. Do not test against real financial records.
+1. Verified clean candidate/source, Git main drift, catalog/manual migration state, RLS and queues. Read-only Brave Vercel confirmed Hobby/existing integration; prior owner-confirmed unbilled Google binding and unchanged saved Gemini metadata retained. No claim of a new Google billing-API inspection.
+2. Fresh053226Z encrypted native archive/decryption/separate-key and isolated exact current-catalog/record restore/018019/native30/rollback rehearsal passed. Owner retained THIS refreshed archive/key separately off-device; accepted platform exclusions retained. Older archive preserved after legitimate owner activity made its baseline stale.
+3. Owner paused Stash/Telegram actions for the short release window. Guarded transaction acquired table locks then required zero pending jobs; permanent identities/quota/legitimate records preserved. No deployment environment or webhook/Cron/maintenance flag was changed.
+4.018 then019 applied once atomically; original35projections/RLS/ACL/reconciliation verified aftereach, immediate31stable-relation sealed comparison passed, schema reload requested. Do not reapply001–019 or run an implicit CLI history push.
+5. Audited/non-force fast-forward main push, exact e9dff75 Vercel Ready/Production/Current and alias verified. Essential hosted scope: owner read-only Home/Settings/People/shared controls, security/RLS/function identity/recovery/API/Telegram transport. Additional production financial server-action/Telegram taps were owner-authorized DEFERRED—not passed.
+6. One signed nonfinancial quota command plus identical replay produced one delivered terminal/scrubbed job; no financial/metadata/draft records or AI request created. Consequently no financial reversal/void/archive cleanup was needed. Final original financial/metadata/quota row multisets and permanent replay identities remained intact. Preserve the nonfinancial permanent identity; do not hard-delete history.
+
 
 ## Recovery and rollback
 
@@ -70,4 +71,4 @@ Prefer rolling forward or a reviewed UI compatibility rollback retaining current
 
 ## Deferred scope
 
-Original Phase2.6 manual netting/Telegram acceptance deferrals remain deferred, not retroactively passed. Hosted/device checks above and owner approval remain open. UX005 notifications, Phase3 receipt/voice/bank/reminders and unrelated redesign are excluded. Telegram remains bounded to20 outstanding obligations and the existing maximum payment; use the dashboard beyond those bounds. Final long source labels may be abbreviated on the final review, with exact full labels shown on selection/proposal pages and exact amounts retained.
+Original Phase2.6 manual netting/Telegram acceptance deferrals remain deferred, not retroactively passed. Core hosted acceptance passed; additional manual/device cases are owner-authorized DEFERRED — NOT PASSED, listed in production acceptance. Owner release approval was received and used. UX005 notifications, Phase3 receipt/voice/bank/reminders and unrelated redesign are excluded. Telegram remains bounded to20 outstanding obligations and the existing maximum payment; use the dashboard beyond those bounds. Final long source labels may be abbreviated on the final review, with exact full labels shown on selection/proposal pages and exact amounts retained.

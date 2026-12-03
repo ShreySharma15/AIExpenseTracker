@@ -1,6 +1,6 @@
-# Phase 2.6.1 Telegram changes (local development only)
+# Phase 2.6.1 Telegram changes — released production
 
-These changes are not deployed. Existing production commands remain unchanged until a separately approved release.
+Released December3 under owner authorization. Existing commands remain supported. Verification combines local actual-RPC/native tests, byte-identical production definitions/deployed source and one real nonfinancial quota/duplicate-delivery probe; additional manual financial Telegram taps are DEFERRED — NOT PASSED. See PHASE_2_6_1_PRODUCTION_ACCEPTANCE.md.
 
 ## Explicit shared categories
 
