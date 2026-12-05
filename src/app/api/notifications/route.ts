@@ -8,6 +8,7 @@ import type { SpendingContext, NotificationType } from "@/domain/notifications";
 import { notificationPreferences } from "@/domain/notifications";
 import { notificationConfig } from "@/server/notifications/config";
 import { validateSubscription } from "@/server/notifications/transport";
+import { notificationRequest } from "@/server/notifications/request";
 
 export const runtime = "nodejs";
 const response = (body: object, status = 200) =>
@@ -81,17 +82,9 @@ export async function POST(request: Request) {
       { error: "Notifications are not enabled in this environment." },
       503,
     );
-  let origin: string;
-  try {
-    origin = new URL(process.env.NEXT_PUBLIC_APP_URL!).origin;
-  } catch {
-    return response({ error: "Application origin unavailable." }, 503);
-  }
-  if (
-    request.headers.get("origin") !== origin ||
-    request.headers.get("content-type")?.split(";")[0] !== "application/json"
-  )
-    return response({ error: "Same-origin JSON request required." }, 403);
+  const check = notificationRequest(request, process.env.NEXT_PUBLIC_APP_URL);
+  if (!check.ok) return response({ error: check.error }, check.status);
+  const origin = check.origin;
   const s = await session();
   if (!s) return response({ error: "Sign in as owner." }, 401);
   try {

@@ -60,6 +60,16 @@ Substitute only the approved public host privately. Never select decrypted_secre
 
 ## Verification and rollback
 
+### Notification registration: “Same-origin JSON request required.”
+
+Notification writes require an authenticated owner, an exact canonical Origin matching the request authority, and `Content-Type: application/json`. Installed Android PWAs use the same relative JSON endpoint as the browser. Browser permission alone neither registers a device nor saves notification consent; the service worker does not intercept these POSTs.
+
+Check `NEXT_PUBLIC_APP_URL` in the affected hosting environment: it must be the deployed site's exact canonical HTTPS origin, never the local example or a preview alias. Correct it only under release authorization and redeploy, since Next.js public variables are built into the application. Keep the Origin check, owner authentication and Strict device cookie; do not add wildcard/Referer/forwarded-host fallbacks or turn on channels to work around the error.
+
+After the approved fix: open **Smart notifications**, select the desired channels and master switch, explicitly save, then choose **Enable / renew on this device**. Registration preserves unsaved choices but does not save or enable them. Save any pending changes; **Send explicit test** becomes available when saved master consent and an eligible active PWA device or separately opted-in Telegram channel exist. One explicit Android test confirms physical delivery; simulated provider acceptance is not that evidence.
+
+Local hotfix regression (start the isolated preview above first): `node scripts/notification-hotfix-browser.mjs`. It exercises actual built owner-authenticated JSON requests and service-worker compatibility with synthetic browser permission/subscriptions and mocked delivery. Artifacts remain ignored. Never point it at production.
+
 ```sh
 npm test
 npm run lint

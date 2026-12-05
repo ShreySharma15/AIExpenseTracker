@@ -14,3 +14,42 @@ test("service-worker push/click mock rejects external links/images and focuses a
  handlers.notificationclick({notification:{close:()=>{},data:{path:"/insights?period=week&day=2026-12-06"}},action:"add",waitUntil});await pending;assert.equal(navigated[1],"/add?tab=expense");
  assert.doesNotMatch(source,/cache\.(?:put|add)\(.*(?:api|transactions|insights)/u);
 });
+
+test("installed-PWA service worker leaves notification POST Origin/JSON/body untouched", async () => {
+  const handlers: Record<string, (event: unknown) => void> = {};
+  const self = {
+    location: { origin: "https://stash.example.test" },
+    addEventListener: (name: string, fn: (event: unknown) => void) =>
+      (handlers[name] = fn),
+  };
+  runInNewContext(
+    await readFile(new URL("../public/sw.js", import.meta.url), "utf8"),
+    { self, URL, Request, Response },
+  );
+  const body = JSON.stringify({
+    action: "register",
+    label: "Fictional device",
+  });
+  const request = new Request("https://stash.example.test/api/notifications", {
+    method: "POST",
+    headers: {
+      Origin: "https://stash.example.test",
+      "Content-Type": "application/json; charset=utf-8",
+    },
+    body,
+  });
+  let intercepted = 0;
+  handlers.fetch({
+    request,
+    respondWith: () => {
+      intercepted++;
+    },
+  });
+  assert.equal(intercepted, 0);
+  assert.equal(await request.text(), body);
+  assert.equal(request.headers.get("origin"), "https://stash.example.test");
+  assert.equal(
+    request.headers.get("content-type"),
+    "application/json; charset=utf-8",
+  );
+});

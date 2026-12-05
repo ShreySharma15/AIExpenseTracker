@@ -4,6 +4,7 @@ import {
   notificationPreferences,
   type NotificationPreferences,
 } from "@/domain/notifications";
+import { notificationTestReadiness } from "@/domain/notification-readiness";
 type Data = {
   previews: { type: string; body: string; image?: string; url: string }[];
   preferences: unknown;
@@ -46,16 +47,16 @@ export function NotificationSettings() {
     [busy, setBusy] = useState(false),
     [permission, setPermission] = useState("checking"),
     [label, setLabel] = useState("This browser");
-  const load = useCallback(async () => {
+  const load = useCallback(async (resetPreferences = false) => {
     const r = await fetch("/api/notifications", { cache: "no-store" }),
       body = await r.json();
     if (!r.ok) throw Error(body.error);
     setData(body);
-    setP(notificationPreferences.parse(body.preferences));
+    if (resetPreferences) setP(notificationPreferences.parse(body.preferences));
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
-      void load().catch((e) => setError(e.message));
+      void load(true).catch((e) => setError(e.message));
       setPermission(
         !("Notification" in window) ? "unsupported" : Notification.permission,
       );
@@ -165,6 +166,7 @@ export function NotificationSettings() {
       </select>
     </label>
   );
+  const test = data ? notificationTestReadiness(p, data, permission) : null;
   return (
     <div className="stack notification-settings">
       <header>
@@ -489,7 +491,8 @@ export function NotificationSettings() {
             ))}
             <button
               className="secondary"
-              disabled={busy || !p.enabled}
+              disabled={busy || !test?.ready}
+              aria-describedby="notification-test-readiness"
               onClick={() =>
                 void run(
                   () => post("test"),
@@ -501,6 +504,9 @@ export function NotificationSettings() {
             >
               Send explicit test
             </button>
+            <p id="notification-test-readiness" className="muted">
+              {test?.message}
+            </p>
             <small>
               Maximum 1/minute, 3/hour, 5/24 hours across all tabs. OS/network
               delivery is not guaranteed.
