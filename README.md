@@ -1,3 +1,5 @@
+![Stash — exact finance and clear settlement paths](docs/assets/banner.svg)
+
 <p align="center"><img src="public/stash-wordmark.svg" alt="Stash" width="220"></p>
 
 # Stash
@@ -6,7 +8,7 @@
 
 A privacy-focused personal finance PWA with conversational Telegram entry, exact shared expenses and a responsive financial dashboard. Built for one owner, with clear balances and an audit trail.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-111111) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1)
+![Next.js](docs/assets/badges/nextjs.svg) ![TypeScript](docs/assets/badges/typescript.svg) ![PostgreSQL](docs/assets/badges/postgresql.svg) ![Supabase](docs/assets/badges/supabase.svg)
 
 ## What Stash does
 
@@ -36,6 +38,14 @@ Curated screenshots below show the isolated preview using fictional records. Not
 
 ![Desktop dashboard](docs/screenshots/desktop-home.webp)
 ![Local notification settings and simulated previews](docs/screenshots/notifications.webp)
+
+## Engineering at a glance
+
+Exact allocations preserve integer paise across equal, weighted, percentage and explicit splits. Shared expenses count only the owner's share as personal spending; loans, repayment and netting keep cash movement distinct from balances. Reviewed confirmation, durable inbox identities and audited revisions connect the web and Telegram workflows. The PWA provides an installable interface and public offline fallback rather than offline ledger editing.
+
+![Stash source-based architecture](docs/assets/architecture.svg)
+
+*Diagram reflects the current source, not proposed production infrastructure.*
 
 ## Architecture
 
@@ -113,3 +123,6 @@ Gemini remains `gemini-3.5-flash-lite`, Free-tier-only, at most 10 accepted requ
 ## Status and contributing
 
 No production changes are authorized by cloning this repository or running tests. Future migration/deployment safeguards and deferred device acceptance are documented in [Setup](docs/SETUP.md). Receipt/voice ingestion, banking integrations, multi-owner collaboration and Phase 3 are not implemented. No open-source licence is added by this documentation change.
+
+
+[Technology icon notices](docs/assets/badges/THIRD_PARTY_NOTICES.md).
