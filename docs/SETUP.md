@@ -1,6 +1,6 @@
 # Setup and operation
 
-Current released baseline: **2.6.2**, with migrations 001–021 applied to the existing production project. Notification infrastructure is configured; owner consent remains off and actual Android receipt is deferred. **Do not reapply installed migrations or infer their state solely from CLI history.** See [CHANGELOG](../CHANGELOG.md), [Security](SECURITY.md), [Recovery](RECOVERY.md).
+Current released baseline: **2.6.2 with the December 8 notification hotfix**, with migrations 001–021 applied to the existing production project. The canonical Production URL and notification readiness UI are verified; owner consent remains off and actual Android registration/receipt are deferred to the owner device check. The hotfix required no database migration. **Do not reapply installed migrations or infer their state solely from CLI history.** See [CHANGELOG](../CHANGELOG.md), [Security](SECURITY.md), [Recovery](RECOVERY.md).
 
 ## Isolated preview — no hosted account needed
 

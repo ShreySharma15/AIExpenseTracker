@@ -2,12 +2,12 @@
 
 User-facing changes only. Detailed plans, audits and acceptance evidence are retained privately. Deferred checks are not reported as passed.
 
-## Unreleased — 2.6.2 notification hotfix
+## 2.6.2 notification hotfix — 2026-12-08
 
 - Preserve unsaved notification choices when registering/removing a device or refreshing history. Registration never enables the master switch or Telegram automatically.
 - Enable explicit tests only after settings are saved and an opted-in delivery destination exists; explain missing prerequisites.
 - Keep strict canonical-origin/JSON mutation protection and also verify the request authority. Normalize valid JSON media-type casing/parameters without accepting missing or foreign origins.
-- Deployment requires the correct canonical HTTPS `NEXT_PUBLIC_APP_URL`; a localhost value on hosting rejects legitimate installed-PWA mutations. Local browser coverage uses synthetic permission/subscriptions and mocked providers; actual Android receipt still requires device verification.
+- Corrected Production's canonical HTTPS `NEXT_PUBLIC_APP_URL` and deployed the hotfix with strict same-origin checks intact. Local browser coverage verifies saving, registration, renewal, consent and test readiness using synthetic permission/subscriptions and mocked providers. Production authentication, notification readiness UI, recovery and financial preservation passed; actual Android registration and receipt remain owner device checks. No database migration, automatic opt-in or test notification was performed.
 
 ## 2.6.2 — 2026-12-04
 
